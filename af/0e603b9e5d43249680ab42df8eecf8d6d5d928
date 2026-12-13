@@ -1,0 +1,149 @@
+.gitignore
+  s_85f01cd7067047::t_3bfa82d66d2d90 11
+Assets/InputSystem_Actions.inputactions
+  s_85f01cd7067047::t_49bfc999d862f1 1-1057
+Assets/InputSystem_Actions.inputactions.meta
+  s_85f01cd7067047::t_9d21d76dd0f89b 1-14
+Assets/Scenes.meta
+  s_85f01cd7067047::t_f68e27b9aa329f 1-8
+Assets/Scenes/SampleScene.unity
+  s_85f01cd7067047::t_1d133cc8deb7a8 1-432
+Assets/Scenes/SampleScene.unity.meta
+  s_85f01cd7067047::t_8c6b57ae17c480 1-7
+Assets/Scripts.meta
+  s_85f01cd7067047::t_6b499000ca466b 1-8
+Assets/Scripts/Cars.meta
+  s_85f01cd7067047::t_24a1d885d6532e 1-8
+Assets/Scripts/Cars/CarModel.cs.meta
+  s_85f01cd7067047::t_4226064063eb1d 1-2
+Assets/Scripts/Cars/PlayerCar.cs.meta
+  s_85f01cd7067047::t_79ef7c3fedc216 1-2
+Assets/Scripts/Cars/PoliceCar.cs.meta
+  s_85f01cd7067047::t_48df4f09217b1e 1-2
+Assets/Scripts/Core.meta
+  s_85f01cd7067047::t_acab5d55d8a436 1-8
+Assets/Scripts/Core/GameConfig.cs.meta
+  s_85f01cd7067047::t_4930f171379b31 1-2
+Assets/Scripts/Core/SaveData.cs.meta
+  s_85f01cd7067047::t_2f87c0ad7b0ce3 1-2
+Assets/Scripts/GameManager.cs.meta
+  s_85f01cd7067047::t_0f5b291bc9b3fa 1-2
+Assets/Scripts/Services.meta
+  s_85f01cd7067047::t_f1c88acca44908 1-8
+Assets/Scripts/Services/AdsService.cs.meta
+  s_85f01cd7067047::t_558fd9652ecb74 1-2
+Assets/Scripts/UI.meta
+  s_85f01cd7067047::t_5bbfca1958e3f4 1-8
+Assets/Scripts/UI/UIManager.cs.meta
+  s_85f01cd7067047::t_4a058d6b52e181 1-2
+Assets/Scripts/World.meta
+  s_85f01cd7067047::t_ec4a70c3cb734c 1-8
+Assets/Scripts/World/CameraFollow.cs.meta
+  s_85f01cd7067047::t_5d41701e14e817 1-2
+Assets/Scripts/World/CityBuilder.cs.meta
+  s_85f01cd7067047::t_e1a22829554f85 1-2
+Assets/Scripts/World/CityGrid.cs.meta
+  s_85f01cd7067047::t_4908ee4015e73e 1-2
+Assets/Scripts/World/Debris.cs.meta
+  s_85f01cd7067047::t_aa777e85c16cbd 1-2
+Assets/Scripts/World/Prims.cs.meta
+  s_85f01cd7067047::t_d835002d58cf4a 1-2
+Assets/Settings.meta
+  s_85f01cd7067047::t_90acb8c02c4417 1-8
+Assets/Settings/DefaultVolumeProfile.asset
+  s_85f01cd7067047::t_a1363f7b944864 1-982
+Assets/Settings/DefaultVolumeProfile.asset.meta
+  s_85f01cd7067047::t_a57aac928a88b4 1-8
+Assets/Settings/Mobile_RPAsset.asset
+  s_85f01cd7067047::t_9626544cb9bc12 1-135
+Assets/Settings/Mobile_RPAsset.asset.meta
+  s_85f01cd7067047::t_a3c900129b8c76 1-8
+Assets/Settings/Mobile_Renderer.asset
+  s_85f01cd7067047::t_4c1cfd0ade5ec1 1-52
+Assets/Settings/Mobile_Renderer.asset.meta
+  s_85f01cd7067047::t_9f4c9df229a507 1-8
+Assets/Settings/PC_RPAsset.asset
+  s_85f01cd7067047::t_e8746fe65266f5 1-135
+Assets/Settings/PC_RPAsset.asset.meta
+  s_85f01cd7067047::t_50de6e10d148b7 1-8
+Assets/Settings/PC_Renderer.asset
+  s_85f01cd7067047::t_27bb64e2b1a89f 1-95
+Assets/Settings/PC_Renderer.asset.meta
+  s_85f01cd7067047::t_05a5dcd2796ccf 1-8
+Assets/Settings/SampleSceneProfile.asset
+  s_85f01cd7067047::t_3888e650210356 1-159
+Assets/Settings/SampleSceneProfile.asset.meta
+  s_85f01cd7067047::t_bcccb3745ec0f8 1-8
+Assets/Settings/UniversalRenderPipelineGlobalSettings.asset
+  s_85f01cd7067047::t_cb8dc328a42728 1-355
+Assets/Settings/UniversalRenderPipelineGlobalSettings.asset.meta
+  s_85f01cd7067047::t_30732e9d8f871a 1-8
+Packages/manifest.json
+  s_85f01cd7067047::t_f98e16c85fe5bf 1-14
+Packages/packages-lock.json
+  s_85f01cd7067047::t_9a549e115ddc69 1-280
+ProjectSettings/AudioManager.asset
+  s_85f01cd7067047::t_5e3105525e5687 1-19
+ProjectSettings/ClusterInputManager.asset
+  s_85f01cd7067047::t_bcdf57554bf003 1-6
+ProjectSettings/DynamicsManager.asset
+  s_85f01cd7067047::t_5ccb6f4b7ea9c5 1-36
+ProjectSettings/EditorBuildSettings.asset
+  s_85f01cd7067047::t_e1edd9bcab440c 1-13
+ProjectSettings/EditorSettings.asset
+  s_85f01cd7067047::t_3138811a6c8311 1-30
+ProjectSettings/GraphicsSettings.asset
+  s_85f01cd7067047::t_9a715fe1a52859 1-70
+ProjectSettings/InputManager.asset
+  s_85f01cd7067047::t_b1ee7e6f8df429 1-487
+ProjectSettings/MemorySettings.asset
+  s_85f01cd7067047::t_d967b2643aef01 1-35
+ProjectSettings/MultiplayerManager.asset
+  s_85f01cd7067047::t_78c2436dd94053 1-7
+ProjectSettings/NavMeshAreas.asset
+  s_85f01cd7067047::t_a19231cbdd6753 1-91
+ProjectSettings/PackageManagerSettings.asset
+  s_85f01cd7067047::t_8a4908cae52075 1-43
+ProjectSettings/Physics2DSettings.asset
+  s_85f01cd7067047::t_c7cb7605987e6a 1-56
+ProjectSettings/PresetManager.asset
+  s_85f01cd7067047::t_7d832ba1ad5ec4 1-7
+ProjectSettings/ProjectSettings.asset
+  s_85f01cd7067047::t_d706034af8c786 1-876
+ProjectSettings/ProjectVersion.txt
+  s_85f01cd7067047::t_dc561068b5f848 1-2
+ProjectSettings/QualitySettings.asset
+  s_85f01cd7067047::t_2179ea26f0898f 1-134
+ProjectSettings/ShaderGraphSettings.asset
+  s_85f01cd7067047::t_48292335a867d5 1-19
+ProjectSettings/TagManager.asset
+  s_85f01cd7067047::t_4ff66ba0e0d538 1-76
+ProjectSettings/TimeManager.asset
+  s_85f01cd7067047::t_19bffb4aed3e8f 1-9
+ProjectSettings/URPProjectSettings.asset
+  s_85f01cd7067047::t_4a1a9f74e27ced 1-15
+ProjectSettings/UnityConnectSettings.asset
+  s_85f01cd7067047::t_0406398d31c83b 1-34
+ProjectSettings/VFXManager.asset
+  s_85f01cd7067047::t_80521d80219abf 1-12
+ProjectSettings/VersionControlSettings.asset
+  s_85f01cd7067047::t_ad846503c4e905 1-8
+ProjectSettings/XRSettings.asset
+  s_85f01cd7067047::t_a36d1915262396 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "af0e603b9e5d43249680ab42df8eecf8d6d5d928",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
