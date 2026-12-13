@@ -1,0 +1,77 @@
+Assets/Resources.meta
+  s_85f01cd7067047::t_3a1d8cbe05dba9 1-8
+Assets/Resources/ChaseBase.mat
+  s_85f01cd7067047::t_0b671b831940e2 1-48
+Assets/Resources/ChaseBase.mat.meta
+  s_85f01cd7067047::t_62a93f64022d8e 1-8
+Assets/Resources/ChaseGlow.mat
+  s_85f01cd7067047::t_35c1da36c2903a 1-50
+Assets/Resources/ChaseGlow.mat.meta
+  s_85f01cd7067047::t_fba44169c90526 1-8
+Assets/Scripts/Cars/CarModel.cs
+  s_85f01cd7067047::t_e6dcb8724859b5 22-24,29,31-41,43-46,51-56,60-62
+Assets/Scripts/Cars/PlayerCar.cs
+  s_85f01cd7067047::t_bcb75424e586c1 17-19,43-46,48-56,58-67
+Assets/Scripts/Cars/PoliceCar.cs
+  s_85f01cd7067047::t_d4c4bf3ec5a438 81-82
+Assets/Scripts/Core/GameConfig.cs
+  s_85f01cd7067047::t_cd11d3dc950ce6 21-28
+Assets/Scripts/Editor.meta
+  s_85f01cd7067047::t_8aa385ec2109f5 1-8
+Assets/Scripts/Editor/IosBuildFix.cs
+  s_85f01cd7067047::t_63dc15d80dbe6b 1-39
+Assets/Scripts/Editor/IosBuildFix.cs.meta
+  s_85f01cd7067047::t_6abd2566eef0b7 1-2
+Assets/Scripts/Editor/LandscapeBuildSettings.cs
+  s_85f01cd7067047::t_8f12b1290e63c7 1-24
+Assets/Scripts/Editor/LandscapeBuildSettings.cs.meta
+  s_85f01cd7067047::t_9abe60472878b3 1-2
+Assets/Scripts/GameManager.cs
+  s_85f01cd7067047::t_b34ecbfc5c039e 34-36,46-53,63,66,139,142,237
+Assets/Scripts/UI/UIManager.cs
+  s_85f01cd7067047::t_f3f45c026e6da2 2,13,21-26,29,32-34,40-44,53-54,59-60,62,64-79,83-92,96-99,103-143,157,165-177,183,185-189,191,197,250-266,280-281,283-290,292-295,297-301,305-342
+Assets/Scripts/World/CityBuilder.cs
+  s_85f01cd7067047::t_c33d4ca760b009 12-22,25-30,34-36,54,68-113,119,122,124-125,127-128,130,132-133,135-143,146-198
+Assets/Scripts/World/CityGrid.cs
+  s_85f01cd7067047::t_d7b320b82dcd27 37-49
+Assets/Scripts/World/Debris.cs
+  s_85f01cd7067047::t_a95f180cccedf9 21
+Assets/Scripts/World/Look.cs
+  s_85f01cd7067047::t_fc932525b85ab9 1-72
+Assets/Scripts/World/Look.cs.meta
+  s_85f01cd7067047::t_2a66091b5c94ca 1-2
+Assets/Scripts/World/Prims.cs
+  s_85f01cd7067047::t_4b6fa232790306 12,14-40,44-45
+Assets/Settings/Mobile_RPAsset.asset
+  s_85f01cd7067047::t_544a2c4ec5b6ff 28-29,56,81,103,106,112,115,117,120,132-133
+Assets/Settings/UniversalRenderPipelineGlobalSettings.asset
+  s_85f01cd7067047::t_e6a1b6ebe13f3e 63-73
+Assets/link.xml
+  s_85f01cd7067047::t_460a0f4192b9ab 1-9
+Assets/link.xml.meta
+  s_85f01cd7067047::t_bda5149516a670 1-7
+ProjectSettings/GraphicsSettings.asset
+  s_85f01cd7067047::t_ab7b909e7f2037 39-40,61
+ProjectSettings/ProjectSettings.asset
+  s_85f01cd7067047::t_f374c3ec53cf65 6,15-16,51-53,57,62-63,73,75,81-83,90,95,103,131-132,135-136,142-144,146-147,158,160,167,171,174,177,179,189,192,195-196,198,200-202,243,249,252,267,274-275,279-281,295-296,526,537-538,548-549,551,553,558-563,567,575,583,587,702,713,715,720,804,817-828,832-833,835-836,847,869,871,918-923,925,927,935-936,938-940
+ProjectSettings/URPProjectSettings.asset
+  s_85f01cd7067047::t_3bf2a8b50073ae 15
+ProjectSettings/UnityConnectSettings.asset
+  s_85f01cd7067047::t_134c029008414b 12,14-16,18,20,30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "71b9e678357efecad571736e5ff1ea794fafc27f",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
