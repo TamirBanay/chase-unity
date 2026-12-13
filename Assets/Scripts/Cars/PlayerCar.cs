@@ -14,6 +14,9 @@ namespace Chase
 
         Transform model;
 
+        static readonly float[] Probes = { .6f, -.6f }; // along the car, from its centre
+        const float ProbeRadius = 1.05f;
+
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
 
         public void Init(CarDef def)
@@ -37,10 +40,31 @@ namespace Chase
             speed = Mathf.Min(Def.Speed, speed + Cfg.PlayerAccel * dt);
             pos += Dir * speed * dt;
 
-            if (CityGrid.Collide(ref pos, Cfg.CarRadius, heading, out var n))
+            // The body is longer than it is wide, so test a circle near the nose and one near the tail.
+            var wall = Vector2.zero;
+            for (int pass = 0; pass < 2; pass++)
+            foreach (float off in Probes)
             {
+                var probe = pos + Dir * off;
+                if (!CityGrid.Collide(ref probe, ProbeRadius, heading, out var n)) continue;
+                pos = probe - Dir * off;
+                wall += n;
+            }
+
+            if (wall != Vector2.zero)
+            {
+                var n = wall.normalized;
                 float into = -Vector2.Dot(Dir, n);
-                if (into > 0f) speed *= 1f - .75f * into; // scraping a wall slows you down
+                if (into > 0f)
+                {
+                    speed *= 1f - .6f * into; // scraping a wall slows you down
+
+                    // Turn to slide along the wall instead of pushing into it, so the car never gets stuck.
+                    var along = new Vector2(-n.y, n.x);
+                    if (Vector2.Dot(along, Dir) < 0f) along = -along;
+                    float want = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
+                    heading = Mathf.MoveTowardsAngle(heading * Mathf.Rad2Deg, want, 600f * into * dt) * Mathf.Deg2Rad;
+                }
             }
 
             invulnerable -= dt;

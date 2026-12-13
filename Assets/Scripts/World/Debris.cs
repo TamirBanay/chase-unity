@@ -18,7 +18,7 @@ namespace Chase
             for (int k = 0; k < count; k++)
             {
                 float size = Random.Range(.3f, .7f);
-                var g = Prims.Box(null, at + Vector3.up, Vector3.one * size, Colors[k % Colors.Length]);
+                var g = Prims.GlowBox(null, at + Vector3.up, Vector3.one * size, Colors[k % Colors.Length], k % 4 == 3 ? .4f : 2.5f);
                 var d = g.AddComponent<Debris>();
                 d.size = size;
                 d.velocity = new Vector3(Random.Range(-1f, 1f), Random.Range(.6f, 1.6f), Random.Range(-1f, 1f)) * Random.Range(6f, 16f);

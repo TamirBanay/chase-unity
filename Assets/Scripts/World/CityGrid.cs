@@ -34,8 +34,19 @@ namespace Chase
                 var d = p - closest;
                 float dist = d.magnitude;
                 if (dist >= r) continue;
-                if (dist < 1e-4f) { d = new Vector2(-Mathf.Cos(heading), -Mathf.Sin(heading)); dist = 1f; }
-                var n = d / dist;
+                Vector2 n;
+                if (dist < 1e-4f)
+                {
+                    // The centre is inside the block: leave through the nearest wall, not backwards,
+                    // so a deep overlap can never trap the car.
+                    float l = p.x - x0, rt = x1 - p.x, b = p.y - y0, t = y1 - p.y;
+                    float m = Mathf.Min(Mathf.Min(l, rt), Mathf.Min(b, t));
+                    if (m == l) { n = Vector2.left; closest = new Vector2(x0, p.y); }
+                    else if (m == rt) { n = Vector2.right; closest = new Vector2(x1, p.y); }
+                    else if (m == b) { n = Vector2.down; closest = new Vector2(p.x, y0); }
+                    else { n = Vector2.up; closest = new Vector2(p.x, y1); }
+                }
+                else n = d / dist;
                 p = closest + n * r;
                 normal = n;
                 hit = true;

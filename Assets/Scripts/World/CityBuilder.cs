@@ -9,19 +9,31 @@ namespace Chase
         public Transform target;
         public int radius = 6; // set by CameraFollow to match what the camera can see
 
-        static readonly Color Asphalt = Prims.Hex("#2b2e34");
-        static readonly Color Line = Prims.Hex("#e0b030");
-        static readonly Color Sidewalk = Prims.Hex("#6a707a");
-        static readonly Color Grass = Prims.Hex("#3b7a4c");
-        static readonly Color Tree = Prims.Hex("#4f9a5e");
-        static readonly Color RoofDetail = Prims.Hex("#30343b");
+        static readonly Color Asphalt = Prims.Hex("#363a42");
+        static readonly Color Paint = Prims.Hex("#f1ede4");
+        static readonly Color Sidewalk = Prims.Hex("#bdb5a8");
+        static readonly Color Grass = Prims.Hex("#78c467");
+        static readonly Color Path = Prims.Hex("#e4d3a6");
+        static readonly Color Trunk = Prims.Hex("#7a5a3c");
+        static readonly Color[] Leaves = { Prims.Hex("#3f9e4f"), Prims.Hex("#5dbb5c"), Prims.Hex("#2f8a55") };
+        static readonly Color Window = Prims.Hex("#34465e");
+        static readonly Color RoofGear = Prims.Hex("#8c939e");
+        static readonly Color LampPole = Prims.Hex("#2a2e35");
+        static readonly Color LampLight = Prims.Hex("#ffe0a0");
         static readonly Color[] Buildings =
         {
-            Prims.Hex("#59606c"), Prims.Hex("#6a717d"), Prims.Hex("#776d66"),
-            Prims.Hex("#566878"), Prims.Hex("#6f6577"), Prims.Hex("#62705a"),
+            Prims.Hex("#e9d6b8"), Prims.Hex("#c7d6e2"), Prims.Hex("#f2b98a"), Prims.Hex("#a9c6b6"),
+            Prims.Hex("#d9a9a6"), Prims.Hex("#bcc1ef"), Prims.Hex("#f4efe4"), Prims.Hex("#9fb2c9"),
+        };
+        static readonly Color[] Awnings =
+        {
+            Prims.Hex("#e45b4f"), Prims.Hex("#2fa7a0"), Prims.Hex("#f2b33d"), Prims.Hex("#4a78d6"),
         };
 
         readonly Dictionary<Vector2Int, GameObject> cells = new Dictionary<Vector2Int, GameObject>();
+        readonly Dictionary<Vector2Int, (Transform pivot, float height)> buildings =
+            new Dictionary<Vector2Int, (Transform, float)>();
+        Camera cam;
         readonly List<Vector2Int> toRemove = new List<Vector2Int>();
         Vector2Int lastCenter = new Vector2Int(int.MinValue, int.MinValue);
         int lastRadius;
@@ -39,6 +51,7 @@ namespace Chase
             ground.position = new Vector3(tp.x, -.05f, tp.z);
 
             var c = new Vector2Int(Mathf.FloorToInt(tp.x / Cfg.Cell), Mathf.FloorToInt(tp.z / Cfg.Cell));
+            LowerBuildingsInFront(tp, c);
             if (c == lastCenter && radius == lastRadius) return;
             lastCenter = c; lastRadius = radius;
 
@@ -52,43 +65,136 @@ namespace Chase
             toRemove.Clear();
             foreach (var k in cells.Keys)
                 if (Mathf.Abs(k.x - c.x) > radius + 1 || Mathf.Abs(k.y - c.y) > radius + 1) toRemove.Add(k);
-            foreach (var k in toRemove) { Destroy(cells[k]); cells.Remove(k); }
+            foreach (var k in toRemove) { Destroy(cells[k]); cells.Remove(k); buildings.Remove(k); }
+        }
+
+        /// <summary>
+        /// Squashes any building that stands between the camera and the car, so the car is never hidden.
+        /// Buildings grow back smoothly once the car has passed.
+        /// </summary>
+        void LowerBuildingsInFront(Vector3 car, Vector2Int c)
+        {
+            if (!cam) cam = Camera.main;
+            if (!cam) return;
+            const float C = Cfg.Cell, R = Cfg.Road, MinHeight = 1.2f;
+            var from = new Vector3(car.x, 1.6f, car.z); // roof of the car
+            var to = cam.transform.position;
+            float k = 1f - Mathf.Exp(-10f * Time.unscaledDeltaTime);
+
+            for (int i = c.x - 2; i <= c.x + 2; i++)
+            for (int j = c.y - 2; j <= c.y + 2; j++)
+            {
+                if (!buildings.TryGetValue(new Vector2Int(i, j), out var b)) continue;
+                float top = b.height + 1f; // include the roof detail
+                float allowed = SegmentHeightOverRect(from, to, i * C + R, j * C + R, i * C + C - R, j * C + C - R);
+                float want = Mathf.Clamp(allowed - .4f, MinHeight, top) / top;
+                var s = b.pivot.localScale;
+                s.y = Mathf.Lerp(s.y, want, k);
+                b.pivot.localScale = s;
+            }
+        }
+
+        /// <summary>Height of segment a-b where it first enters the XZ rectangle, or +inf if it never does.</summary>
+        static float SegmentHeightOverRect(Vector3 a, Vector3 b, float x0, float z0, float x1, float z1)
+        {
+            float tMin = 0f, tMax = 1f;
+            if (!Slab(a.x, b.x - a.x, x0, x1, ref tMin, ref tMax)) return float.PositiveInfinity;
+            if (!Slab(a.z, b.z - a.z, z0, z1, ref tMin, ref tMax)) return float.PositiveInfinity;
+            return a.y + (b.y - a.y) * tMin;
+        }
+
+        static bool Slab(float o, float d, float lo, float hi, ref float tMin, ref float tMax)
+        {
+            if (Mathf.Abs(d) < 1e-6f) return o >= lo && o <= hi;
+            float t0 = (lo - o) / d, t1 = (hi - o) / d;
+            if (t0 > t1) (t0, t1) = (t1, t0);
+            tMin = Mathf.Max(tMin, t0);
+            tMax = Mathf.Min(tMax, t1);
+            return tMin <= tMax;
         }
 
         GameObject BuildCell(int i, int j)
         {
             const float C = Cfg.Cell, R = Cfg.Road;
-            float s = C - 2f * R;
+            float s = C - 2f * R, half = C / 2f;
             var root = new GameObject($"Cell {i},{j}").transform;
             root.SetParent(transform, false);
-            root.position = new Vector3(i * C + C / 2f, 0f, j * C + C / 2f);
+            root.position = new Vector3(i * C + half, 0f, j * C + half);
 
-            // centre lines of the roads on this cell's lower and left edges
-            Prims.Box(root, new Vector3(0f, .02f, -C / 2f), new Vector3(s - 1f, .02f, .25f), Line);
-            Prims.Box(root, new Vector3(-C / 2f, .02f, 0f), new Vector3(.25f, .02f, s - 1f), Line);
-            // pavement
-            Prims.Box(root, new Vector3(0f, .1f, 0f), new Vector3(s + 1.2f, .2f, s + 1.2f), Sidewalk);
+            // dashed centre lines on this cell's lower and left roads, and zebra crossings by the junction
+            foreach (float a in new[] { -2f, 1f, 4f })
+            {
+                Flat(root, new Vector3(a, .02f, -half), new Vector3(1.8f, .02f, .22f), Paint);
+                Flat(root, new Vector3(-half, .02f, a), new Vector3(.22f, .02f, 1.8f), Paint);
+            }
+            foreach (float b in new[] { -2.7f, -.9f, .9f, 2.7f })
+            {
+                Flat(root, new Vector3(-half + R + .9f, .02f, -half + b), new Vector3(1.4f, .02f, .7f), Paint);
+                Flat(root, new Vector3(-half + b, .02f, -half + R + .9f), new Vector3(.7f, .02f, 1.4f), Paint);
+            }
 
-            float h = CityGrid.Hash(i, j);
-            if (CityGrid.IsPark(i, j))
-            {
-                Prims.Box(root, new Vector3(0f, .22f, 0f), new Vector3(s, .1f, s), Grass);
-                for (int k = 0; k < 5; k++)
-                {
-                    float tx = (CityGrid.Hash(i + k, j * 3) - .5f) * (s - 3.6f);
-                    float tz = (CityGrid.Hash(i * 5, j + k) - .5f) * (s - 3.6f);
-                    Prims.Box(root, new Vector3(tx, 1.6f, tz), Vector3.one * 2.6f, Tree, PrimitiveType.Sphere);
-                }
-            }
-            else
-            {
-                float height = 4f + h * 14f;
-                Prims.Box(root, new Vector3(0f, height / 2f, 0f), new Vector3(s, height, s),
-                          Buildings[(int)(h * 977f) % Buildings.Length]);
-                Prims.Box(root, new Vector3((h - .5f) * 5f, height + .5f, (CityGrid.Hash(j, i) - .5f) * 5f),
-                          new Vector3(2.6f, 1f, 2f), RoofDetail);
-            }
+            // pavement and a street lamp on its corner
+            Flat(root, new Vector3(0f, .1f, 0f), new Vector3(s + 1.2f, .2f, s + 1.2f), Sidewalk);
+            Prims.Box(root, new Vector3(-s / 2f - .2f, 1.6f, -s / 2f - .2f), new Vector3(.16f, 3.2f, .16f), LampPole);
+            Prims.GlowBox(root, new Vector3(-s / 2f - .2f, 3.25f, -s / 2f - .2f), new Vector3(.55f, .2f, .55f), LampLight, 3f);
+
+            float h = CityGrid.Hash(i, j), h2 = CityGrid.Hash(j * 7 + 3, i * 13 + 1);
+            if (CityGrid.IsPark(i, j)) BuildPark(root, i, j, s);
+            else BuildBuilding(root, new Vector2Int(i, j), s, h, h2);
             return root.gameObject;
+        }
+
+        void BuildPark(Transform root, int i, int j, float s)
+        {
+            Flat(root, new Vector3(0f, .22f, 0f), new Vector3(s, .1f, s), Grass);
+            Flat(root, new Vector3(0f, .28f, 0f), new Vector3(s, .04f, 1.4f), Path);
+            Flat(root, new Vector3(0f, .28f, 0f), new Vector3(1.4f, .04f, s), Path);
+            for (int k = 0; k < 4; k++)
+            {
+                // one tree in each quarter, away from the paths
+                float tx = (k % 2 == 0 ? -1f : 1f) * (2.2f + CityGrid.Hash(i + k, j * 3) * 1.8f);
+                float tz = (k < 2 ? -1f : 1f) * (2.2f + CityGrid.Hash(i * 5, j + k) * 1.8f);
+                float size = 2.4f + CityGrid.Hash(i * 3 + k, j) * 1.2f;
+                Prims.Box(root, new Vector3(tx, .9f, tz), new Vector3(.45f, 1.4f, .45f), Trunk, PrimitiveType.Cylinder);
+                Prims.Box(root, new Vector3(tx, 1.6f + size * .45f, tz), Vector3.one * size, Leaves[k % Leaves.Length],
+                          PrimitiveType.Sphere);
+            }
+        }
+
+        void BuildBuilding(Transform root, Vector2Int key, float s, float h, float h2)
+        {
+            float height = 4f + h * 14f;
+            var wall = Buildings[(int)(h * 977f) % Buildings.Length];
+            var trim = Color.Lerp(wall, Color.white, .35f);
+            var roof = Color.Lerp(wall, Prims.Hex("#4a4f5a"), .45f);
+
+            var pivot = new GameObject("Building").transform; // scaled in Y to keep the car in view
+            pivot.SetParent(root, false);
+            buildings[key] = (pivot, height);
+
+            Prims.Box(pivot, new Vector3(0f, height / 2f, 0f), new Vector3(s, height, s), wall);
+            Prims.Box(pivot, new Vector3(0f, height + .18f, 0f), new Vector3(s + .3f, .36f, s + .3f), trim); // parapet
+            Flat(pivot, new Vector3(0f, height + .38f, 0f), new Vector3(s - 1.2f, .06f, s - 1.2f), roof);   // roof inside the rim
+
+            // rows of windows on the side the camera sees, and a shop awning at street level
+            for (float y = 3.4f; y < height - 1f; y += 3.2f)
+                Flat(pivot, new Vector3(0f, y, -s / 2f - .04f), new Vector3(s - 1.6f, 1.1f, .08f), Window);
+            Prims.Box(pivot, new Vector3(0f, 1.7f, -s / 2f - .35f), new Vector3(s - 2f, .22f, .7f),
+                      Awnings[(int)(h2 * 97f) % Awnings.Length]);
+
+            // roof gear: an air-con box, and a water tank on some buildings
+            Prims.Box(pivot, new Vector3((h - .5f) * 5f, height + .9f, (h2 - .5f) * 5f), new Vector3(2.4f, 1f, 1.8f), RoofGear);
+            if (h2 > .45f)
+                Prims.Box(pivot, new Vector3((.5f - h2) * 6f, height + 1.2f, (h - .5f) * 4f), new Vector3(1.6f, .8f, 1.6f),
+                          RoofGear, PrimitiveType.Cylinder);
+        }
+
+        /// <summary>A flat or thin piece that should not cast a shadow (paint, pavement, windows).</summary>
+        static GameObject Flat(Transform parent, Vector3 pos, Vector3 size, Color c)
+        {
+            var g = Prims.Box(parent, pos, size, c);
+            g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g;
         }
     }
 }
