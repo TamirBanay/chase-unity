@@ -18,6 +18,14 @@ namespace Chase
         public const int CrashReward = 5;
         public const float SecondsPerStar = 20f;
         public const int MaxStars = 5;
+
+        // Difficulty over time: more police, arriving faster, the longer you survive.
+        public const int CopsAtStart = 5;            // police allowed on the map at the start of a run
+        public const float SecondsPerExtraCop = 5f;  // one more police car allowed every this many seconds
+        public const int MaxCops = 32;               // never more than this at once
+        public const float SpawnEveryAtStart = 1.6f;  // seconds between new police cars at the start
+        public const float SpawnEveryMin = .25f;    // ...shrinking to this
+        public const float SpawnSpeedUp = .02f;      // seconds taken off the gap for every second survived
     }
 
     public class CarDef

@@ -78,8 +78,8 @@ namespace Chase
             {
                 flashTimer = .16f;
                 flash = !flash;
-                parts.red.sharedMaterial = Prims.Mat(flash ? CarModel.RedOn : CarModel.RedOff);
-                parts.blue.sharedMaterial = Prims.Mat(flash ? CarModel.BlueOff : CarModel.BlueOn);
+                parts.red.sharedMaterial = CarModel.LightMat(CarModel.RedOn, CarModel.RedOff, flash);
+                parts.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, !flash);
             }
 
             Apply();

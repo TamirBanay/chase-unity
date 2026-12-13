@@ -31,6 +31,9 @@ namespace Chase
 
         int Stars => Mathf.Min(Cfg.MaxStars, 1 + Mathf.FloorToInt(elapsed / Cfg.SecondsPerStar));
 
+        /// <summary>How many police may chase you now: grows steadily the longer the run lasts.</summary>
+        int MaxCopsNow => Mathf.Min(Cfg.MaxCops, Cfg.CopsAtStart + Mathf.FloorToInt(elapsed / Cfg.SecondsPerExtraCop));
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
         {
@@ -40,6 +43,14 @@ namespace Chase
         void Awake()
         {
             Application.targetFrameRate = 60;
+
+            // Landscape only: the phone is held sideways, either way round.
+            Screen.autorotateToPortrait = false;
+            Screen.autorotateToPortraitUpsideDown = false;
+            Screen.autorotateToLandscapeLeft = true;
+            Screen.autorotateToLandscapeRight = true;
+            Screen.orientation = ScreenOrientation.AutoRotation;
+
             save = SaveData.Load();
 
             var camera = Camera.main;
@@ -49,17 +60,10 @@ namespace Chase
                 camera.tag = "MainCamera";
             }
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = Prims.Hex("#1b1d21");
+            camera.backgroundColor = Prims.Hex("#2b3a4a");
             camera.fieldOfView = 45f;
             camera.farClipPlane = 600f;
-
-            if (FindAnyObjectByType<Light>() == null)
-            {
-                var sun = new GameObject("Sun").AddComponent<Light>();
-                sun.type = LightType.Directional;
-                sun.shadows = LightShadows.Soft;
-                sun.transform.rotation = Quaternion.Euler(55f, -30f, 0f);
-            }
+            Look.Apply(camera);
 
             player = new GameObject("Player").AddComponent<PlayerCar>();
             player.Init(Cars.Get(save.car));
@@ -132,10 +136,10 @@ namespace Chase
             player.Tick(dt, ReadSteer());
 
             spawnTimer -= dt;
-            if (spawnTimer <= 0f && cops.Count < 2 + stars * 2)
+            if (spawnTimer <= 0f && cops.Count < MaxCopsNow)
             {
                 SpawnCop(stars);
-                spawnTimer = Mathf.Max(.7f, 3.3f - stars * .55f);
+                spawnTimer = Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - elapsed * Cfg.SpawnSpeedUp);
             }
 
             foreach (var cop in cops)
@@ -230,7 +234,7 @@ namespace Chase
             while (coins.Count < Cfg.CoinsOnMap)
             {
                 var p = CityGrid.RandomRoadPoint(player.pos, 18f, 85f);
-                var coin = Prims.Box(null, CityGrid.ToWorld(p, 1.2f), new Vector3(1.4f, .12f, 1.4f), CoinColor, PrimitiveType.Cylinder);
+                var coin = Prims.GlowBox(null, CityGrid.ToWorld(p, 1.2f), new Vector3(1.4f, .12f, 1.4f), CoinColor, 1.8f, PrimitiveType.Cylinder);
                 coin.name = "Coin"; // a flat disc, so the top-down camera sees a full circle
                 coins.Add(coin.transform);
             }
