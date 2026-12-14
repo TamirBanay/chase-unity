@@ -9,38 +9,58 @@ using UnityEngine.UI;
 namespace Chase
 {
     /// <summary>
-    /// Builds every screen in code (HUD, menu + garage, game over, ad, pause) so the project needs no scene setup.
-    /// Laid out for a landscape phone. Rounded shapes are drawn into small textures at start-up.
-    /// Text is English for now: Unity's built-in text does not lay out Hebrew right-to-left (see README).
+    /// Builds every screen in code (HUD, menu + garage + missions, game over, ad, pause) so the project needs no scene setup.
+    /// Laid out for a landscape phone. Rounded shapes and arrows are drawn into small textures at start-up.
+    /// All words come from Loc.
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit;
+        public event Action OnStart, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound;
         public event Action<string> OnSelectCar;
+        public event Action<int> OnUpgrade;
 
         static readonly Color Gold = Prims.Hex("#ffc533"), Ink = Prims.Hex("#f4f5f7"), Muted = Prims.Hex("#a9b1bd");
-        static readonly Color Red = Prims.Hex("#ff4d57"), Blue = Prims.Hex("#3d8bff");
+        static readonly Color Red = Prims.Hex("#ff4d57"), Green = Prims.Hex("#4dff9a");
         static readonly Color Card = Prims.Hex("#232833"), CardHi = Prims.Hex("#2e3442"), Dark = Prims.Hex("#15181d");
         static readonly Color Pill = new Color(.08f, .09f, .12f, .72f);
         static readonly Color Shade = new Color(.05f, .06f, .09f, .78f);
         static readonly Color Dim = new Color(1f, 1f, 1f, .18f);
 
         Font font;
-        Sprite rounded, circle;
-        RectTransform safe, carGrid;
-        GameObject hud, menu, over, ad, pause;
-        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, adText;
+        Sprite rounded, circle, arrow;
+        RectTransform safe, carGrid, missionList, upgradeRow, arrowLayer;
+        GameObject hud, menu, over, ad, pause, tutorial;
+        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText;
         readonly List<Image> hearts = new List<Image>(), stars = new List<Image>();
+        readonly List<(Text text, string key)> labels = new List<(Text, string)>();
         RectTransform heartRow;
         Button reviveBtn;
         Rect lastSafe;
 
+        // power-up timers under the lives
+        readonly RectTransform[] powerPills = new RectTransform[3];
+        readonly Text[] powerTexts = new Text[3];
+        static readonly string[] PowerKeys = { "nitro", "shield", "magnet" };
+
+        // floating messages ("+5", "COMBO x3", ...)
+        class Pop { public Text text; public Color color; public float age = 99f, lift; }
+        readonly Pop[] pops = new Pop[6];
+        int nextPop;
+
+        // arrows at the screen edge pointing at police that are off screen
+        const int MaxArrows = 8;
+        readonly List<Image> arrows = new List<Image>();
+        readonly List<(float dist, Vector3 vp)> arrowScratch = new List<(float, Vector3)>();
+
         public void Build()
         {
-            font = Font.CreateDynamicFontFromOSFont(new[] { "Avenir Next", "Helvetica Neue", "Arial" }, 64);
+            // Russo One (SIL Open Font License, see Resources/Fonts/RussoOne-OFL.txt); the system font is the fallback
+            font = Resources.Load<Font>("Fonts/RussoOne-Regular");
+            if (font == null) font = Font.CreateDynamicFontFromOSFont(new[] { "Avenir Next", "Helvetica Neue", "Arial" }, 64);
             if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             rounded = MakeRoundedSprite(32, 72);
             circle = MakeRoundedSprite(32, 64);
+            arrow = MakeArrowSprite(64);
 
             if (FindAnyObjectByType<EventSystem>() == null)
                 new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -58,53 +78,103 @@ namespace Chase
 
             var c = new Vector2(.5f, .5f);
             BuildHud();
-
-            // ---- Menu + garage: title on the left, cars and the drive button on the right ----
-            menu = Screen_("Menu", true);
-            var left = new Vector2(.27f, .5f);
-            var title = Label(menu.transform, "CHASE", 200, Gold, left, new Vector2(0, 170), new Vector2(800, 230));
-            title.fontStyle = FontStyle.Bold;
-            AddShadow(title, 8);
-            Label(menu.transform, "Survive. Make the cops crash.", 44, Muted, left, new Vector2(0, 30), new Vector2(800, 70));
-            var bestPill = Box(menu.transform, rounded, Pill, left, new Vector2(-150, -110), new Vector2(270, 96), 48);
-            bestText = Label(bestPill, "", 40, Ink, c, Vector2.zero, new Vector2(270, 96));
-            var bankPill = Box(menu.transform, rounded, Pill, left, new Vector2(150, -110), new Vector2(270, 96), 48);
-            bankText = Label(bankPill, "", 40, Gold, c, Vector2.zero, new Vector2(270, 96));
-            msgText = Label(menu.transform, "", 36, Red, left, new Vector2(0, -220), new Vector2(800, 60));
-
-            var right = new Vector2(.7f, .5f);
-            Label(menu.transform, "GARAGE", 36, Muted, right, new Vector2(0, 330), new Vector2(800, 60)).fontStyle = FontStyle.Bold;
-            carGrid = NewRect("Cars", menu.transform, false);
-            Place(carGrid, right, new Vector2(0, 110), new Vector2(820, 380));
-            Btn(menu.transform, "DRIVE", right, new Vector2(0, -230), new Vector2(560, 150), Gold, Dark, () => OnStart?.Invoke(), 64);
+            BuildMenu();
 
             // ---- Game over ----
             over = Screen_("Game over", true);
-            var busted = Label(over.transform, "BUSTED!", 170, Red, c, new Vector2(0, 300), new Vector2(1200, 200));
-            busted.fontStyle = FontStyle.Bold;
+            var busted = L(Label(over.transform, "", 170, Red, c, new Vector2(0, 330), new Vector2(1200, 200)), "busted");
+            busted.fontStyle = Heavy;
             AddShadow(busted, 8);
-            overStats = Label(over.transform, "", 50, Ink, c, new Vector2(0, 170), new Vector2(1400, 80));
-            newBestText = Label(over.transform, "NEW BEST!", 46, Gold, c, new Vector2(0, 100), new Vector2(1000, 70));
-            newBestText.fontStyle = FontStyle.Bold;
-            reviveBtn = Btn(over.transform, "CONTINUE  ·  watch ad", c, new Vector2(0, -40), new Vector2(780, 140), Gold, Dark,
-                            () => OnRevive?.Invoke());
-            Btn(over.transform, "New run", c, new Vector2(-200, -210), new Vector2(380, 120), CardHi, Ink, () => OnAgain?.Invoke());
-            Btn(over.transform, "Garage", c, new Vector2(200, -210), new Vector2(380, 120), CardHi, Ink, () => OnGarage?.Invoke());
+            overStats = Label(over.transform, "", 50, Ink, c, new Vector2(0, 205), new Vector2(1400, 80));
+            newBestText = L(Label(over.transform, "", 46, Gold, c, new Vector2(0, 140), new Vector2(1000, 70)), "newbest");
+            newBestText.fontStyle = Heavy;
+            topRunsText = Label(over.transform, "", 34, Muted, c, new Vector2(0, 75), new Vector2(1400, 60));
+            reviveBtn = Btn(over.transform, "continue", c, new Vector2(0, -60), new Vector2(780, 140), Gold, Dark, () => OnRevive?.Invoke());
+            Btn(over.transform, "newrun", c, new Vector2(-200, -230), new Vector2(380, 120), CardHi, Ink, () => OnAgain?.Invoke());
+            Btn(over.transform, "toGarage", c, new Vector2(200, -230), new Vector2(380, 120), CardHi, Ink, () => OnGarage?.Invoke());
 
             // ---- Simulated ad ----
             ad = Screen_("Ad", true);
-            Label(ad.transform, "A rewarded ad plays here (simulated)", 44, Muted, c, new Vector2(0, 150), new Vector2(1400, 70));
+            L(Label(ad.transform, "", 44, Muted, c, new Vector2(0, 150), new Vector2(1400, 70)), "ad");
             var ring = Box(ad.transform, circle, CardHi, c, new Vector2(0, -40), new Vector2(260, 260), 0);
             adText = Label(ring, "3", 150, Ink, c, Vector2.zero, new Vector2(260, 260));
-            adText.fontStyle = FontStyle.Bold;
+            adText.fontStyle = Heavy;
 
             // ---- Pause ----
             pause = Screen_("Pause", true);
-            var paused = Label(pause.transform, "PAUSED", 150, Ink, c, new Vector2(0, 220), new Vector2(1000, 180));
-            paused.fontStyle = FontStyle.Bold;
+            var paused = L(Label(pause.transform, "", 150, Ink, c, new Vector2(0, 220), new Vector2(1000, 180)), "paused");
+            paused.fontStyle = Heavy;
             AddShadow(paused, 6);
-            Btn(pause.transform, "Resume", c, new Vector2(0, 30), new Vector2(560, 140), Gold, Dark, () => OnResume?.Invoke());
-            Btn(pause.transform, "Quit to garage", c, new Vector2(0, -140), new Vector2(560, 120), CardHi, Ink, () => OnQuit?.Invoke());
+            Btn(pause.transform, "resume", c, new Vector2(0, 30), new Vector2(560, 140), Gold, Dark, () => OnResume?.Invoke());
+            Btn(pause.transform, "quit", c, new Vector2(0, -140), new Vector2(560, 120), CardHi, Ink, () => OnQuit?.Invoke());
+
+            Relabel();
+        }
+
+        // Russo One is already a heavy face with a single weight; Unity's fake bold would only smear it
+        const FontStyle Heavy = FontStyle.Normal;
+
+        const float ColW = 840f;
+        RectTransform leftCol, rightCol;
+
+        /// <summary>Scales the two menu columns down when the screen is too narrow for both side by side.</summary>
+        void FitMenu()
+        {
+            if (!leftCol) return;
+            Canvas.ForceUpdateCanvases();
+            float w = safe.rect.width, h = safe.rect.height;
+            float k = Mathf.Min(1f, (w - 120f) / (2f * ColW), h / 1080f);
+            leftCol.localScale = rightCol.localScale = Vector3.one * k;
+            leftCol.anchoredPosition = new Vector2(40, 0);
+            rightCol.anchoredPosition = new Vector2(-40, 0);
+        }
+
+        void BuildMenu()
+        {
+            var c = new Vector2(.5f, .5f);
+            menu = Screen_("Menu", true);
+
+            // ---- left: title, records, today's missions ----
+            // Two columns pinned to the screen edges; FitMenu shrinks them together on narrow screens
+            // so the garage never runs into the title and missions.
+            leftCol = NewRect("Left column", menu.transform, false);
+            Place(leftCol, new Vector2(0f, .5f), new Vector2(40, 0), new Vector2(ColW, 1080));
+            rightCol = NewRect("Right column", menu.transform, false);
+            Place(rightCol, new Vector2(1f, .5f), new Vector2(-40, 0), new Vector2(ColW, 1080));
+            var left = c;
+            var title = L(Label(leftCol, "", 170, Gold, left, new Vector2(0, 370), new Vector2(800, 200)), "title");
+            title.fontStyle = Heavy;
+            AddShadow(title, 8);
+            L(Label(leftCol, "", 40, Muted, left, new Vector2(0, 268), new Vector2(800, 60)), "subtitle");
+            var bestPill = Box(leftCol, rounded, Pill, left, new Vector2(-150, 175), new Vector2(280, 90), 45);
+            bestText = Label(bestPill, "", 38, Ink, c, Vector2.zero, new Vector2(280, 90));
+            var bankPill = Box(leftCol, rounded, Pill, left, new Vector2(150, 175), new Vector2(280, 90), 45);
+            bankText = Label(bankPill, "", 38, Gold, c, Vector2.zero, new Vector2(280, 90));
+
+            var missions = Box(leftCol, rounded, Pill, left, new Vector2(0, -95), new Vector2(780, 390), 36);
+            var mh = L(Label(missions, "", 32, Muted, new Vector2(.5f, 1f), new Vector2(0, -24), new Vector2(700, 50)), "missions");
+            mh.fontStyle = Heavy;
+            missionList = NewRect("Mission list", missions);
+            missionList.offsetMax = new Vector2(0, -80);
+
+            msgText = Label(leftCol, "", 36, Red, left, new Vector2(0, -330), new Vector2(800, 60));
+
+            // sound switch, bottom left
+            var bl = new Vector2(0f, 0f);
+            soundText = Btn(menu.transform, "", bl, new Vector2(40, 36), new Vector2(270, 84), CardHi, Ink, () => OnToggleSound?.Invoke(), 30)
+                        .GetComponentInChildren<Text>();
+
+            // ---- right: cars, upgrades for the selected car, drive ----
+            var right = c;
+            var gh = L(Label(rightCol, "", 34, Muted, right, new Vector2(0, 450), new Vector2(800, 56)), "garage");
+            gh.fontStyle = Heavy;
+            carGrid = NewRect("Cars", rightCol, false);
+            Place(carGrid, right, new Vector2(0, 275), new Vector2(820, 300));
+            var uh = L(Label(rightCol, "", 30, Muted, right, new Vector2(0, 92), new Vector2(800, 50)), "upgrades");
+            uh.fontStyle = Heavy;
+            upgradeRow = NewRect("Upgrades", rightCol, false);
+            Place(upgradeRow, right, new Vector2(0, -40), new Vector2(820, 210));
+            Btn(rightCol, "drive", right, new Vector2(0, -300), new Vector2(560, 140), Gold, Dark, () => OnStart?.Invoke(), 64);
         }
 
         void BuildHud()
@@ -112,20 +182,58 @@ namespace Chase
             hud = Screen_("HUD", false);
             var tl = new Vector2(0, 1); var tc = new Vector2(.5f, 1); var tr = new Vector2(1, 1);
 
-            Btn(hud.transform, "II", tl, new Vector2(30, -30), new Vector2(110, 110), Pill, Ink, () => OnPause?.Invoke(), 48);
+            arrowLayer = NewRect("Arrows", hud.transform);
+            for (int i = 0; i < MaxArrows; i++)
+            {
+                var a = Box(arrowLayer, arrow, Red, new Vector2(.5f, .5f), Vector2.zero, new Vector2(70, 70), 0);
+                arrows.Add(a.GetComponent<Image>());
+                a.gameObject.SetActive(false);
+            }
+
+            // first-run hint: tap the left or right half of the screen
+            tutorial = NewRect("Tutorial", hud.transform).gameObject;
+            for (int side = 0; side < 2; side++)
+            {
+                var half = NewRect(side == 0 ? "Left" : "Right", tutorial.transform);
+                half.anchorMin = new Vector2(side * .5f, 0f);
+                half.anchorMax = new Vector2(side * .5f + .5f, 1f);
+                half.offsetMin = new Vector2(24, 24); half.offsetMax = new Vector2(-24, -160);
+                var img = half.gameObject.AddComponent<Image>();
+                img.sprite = rounded; img.type = Image.Type.Sliced; img.color = new Color(1f, 1f, 1f, .07f); img.raycastTarget = false;
+                var a = Box(half, arrow, Ink, new Vector2(.5f, .5f), new Vector2(0, 90), new Vector2(150, 150), 0);
+                a.localRotation = Quaternion.Euler(0, 0, side == 0 ? 180 : 0);
+                var t = L(Label(half, "", 54, Ink, new Vector2(.5f, .5f), new Vector2(0, -80), new Vector2(800, 160)), side == 0 ? "tapLeft" : "tapRight");
+                t.fontStyle = Heavy;
+                AddShadow(t, 4);
+            }
+            tutorial.SetActive(false);
+
+            Btn(hud.transform, "", tl, new Vector2(30, -30), new Vector2(110, 110), Pill, Ink, () => OnPause?.Invoke(), 48)
+                .GetComponentInChildren<Text>(true).text = "II";
 
             // lives: a row of red dots in a pill
             heartRow = Box(hud.transform, rounded, Pill, tl, new Vector2(160, -38), new Vector2(260, 94), 47);
-            for (int i = 0; i < 6; i++)
+            for (int i = 0; i < 7; i++)
             {
                 var dot = Box(heartRow, circle, Red, new Vector2(0, .5f), new Vector2(24 + i * 52, 0), new Vector2(40, 40), 0);
                 hearts.Add(dot.GetComponent<Image>());
             }
 
+            // power-up timers
+            for (int i = 0; i < 3; i++)
+            {
+                var col = PowerUps.ColorOf((PowerKind)i);
+                powerPills[i] = Box(hud.transform, rounded, Pill, tl, new Vector2(30, -150 - i * 78), new Vector2(250, 66), 33);
+                Box(powerPills[i], circle, col, new Vector2(0, .5f), new Vector2(18, 0), new Vector2(30, 30), 0);
+                powerTexts[i] = Label(powerPills[i], "", 30, col, new Vector2(0, .5f), new Vector2(62, 0), new Vector2(180, 60), TextAnchor.MiddleLeft);
+                powerTexts[i].fontStyle = Heavy;
+                powerPills[i].gameObject.SetActive(false);
+            }
+
             // wanted level: five diamonds
             var wanted = Box(hud.transform, rounded, Pill, tc, new Vector2(0, -38), new Vector2(470, 94), 47);
-            var wl = Label(wanted, "WANTED", 30, Muted, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(150, 60), TextAnchor.MiddleLeft);
-            wl.fontStyle = FontStyle.Bold;
+            var wl = L(Label(wanted, "", 30, Muted, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(150, 60), TextAnchor.MiddleLeft), "wanted");
+            wl.fontStyle = Heavy;
             for (int i = 0; i < Cfg.MaxStars; i++)
             {
                 var star = Box(wanted, rounded, Gold, new Vector2(0, .5f), new Vector2(205 + i * 54, 0), new Vector2(30, 30), 6);
@@ -136,49 +244,136 @@ namespace Chase
             // time and coins
             var timePill = Box(hud.transform, rounded, Pill, tr, new Vector2(-30, -38), new Vector2(200, 94), 47);
             timeText = Label(timePill, "0:00", 50, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(200, 94));
-            timeText.fontStyle = FontStyle.Bold;
+            timeText.fontStyle = Heavy;
             var coinPill = Box(hud.transform, rounded, Pill, tr, new Vector2(-250, -38), new Vector2(230, 94), 47);
             Box(coinPill, circle, Gold, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(46, 46), 0);
             coinText = Label(coinPill, "0", 46, Gold, new Vector2(0, .5f), new Vector2(92, 0), new Vector2(130, 94), TextAnchor.MiddleLeft);
-            coinText.fontStyle = FontStyle.Bold;
+            coinText.fontStyle = Heavy;
+
+            for (int i = 0; i < pops.Length; i++)
+            {
+                // small, on the right edge below the time and coins, so the road in the middle stays clear
+                var t = Label(hud.transform, "", 36, Ink, new Vector2(1f, .5f), Vector2.zero, new Vector2(620, 56), TextAnchor.MiddleRight);
+                t.fontStyle = Heavy;
+                AddShadow(t, 3);
+                t.gameObject.SetActive(false);
+                pops[i] = new Pop { text = t };
+            }
         }
 
         void Update()
         {
             if (safe && Screen.safeArea != lastSafe) ApplySafeArea(); // phone rotated or notch changed
+
+            float dt = Time.unscaledDeltaTime;
+            foreach (var p in pops)
+            {
+                if (p.age > 2f) continue;
+                p.age += dt;
+                if (p.age > 1.6f) { p.text.gameObject.SetActive(false); continue; }
+                var rt = p.text.rectTransform;
+                rt.anchoredPosition = new Vector2(-40, 120 + p.lift + p.age * 22f);
+                float pop = 1f + .15f * Mathf.Max(0f, 1f - p.age * 6f);
+                rt.localScale = Vector3.one * pop;
+                var col = p.color;
+                col.a = 1f - Mathf.Clamp01((p.age - 1f) / .6f);
+                p.text.color = col;
+            }
         }
 
         // ---------- what GameManager calls ----------
 
+        /// <summary>Puts every fixed label back in the current language.</summary>
+        public void Relabel()
+        {
+            foreach (var (text, key) in labels) text.text = Loc.T(key);
+        }
+
         public void ShowMenu(SaveData save, string message = "")
         {
             Show(menu);
-            bestText.text = $"Best  {save.best}s";
-            bankText.text = $"{save.coins} coins";
+            FitMenu();
+            bestText.text = Loc.T("best", save.best);
+            bankText.text = Loc.T("coins", save.coins);
             msgText.text = message;
+            soundText.text = Loc.T(save.muted ? "soundOff" : "soundOn");
 
-            for (int i = carGrid.childCount - 1; i >= 0; i--) Destroy(carGrid.GetChild(i).gameObject);
+            // cars
+            Clear(carGrid);
             for (int i = 0; i < Cars.All.Length; i++)
             {
                 var car = Cars.All[i];
                 bool own = save.owned.Contains(car.Id), selected = save.car == car.Id;
-                string line2 = !own ? $"{car.Price} coins" : selected ? "SELECTED" : $"speed {car.Speed:0} · {car.Hearts} lives";
-                var pos = new Vector2(i % 2 == 0 ? -205 : 205, i < 2 ? 95 : -95);
-                var b = Btn(carGrid, "", new Vector2(.5f, .5f), pos, new Vector2(390, 170), selected ? CardHi : Card, Ink,
-                            () => OnSelectCar?.Invoke(car.Id));
+                var stats = Cars.Stats(car, save.UpgradesFor(car.Id));
+                string line2 = !own ? Loc.T("coins", car.Price) : selected ? Loc.T("selected") : Loc.T("carline", stats.Speed.ToString("0"), stats.Hearts);
+                int col = i % 2;
+                var pos = new Vector2(col == 0 ? -205 : 205, i < 2 ? 75 : -75);
+                var b = Btn(carGrid, "", new Vector2(.5f, .5f), pos, new Vector2(390, 140), selected ? CardHi : Card, Ink,
+                            () => OnSelectCar?.Invoke(car.Id), 46, false);
                 if (selected) Outline(b.gameObject, Gold, 5);
 
-                var swatch = Box(b.transform, rounded, car.Color, new Vector2(0, .5f), new Vector2(28, 0), new Vector2(64, 110), 18);
+                var edge = new Vector2(0, .5f);
+                var align = TextAnchor.MiddleLeft;
+                var swatch = Box(b.transform, rounded, car.Color, edge, new Vector2(24, 0), new Vector2(60, 96), 18);
                 if (!own) swatch.GetComponent<Image>().color = Color.Lerp(car.Color, Card, .55f);
-                var name = Label(b.transform, car.Name, 44, own ? Ink : Muted, new Vector2(0, .5f), new Vector2(120, 26),
-                                 new Vector2(260, 60), TextAnchor.MiddleLeft);
-                name.fontStyle = FontStyle.Bold;
-                Label(b.transform, line2, 30, selected ? Gold : !own ? Gold : Muted, new Vector2(0, .5f), new Vector2(120, -30),
-                      new Vector2(260, 50), TextAnchor.MiddleLeft);
+                var name = Label(b.transform, Loc.T("car_" + car.Id), 40, own ? Ink : Muted, edge, new Vector2(108, 22),
+                                 new Vector2(260, 56), align);
+                name.fontStyle = Heavy;
+                Label(b.transform, line2, 28, selected || !own ? Gold : Muted, edge, new Vector2(108, -28), new Vector2(270, 46), align);
+            }
+
+            // upgrades for the selected car
+            Clear(upgradeRow);
+            var up = save.UpgradesFor(save.car);
+            string[] keys = { "up_speed", "up_handling", "up_armor" };
+            int[] levels = { up.speed, up.handling, up.armor };
+            int[] maxes = { Cfg.MaxUpgrade, Cfg.MaxUpgrade, Cfg.MaxArmor };
+            for (int s = 0; s < 3; s++)
+            {
+                int stat = s, level = levels[s], max = maxes[s];
+                int slot = s;
+                var tile = Box(upgradeRow, rounded, Card, new Vector2(.5f, .5f), new Vector2((slot - 1) * 275, 0), new Vector2(260, 210), 28);
+                var n = Label(tile, Loc.T(keys[s]), 34, Ink, new Vector2(.5f, 1f), new Vector2(0, -36), new Vector2(240, 50));
+                n.fontStyle = Heavy;
+                for (int k = 0; k < max; k++)
+                    Box(tile, circle, k < level ? Gold : Dim, new Vector2(.5f, 1f), new Vector2((k - (max - 1) / 2f) * 40, -92), new Vector2(26, 26), 0);
+
+                bool maxed = level >= max;
+                int price = maxed ? 0 : Cfg.UpgradePrice[level];
+                bool afford = !maxed && save.coins >= price;
+                var b = Btn(tile, "", new Vector2(.5f, 0f), new Vector2(0, 18), new Vector2(220, 70), afford ? Gold : CardHi, afford ? Dark : Muted,
+                            () => OnUpgrade?.Invoke(stat), 32, false);
+                var t = Label(b.transform, maxed ? Loc.T("max") : price.ToString(), 32, afford ? Dark : maxed ? Muted : Gold,
+                              new Vector2(.5f, .5f), new Vector2(maxed ? 0 : 18, 0), new Vector2(200, 70));
+                t.fontStyle = Heavy;
+                if (!maxed) Box(b.transform, circle, afford ? Dark : Gold, new Vector2(.5f, .5f), new Vector2(-38, 0), new Vector2(26, 26), 0);
+                b.interactable = !maxed;
+            }
+
+            // today's missions
+            Clear(missionList);
+            for (int i = 0; i < save.missionKinds.Count; i++)
+            {
+                bool done = save.missionDone[i];
+                float y = -10 - i * 92;
+                var row = Box(missionList, rounded, done ? new Color(.3f, 1f, .6f, .12f) : new Color(1f, 1f, 1f, .05f),
+                              new Vector2(.5f, 1f), new Vector2(0, y), new Vector2(730, 80), 24);
+                var edge = new Vector2(0, .5f);
+                var far = new Vector2(1, .5f);
+                Box(row, circle, done ? Green : Dim, edge, new Vector2(20, 0), new Vector2(36, 36), 0);
+                var desc = Label(row, Missions.Describe(save, i), 32, done ? Muted : Ink, edge, new Vector2(72, 0), new Vector2(420, 70),
+                                 TextAnchor.MiddleLeft);
+                string progress = $"{save.missionProgress[i]}/{save.missionTargets[i]}";
+                Label(row, progress, 30, Muted, far, new Vector2(-130, 0), new Vector2(120, 60),
+                      TextAnchor.MiddleRight);
+                var reward = Box(row, rounded, done ? Dim : new Color(1f, .77f, .2f, .18f), far, new Vector2(-14, 0), new Vector2(104, 52), 26);
+                Label(reward, "+" + Missions.Rewards[i], 30, Gold, new Vector2(.5f, .5f), Vector2.zero, new Vector2(104, 52)).fontStyle = Heavy;
             }
         }
 
         public void ShowHud() => Show(hud);
+
+        public void ShowTutorial(bool on) => tutorial.SetActive(on);
 
         public void UpdateHud(int hp, int wanted, float seconds, int coins)
         {
@@ -191,12 +386,79 @@ namespace Chase
             coinText.text = coins.ToString();
         }
 
-        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive)
+        public void UpdatePowers(float nitro, float shield, float magnet)
+        {
+            float[] left = { nitro, shield, magnet };
+            int row = 0;
+            for (int i = 0; i < 3; i++)
+            {
+                bool on = left[i] > 0f;
+                powerPills[i].gameObject.SetActive(on);
+                if (!on) continue;
+                powerPills[i].anchoredPosition = new Vector2(30, -150 - row++ * 78);
+                powerTexts[i].text = (Loc.L(PowerKeys[i]) + "  " + Mathf.CeilToInt(left[i]));
+            }
+        }
+
+        /// <summary>A short message that pops up at the right edge of the screen and fades away.</summary>
+        public void Popup(string text, Color color)
+        {
+            foreach (var p in pops) if (p.age < 1.6f) p.lift -= 50f; // older messages step down the stack
+            var pop = pops[nextPop];
+            nextPop = (nextPop + 1) % pops.Length;
+            pop.age = 0f; pop.lift = 0f; pop.color = color;
+            pop.text.text = text;
+            pop.text.color = color;
+            pop.text.gameObject.SetActive(true);
+        }
+
+        /// <summary>Points arrows at the nearest police cars that are off screen. Pass null to hide them all.</summary>
+        public void UpdateArrows(List<Vector3> targets, Camera cam, Vector3 player)
+        {
+            arrowScratch.Clear();
+            if (targets != null && cam != null)
+            {
+                foreach (var t in targets)
+                {
+                    var vp = cam.WorldToViewportPoint(t);
+                    if (vp.z > 0f && vp.x > -.02f && vp.x < 1.02f && vp.y > -.02f && vp.y < 1.02f) continue; // on screen
+                    if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                    arrowScratch.Add((Vector3.Distance(t, player), vp));
+                }
+                arrowScratch.Sort((a, b) => a.dist.CompareTo(b.dist));
+            }
+
+            for (int i = 0; i < arrows.Count; i++)
+            {
+                var img = arrows[i];
+                if (i >= arrowScratch.Count) { img.gameObject.SetActive(false); continue; }
+                var (dist, vp) = arrowScratch[i];
+                float dx = vp.x - .5f, dy = vp.y - .5f;
+                float k = Mathf.Min(.46f / Mathf.Max(Mathf.Abs(dx), 1e-4f), .43f / Mathf.Max(Mathf.Abs(dy), 1e-4f));
+                var at = new Vector2(.5f + dx * k, .5f + dy * k);
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = at;
+                rt.anchoredPosition = Vector2.zero;
+                rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dy * Screen.height, dx * Screen.width) * Mathf.Rad2Deg);
+                float close = Mathf.Clamp01(1f - (dist - 35f) / 90f); // nearer police: bigger, brighter arrow
+                rt.localScale = Vector3.one * (.65f + .55f * close);
+                var col = Red; col.a = .45f + .55f * close;
+                img.color = col;
+                img.gameObject.SetActive(true);
+            }
+        }
+
+        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, List<int> topRuns, int place)
         {
             Show(over);
-            overStats.text = $"{seconds}s survived      {coins} coins      best {best}s";
+            overStats.text = Loc.T("overstats", seconds, coins, best);
             newBestText.gameObject.SetActive(newBest);
             reviveBtn.gameObject.SetActive(canRevive);
+
+            var line = Loc.L("topRuns") + "    ";
+            for (int i = 0; i < topRuns.Count; i++)
+                line += (i > 0 ? "   ·   " : "") + (i + 1 == place ? "▶ " : "") + topRuns[i] + "s";
+            topRunsText.text = topRuns.Count > 0 ? line : "";
         }
 
         public void ShowAd(int secondsLeft)
@@ -216,6 +478,18 @@ namespace Chase
         void Show(GameObject which)
         {
             foreach (var s in new[] { hud, menu, over, ad, pause }) s.SetActive(s == which);
+        }
+
+        static void Clear(RectTransform rt)
+        {
+            for (int i = rt.childCount - 1; i >= 0; i--) Destroy(rt.GetChild(i).gameObject);
+        }
+
+        /// <summary>Remembers that this label shows a translated text, so a language switch can update it.</summary>
+        Text L(Text t, string key)
+        {
+            labels.Add((t, key));
+            return t;
         }
 
         GameObject Screen_(string name, bool shaded)
@@ -271,14 +545,15 @@ namespace Chase
             Place(rt, anchor, pos, box);
             var t = rt.gameObject.AddComponent<Text>();
             t.font = font; t.fontSize = size; t.color = color; t.alignment = align; t.text = text;
-            t.supportRichText = true; t.raycastTarget = false;
+            t.supportRichText = false; t.raycastTarget = false;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             return t;
         }
 
-        Button Btn(Transform parent, string text, Vector2 anchor, Vector2 pos, Vector2 size, Color bg, Color fg, UnityAction onClick,
-                   int fontSize = 46)
+        /// <summary>A rounded button. 'key' is a Loc key for its label (or empty for no label).</summary>
+        Button Btn(Transform parent, string key, Vector2 anchor, Vector2 pos, Vector2 size, Color bg, Color fg, UnityAction onClick,
+                   int fontSize = 46, bool withLabel = true)
         {
             var rt = Box(parent, rounded, bg, anchor, pos, size, Mathf.Min(36f, size.y / 2f));
             rt.name = "Button";
@@ -291,13 +566,16 @@ namespace Chase
             var b = rt.gameObject.AddComponent<Button>();
             var colors = b.colors;
             colors.pressedColor = new Color(.82f, .82f, .82f);
+            colors.disabledColor = Color.white;
             colors.fadeDuration = .06f;
             b.colors = colors;
+            b.onClick.AddListener(() => { Sfx.Play(Sound.Click, .6f); Haptics.Play(Haptic.Light); });
             b.onClick.AddListener(onClick);
-            if (!string.IsNullOrEmpty(text))
+            if (withLabel)
             {
-                var label = Label(rt, text, fontSize, fg, new Vector2(.5f, .5f), Vector2.zero, size);
-                label.fontStyle = FontStyle.Bold;
+                var label = Label(rt, "", fontSize, fg, new Vector2(.5f, .5f), Vector2.zero, size);
+                label.fontStyle = Heavy;
+                if (!string.IsNullOrEmpty(key)) L(label, key);
             }
             return b;
         }
@@ -340,6 +618,41 @@ namespace Chase
                                  new Vector4(border, border, border, border));
         }
 
+        /// <summary>A white dart-shaped arrow pointing right (+X), smoothed by sampling each pixel 16 times.</summary>
+        static Sprite MakeArrowSprite(int size)
+        {
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, name = "Arrow"
+            };
+            Vector2 tip = new Vector2(.92f, .5f) * size, top = new Vector2(.12f, .9f) * size,
+                    bottom = new Vector2(.12f, .1f) * size, notch = new Vector2(.34f, .5f) * size;
+            var px = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            for (int x = 0; x < size; x++)
+            {
+                int hits = 0;
+                for (int sy = 0; sy < 4; sy++)
+                for (int sx = 0; sx < 4; sx++)
+                {
+                    var p = new Vector2(x + (sx + .5f) / 4f, y + (sy + .5f) / 4f);
+                    if (InTriangle(p, tip, top, notch) || InTriangle(p, tip, notch, bottom)) hits++;
+                }
+                px[y * size + x] = new Color32(255, 255, 255, (byte)(hits * 255 / 16));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100f);
+        }
+
+        static bool InTriangle(Vector2 p, Vector2 a, Vector2 b, Vector2 c)
+        {
+            float Cross(Vector2 u, Vector2 v, Vector2 w) => (v.x - u.x) * (w.y - u.y) - (v.y - u.y) * (w.x - u.x);
+            float d1 = Cross(a, b, p), d2 = Cross(b, c, p), d3 = Cross(c, a, p);
+            bool neg = d1 < 0 || d2 < 0 || d3 < 0, pos = d1 > 0 || d2 > 0 || d3 > 0;
+            return !(neg && pos);
+        }
+
         void ApplySafeArea()
         {
             var r = Screen.safeArea;
@@ -348,6 +661,7 @@ namespace Chase
             safe.anchorMin = new Vector2(r.xMin / Screen.width, r.yMin / Screen.height);
             safe.anchorMax = new Vector2(r.xMax / Screen.width, r.yMax / Screen.height);
             safe.offsetMin = safe.offsetMax = Vector2.zero;
+            FitMenu();
         }
     }
 }

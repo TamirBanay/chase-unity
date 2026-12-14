@@ -26,6 +26,32 @@ namespace Chase
         public const float SpawnEveryAtStart = 1.6f;  // seconds between new police cars at the start
         public const float SpawnEveryMin = .25f;    // ...shrinking to this
         public const float SpawnSpeedUp = .02f;      // seconds taken off the gap for every second survived
+
+        // Special police
+        public const int BikeFromStars = 2;          // motorbikes join at this wanted level
+        public const int SwatFromStars = 3;          // armoured vans
+        public const int MaxSwat = 3;
+        public const float HelicopterFromSeconds = 60f;
+        public const float SpottedCopBoost = 1.15f;  // police speed while the helicopter's light is on you
+        public const int RoadblockFromStars = 3;
+        public const float RoadblockEvery = 11f;
+
+        // Power-ups
+        public const int PowerUpsOnMap = 2;
+        public const float PowerUpPickupDistance = 2.8f;
+        public const float NitroSeconds = 4f, NitroSpeed = 1.45f;
+        public const float ShieldSeconds = 6f;
+        public const float MagnetSeconds = 8f, MagnetRange = 24f;
+
+        // Style points
+        public const float NearMissDistance = 4.2f;  // a cop passing this close without touching you...
+        public const int NearMissReward = 2;         // ...pays this many coins
+        public const float ComboWindow = 3f;         // crashes this close together multiply the reward
+        public const int MaxCombo = 5;
+
+        // Garage upgrades: price of the next level
+        public static readonly int[] UpgradePrice = { 60, 140, 260 };
+        public const int MaxUpgrade = 3, MaxArmor = 2;
     }
 
     public class CarDef
@@ -41,6 +67,12 @@ namespace Chase
         }
     }
 
+    public struct CarStats
+    {
+        public float Speed, Turn;
+        public int Hearts;
+    }
+
     public static class Cars
     {
         public static readonly CarDef[] All =
@@ -49,6 +81,14 @@ namespace Chase
             new CarDef("sport", "Sport",      new Color(1f, .42f, .17f), 29.5f, 3.4f, 2, 120),
             new CarDef("van",   "Van",        new Color(.25f, .75f, .5f), 23.5f, 2.6f, 5, 250),
             new CarDef("turbo", "Turbo Taxi", new Color(.79f, .65f, 1f), 29f,   3.2f, 4, 500),
+        };
+
+        /// <summary>A car's numbers after its garage upgrades.</summary>
+        public static CarStats Stats(CarDef def, CarUpgrades up) => new CarStats
+        {
+            Speed = def.Speed * (1f + .05f * up.speed),
+            Turn = def.Turn * (1f + .07f * up.handling),
+            Hearts = def.Hearts + up.armor,
         };
 
         public static CarDef Get(string id)

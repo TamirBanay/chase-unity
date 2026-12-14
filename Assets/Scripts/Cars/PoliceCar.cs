@@ -3,15 +3,19 @@ using UnityEngine;
 namespace Chase
 {
     /// <summary>
-    /// A police car. Far away it drives from intersection to intersection toward the player;
-    /// close by, or on the same road, it goes straight for them.
-    /// Hitting a wall too fast makes it crash.
+    /// A police vehicle. Far away it drives from intersection to intersection toward the player;
+    /// close by, or on the same road, it goes straight for them. Hitting a wall too fast makes it crash.
+    /// Kinds: a car; a motorbike (fast, nimble, fragile); a SWAT van (heavy, never crashes into walls,
+    /// knocks other police aside and costs two lives). Parked cars form roadblocks.
     /// </summary>
     public class PoliceCar : MonoBehaviour
     {
         public Vector2 pos;
         public float heading, speed, maxSpeed, turn;
-        public bool dead;
+        public bool dead, parked;
+        public CopKind kind;
+        public bool closeCall;   // came near the player without touching (for the near-miss bonus)
+        public bool paidCloseCall;
 
         bool hasTarget;
         Vector2 target;
@@ -20,17 +24,24 @@ namespace Chase
         bool flash;
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
+        public float Radius => kind == CopKind.Bike ? .7f : kind == CopKind.Swat ? 1.5f : Cfg.CarRadius;
+        public int Damage => kind == CopKind.Swat ? 2 : 1;
 
-        public void Init(Vector2 p, float facing, float max, float turnRate)
+        public void Init(Vector2 p, float facing, float max, float turnRate, CopKind k = CopKind.Car, bool isParked = false)
         {
-            pos = p; heading = facing; maxSpeed = max; turn = turnRate; speed = 12f;
-            parts = CarModel.Build(transform, Color.white, true);
+            pos = p; heading = facing; maxSpeed = max; turn = turnRate; kind = k; parked = isParked;
+            speed = parked ? 0f : 12f;
+            parts = CarModel.Build(transform, Color.white, true, k);
+            flashTimer = Random.value * .16f;
             Apply();
         }
 
         /// <returns>true if the car crashed into a building this frame</returns>
-        public bool Tick(float dt, PlayerCar player)
+        public bool Tick(float dt, PlayerCar player, float boost)
         {
+            Flash(dt);
+            if (parked) return false;
+
             const float C = Cfg.Cell, R = Cfg.Road;
             Vector2 aim;
             var toPlayer = player.pos - pos;
@@ -61,29 +72,32 @@ namespace Chase
             float wanted = Mathf.Atan2(aim.y - pos.y, aim.x - pos.x) * Mathf.Rad2Deg;
             float da = Mathf.DeltaAngle(heading * Mathf.Rad2Deg, wanted) * Mathf.Deg2Rad;
             heading += Mathf.Clamp(da * 2f, -1f, 1f) * turn * dt;
-            float wantSpeed = Mathf.Abs(da) > .5f ? maxSpeed * .5f : maxSpeed; // brake for corners
+            float top = maxSpeed * boost;
+            float wantSpeed = Mathf.Abs(da) > .5f ? top * .5f : top; // brake for corners
             speed = Mathf.MoveTowards(speed, wantSpeed, Cfg.CopAccel * dt);
             pos += Dir * speed * dt;
 
             bool crashed = false;
-            if (CityGrid.Collide(ref pos, Cfg.CarRadius, heading, out var n))
+            if (CityGrid.Collide(ref pos, Radius, heading, out var n))
             {
                 float into = -Vector2.Dot(Dir, n);
-                if (into > .5f && speed > Cfg.CopCrashSpeed) crashed = true;
+                float crashSpeed = kind == CopKind.Bike ? Cfg.CopCrashSpeed * .75f : Cfg.CopCrashSpeed;
+                if (kind != CopKind.Swat && into > .5f && speed > crashSpeed) crashed = true;
                 else if (into > 0f) speed *= 1f - .6f * into;
-            }
-
-            flashTimer -= dt;
-            if (flashTimer <= 0f)
-            {
-                flashTimer = .16f;
-                flash = !flash;
-                parts.red.sharedMaterial = CarModel.LightMat(CarModel.RedOn, CarModel.RedOff, flash);
-                parts.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, !flash);
             }
 
             Apply();
             return crashed;
+        }
+
+        void Flash(float dt)
+        {
+            flashTimer -= dt;
+            if (flashTimer > 0f) return;
+            flashTimer = .16f;
+            flash = !flash;
+            parts.red.sharedMaterial = CarModel.LightMat(CarModel.RedOn, CarModel.RedOff, flash);
+            parts.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, !flash);
         }
 
         void Apply()

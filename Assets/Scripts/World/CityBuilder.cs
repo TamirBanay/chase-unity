@@ -35,6 +35,8 @@ namespace Chase
             new Dictionary<Vector2Int, (Transform, float)>();
         Camera cam;
         readonly List<Vector2Int> toRemove = new List<Vector2Int>();
+        readonly List<Vector2Int> missing = new List<Vector2Int>();
+        const int CellsPerFrame = 3;
         Vector2Int lastCenter = new Vector2Int(int.MinValue, int.MinValue);
         int lastRadius;
         Transform ground;
@@ -52,20 +54,38 @@ namespace Chase
 
             var c = new Vector2Int(Mathf.FloorToInt(tp.x / Cfg.Cell), Mathf.FloorToInt(tp.z / Cfg.Cell));
             LowerBuildingsInFront(tp, c);
-            if (c == lastCenter && radius == lastRadius) return;
-            lastCenter = c; lastRadius = radius;
 
-            for (int i = c.x - radius; i <= c.x + radius; i++)
-            for (int j = c.y - radius; j <= c.y + radius; j++)
+            if (c != lastCenter || radius != lastRadius)
             {
-                var k = new Vector2Int(i, j);
-                if (!cells.ContainsKey(k)) cells[k] = BuildCell(i, j);
+                lastCenter = c; lastRadius = radius;
+
+                toRemove.Clear();
+                foreach (var k in cells.Keys)
+                    if (Mathf.Abs(k.x - c.x) > radius + 1 || Mathf.Abs(k.y - c.y) > radius + 1) toRemove.Add(k);
+                foreach (var k in toRemove) { Prims.Recycle(cells[k]); cells.Remove(k); buildings.Remove(k); }
+
+                // queue the missing cells, nearest first
+                missing.Clear();
+                for (int i = c.x - radius; i <= c.x + radius; i++)
+                for (int j = c.y - radius; j <= c.y + radius; j++)
+                {
+                    var k = new Vector2Int(i, j);
+                    if (!cells.ContainsKey(k)) missing.Add(k);
+                }
+                missing.Sort((a, b) => (a - c).sqrMagnitude.CompareTo((b - c).sqrMagnitude));
             }
 
-            toRemove.Clear();
-            foreach (var k in cells.Keys)
-                if (Mathf.Abs(k.x - c.x) > radius + 1 || Mathf.Abs(k.y - c.y) > radius + 1) toRemove.Add(k);
-            foreach (var k in toRemove) { Destroy(cells[k]); cells.Remove(k); buildings.Remove(k); }
+            // Build a few cells per frame instead of a whole row at once, so the frame rate stays smooth.
+            // After a jump (start of a run) more than a couple of rows are missing: build them all at once.
+            int budget = missing.Count > (2 * radius + 1) * 2 ? int.MaxValue : CellsPerFrame;
+            while (budget > 0 && missing.Count > 0)
+            {
+                var k = missing[0];
+                missing.RemoveAt(0);
+                if (cells.ContainsKey(k)) continue;
+                cells[k] = BuildCell(k.x, k.y);
+                budget--;
+            }
         }
 
         /// <summary>

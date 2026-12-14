@@ -23,11 +23,18 @@ namespace Chase
         UIManager ui;
         IAdsService ads;
 
+        static readonly Color PopGold = Prims.Hex("#ffc533"), PopRed = Prims.Hex("#ff4d57"), PopBlue = Prims.Hex("#38d6ff");
+
         readonly List<PoliceCar> cops = new List<PoliceCar>();
         readonly List<Transform> coins = new List<Transform>();
-        float elapsed, spawnTimer;
-        int runCoins, banked;
-        bool revived;
+        readonly List<Vector3> arrowTargets = new List<Vector3>();
+        PowerUps powerUps;
+        Helicopter heli;
+        bool spotted;
+        float elapsed, spawnTimer, roadblockTimer, lastCrash = -99f, tutorialTime;
+        int runCoins, banked, combo;
+        bool revived, tutorial, steeredLeft, steeredRight;
+        int lastPlace, recorded;
 
         int Stars => Mathf.Min(Cfg.MaxStars, 1 + Mathf.FloorToInt(elapsed / Cfg.SecondsPerStar));
 
@@ -52,6 +59,7 @@ namespace Chase
             Screen.orientation = ScreenOrientation.AutoRotation;
 
             save = SaveData.Load();
+            Missions.EnsureToday(save);
 
             var camera = Camera.main;
             if (camera == null)
@@ -65,8 +73,12 @@ namespace Chase
             camera.farClipPlane = 600f;
             Look.Apply(camera);
 
+            Sfx.Create(gameObject, save.muted);
+            Effects.Create();
+            powerUps = new GameObject("Power-ups").AddComponent<PowerUps>();
+
             player = new GameObject("Player").AddComponent<PlayerCar>();
-            player.Init(Cars.Get(save.car));
+            InitPlayer();
 
             city = new GameObject("City").AddComponent<CityBuilder>();
             city.target = player.transform;
@@ -86,6 +98,8 @@ namespace Chase
             ui.OnResume += Resume;
             ui.OnQuit += () => { BankCoins(); ToMenu(); };
             ui.OnSelectCar += SelectCar;
+            ui.OnUpgrade += Upgrade;
+            ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
 
             var fakeAds = gameObject.AddComponent<FakeAds>();
             fakeAds.ui = ui;
@@ -115,6 +129,8 @@ namespace Chase
                     break;
             }
 
+            if (state != State.Playing) Sfx.Drive(false, 0f, 999f, false, false);
+
             float bob = Mathf.Sin(Time.time * 4f) * .2f;
             foreach (var c in coins)
             {
@@ -133,45 +149,166 @@ namespace Chase
         {
             elapsed += dt;
             int stars = Stars;
-            player.Tick(dt, ReadSteer());
+            float steer = ReadSteer();
+            if (tutorial) TutorialStep(dt, steer);
+            player.Tick(dt, steer);
 
-            spawnTimer -= dt;
-            if (spawnTimer <= 0f && cops.Count < MaxCopsNow)
+            SpawnPolice(dt, stars);
+
+            float boost = 1f;
+            if (heli)
             {
-                SpawnCop(stars);
-                spawnTimer = Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - elapsed * Cfg.SpawnSpeedUp);
+                heli.Tick(dt, player);
+                if (heli.Spotting && !spotted) { ui.Popup(Loc.T("spotted"), PopRed); Sfx.Play(Sound.Alert, .7f); }
+                spotted = heli.Spotting;
+                if (spotted) boost = Cfg.SpottedCopBoost;
             }
 
             foreach (var cop in cops)
-                if (cop.Tick(dt, player)) Crash(cop, true);
+                if (cop.Tick(dt, player, boost)) Crash(cop, true);
 
             for (int i = 0; i < cops.Count; i++)
             for (int j = i + 1; j < cops.Count; j++)
             {
                 PoliceCar a = cops[i], b = cops[j];
-                if (a.dead || b.dead || Vector2.Distance(a.pos, b.pos) >= Cfg.CopHitDistance) continue;
-                Crash(a, true);
-                Crash(b, true); // two cops in one crash pay double
+                if (a.dead || b.dead || (a.parked && b.parked)) continue;
+                if (Vector2.Distance(a.pos, b.pos) >= Cfg.CopHitDistance + (a.Radius + b.Radius - 2f * Cfg.CarRadius) * .5f) continue;
+                bool swatA = a.kind == CopKind.Swat, swatB = b.kind == CopKind.Swat;
+                if (swatA && swatB) continue;            // two vans just bump
+                if (!swatA) Crash(a, true);              // a van shoves anything else off the road
+                if (!swatB) Crash(b, true);
             }
 
+            float nearest = 999f;
             foreach (var cop in cops)
             {
                 if (cop.dead) continue;
                 float d = Vector2.Distance(cop.pos, player.pos);
-                if (d < Cfg.PlayerHitDistance)
+                if (!cop.parked) nearest = Mathf.Min(nearest, d);
+                if (d < Cfg.PlayerHitDistance + cop.Radius - Cfg.CarRadius)
                 {
+                    if (player.shield > 0f) { Crash(cop, true); Haptics.Play(Haptic.Medium); continue; }
                     Crash(cop, false);
-                    if (player.invulnerable <= 0f) Hurt();
+                    if (player.invulnerable <= 0f) Hurt(cop.Damage);
                     if (state != State.Playing) break;
                 }
-                else if (d > 150f) { cop.dead = true; } // too far behind: quietly remove
+                else if (d > 150f) cop.dead = true; // too far behind: quietly remove
+                else if (!cop.parked && !cop.paidCloseCall)
+                {
+                    // a cop that came really close and then went past pays a "close call" bonus
+                    if (d < Cfg.NearMissDistance) cop.closeCall = true;
+                    else if (cop.closeCall && d > Cfg.NearMissDistance + 1.5f && player.invulnerable <= 0f)
+                    {
+                        cop.paidCloseCall = true;
+                        runCoins += Cfg.NearMissReward;
+                        ui.Popup(Loc.T("closeCall", Cfg.NearMissReward), PopBlue);
+                        Sfx.Play(Sound.NearMiss, .8f);
+                        Haptics.Play(Haptic.Light);
+                        Mission(MissionKind.NearMiss, 1);
+                    }
+                }
             }
+            if (state != State.Playing) return;
 
             for (int i = cops.Count - 1; i >= 0; i--)
-                if (cops[i].dead) { Destroy(cops[i].gameObject); cops.RemoveAt(i); }
+                if (cops[i].dead) { Prims.Recycle(cops[i].gameObject); cops.RemoveAt(i); }
 
-            UpdateCoins();
-            if (state == State.Playing) ui.UpdateHud(player.hearts, stars, elapsed, runCoins);
+            var got = powerUps.Tick(player.pos);
+            if (got.HasValue) PickUp(got.Value);
+
+            UpdateCoins(dt);
+            ui.UpdateHud(player.hearts, stars, elapsed, runCoins);
+            ui.UpdatePowers(player.nitro, player.shield, player.magnet);
+
+            arrowTargets.Clear();
+            foreach (var cop in cops)
+                if (!cop.parked) arrowTargets.Add(CityGrid.ToWorld(cop.pos));
+            ui.UpdateArrows(arrowTargets, cam.GetComponent<Camera>(), CityGrid.ToWorld(player.pos));
+
+            Sfx.Drive(true, Mathf.Clamp01(player.speed / 30f), nearest, heli != null, player.nitro > 0f);
+        }
+
+        void SpawnPolice(float dt, int stars)
+        {
+            int moving = 0;
+            foreach (var c in cops) if (!c.parked) moving++;
+
+            spawnTimer -= dt;
+            if (spawnTimer <= 0f && moving < MaxCopsNow)
+            {
+                SpawnCop(stars);
+                spawnTimer = Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - elapsed * Cfg.SpawnSpeedUp);
+            }
+
+            if (stars >= Cfg.RoadblockFromStars && (roadblockTimer -= dt) <= 0f)
+                roadblockTimer = TryRoadblock() ? Cfg.RoadblockEvery : 1f;
+
+            if (heli == null && elapsed >= Cfg.HelicopterFromSeconds)
+            {
+                heli = new GameObject("Helicopter").AddComponent<Helicopter>();
+                heli.Init(player.pos - player.Dir * 40f);
+                ui.Popup(Loc.T("helicopter"), PopRed);
+                Sfx.Play(Sound.Alert, .8f);
+            }
+        }
+
+        /// <summary>Parks three police cars across the road just past the next junction ahead, so the player must turn.</summary>
+        bool TryRoadblock()
+        {
+            var d = player.Dir;
+            var axis = Mathf.Abs(d.x) > Mathf.Abs(d.y) ? new Vector2(Mathf.Sign(d.x), 0f) : new Vector2(0f, Mathf.Sign(d.y));
+            var side = new Vector2(-axis.y, axis.x);
+            var snap = CityGrid.Snap(player.pos);
+            if (Mathf.Abs(Vector2.Dot(player.pos - snap, side)) > Cfg.Road * .7f) return false; // not driving along a road
+            var junction = snap + axis * Cfg.Cell * 2f;
+            if (Vector2.Dot(junction - player.pos, axis) < 32f) junction += axis * Cfg.Cell;
+            var block = junction + axis * 7.5f;
+            float facing = Mathf.Atan2(side.y, side.x);
+            foreach (float o in new[] { -2.6f, 0f, 2.6f })
+            {
+                var cop = new GameObject("Roadblock").AddComponent<PoliceCar>();
+                cop.Init(block + side * o, facing + Random.Range(-.12f, .12f), 0f, 0f, CopKind.Car, true);
+                cops.Add(cop);
+            }
+            ui.Popup(Loc.T("roadblock"), PopRed);
+            Sfx.Play(Sound.Alert, .6f);
+            return true;
+        }
+
+        void PickUp(PowerKind kind)
+        {
+            switch (kind)
+            {
+                case PowerKind.Nitro: player.nitro = Cfg.NitroSeconds; Sfx.Play(Sound.Nitro); ui.Popup(Loc.T("nitro"), PowerUps.NitroColor); break;
+                case PowerKind.Shield: player.shield = Cfg.ShieldSeconds; Sfx.Play(Sound.PowerUp); ui.Popup(Loc.T("shield"), PowerUps.ShieldColor); break;
+                default: player.magnet = Cfg.MagnetSeconds; Sfx.Play(Sound.PowerUp); ui.Popup(Loc.T("magnet"), PowerUps.MagnetColor); break;
+            }
+            if (kind == PowerKind.Nitro) cam.Shake(.25f);
+            Haptics.Play(Haptic.Medium);
+            Mission(MissionKind.PowerUps, 1);
+        }
+
+        void Mission(MissionKind kind, int amount)
+        {
+            int earned = Missions.Report(save, kind, amount);
+            if (earned <= 0) return;
+            ui.Popup(Loc.T("missionDone", earned), PopGold);
+            Sfx.Play(Sound.Mission);
+            Haptics.Play(Haptic.Success);
+        }
+
+        void TutorialStep(float dt, float steer)
+        {
+            tutorialTime += dt;
+            if (steer < 0f) steeredLeft = true;
+            if (steer > 0f) steeredRight = true;
+            if ((steeredLeft && steeredRight && tutorialTime > 2f) || tutorialTime > 10f)
+            {
+                tutorial = false;
+                save.tutorialDone = true;
+                save.Save();
+                ui.ShowTutorial(false);
+            }
         }
 
         float ReadSteer()
@@ -201,7 +338,18 @@ namespace Chase
             var cop = new GameObject("Police").AddComponent<PoliceCar>();
             float facing = Mathf.Atan2(player.pos.y - p.y, player.pos.x - p.x);
             // a little faster than the starter car, so driving in a straight line is never enough
-            cop.Init(p, facing, 25f * (1f + .06f * stars), 2.3f + .15f * stars);
+            float speed = 25f * (1f + .06f * stars), turn = 2.3f + .15f * stars;
+
+            int swat = 0;
+            foreach (var c in cops) if (c.kind == CopKind.Swat && !c.dead) swat++;
+            var kind = CopKind.Car;
+            float roll = Random.value;
+            if (stars >= Cfg.SwatFromStars && swat < Cfg.MaxSwat && roll < .14f) kind = CopKind.Swat;
+            else if (stars >= Cfg.BikeFromStars && roll < .4f) kind = CopKind.Bike;
+            if (kind == CopKind.Bike) { speed *= 1.14f; turn *= 1.35f; }
+            if (kind == CopKind.Swat) { speed *= .92f; turn *= .85f; }
+
+            cop.Init(p, facing, speed, turn, kind);
             cops.Add(cop);
         }
 
@@ -209,27 +357,57 @@ namespace Chase
         {
             if (cop.dead) return;
             cop.dead = true;
-            Debris.Burst(CityGrid.ToWorld(cop.pos));
-            cam.Shake(.35f);
-            if (reward) runCoins += Cfg.CrashReward;
+            var at = CityGrid.ToWorld(cop.pos);
+            Debris.Burst(at);
+            Effects.Wreck(at);
+            float near = Mathf.Clamp01(1f - Vector2.Distance(cop.pos, player.pos) / 60f);
+            cam.Shake(.35f * (.4f + near));
+            Sfx.Play(Sound.Crash, .35f + .65f * near);
+            if (!reward) return;
+
+            // crashes close together build a combo that multiplies the reward
+            combo = elapsed - lastCrash < Cfg.ComboWindow ? Mathf.Min(Cfg.MaxCombo, combo + 1) : 1;
+            lastCrash = elapsed;
+            int pay = Cfg.CrashReward * combo;
+            runCoins += pay;
+            ui.Popup(combo > 1 ? Loc.T("combo", combo, pay) : Loc.T("crash", pay), combo > 1 ? PopRed : PopGold);
+            if (near > .5f) Haptics.Play(Haptic.Light);
+            Mission(MissionKind.Crash, 1);
         }
 
-        void Hurt()
+        void Hurt(int damage)
         {
-            player.hearts--;
+            player.hearts -= damage;
             player.invulnerable = 1.3f;
             cam.Shake(1f);
+            Sfx.Play(Sound.Hurt);
+            Haptics.Play(Haptic.Heavy);
+            if (damage > 1) ui.Popup(Loc.T("swatHit"), PopRed);
             if (player.hearts <= 0) GameOver();
         }
 
-        void UpdateCoins()
+        void UpdateCoins(float dt)
         {
+            int picked = 0;
             for (int i = coins.Count - 1; i >= 0; i--)
             {
                 var c = coins[i];
-                float d = Vector2.Distance(new Vector2(c.position.x, c.position.z), player.pos);
-                if (d < Cfg.CoinPickupDistance) runCoins++;
-                if (d < Cfg.CoinPickupDistance || d > 95f) { Destroy(c.gameObject); coins.RemoveAt(i); }
+                var cp = new Vector2(c.position.x, c.position.z);
+                float d = Vector2.Distance(cp, player.pos);
+                if (player.magnet > 0f && d < Cfg.MagnetRange)
+                {
+                    // the magnet pulls coins in, faster the closer they get
+                    cp = Vector2.MoveTowards(cp, player.pos, (30f + 200f / Mathf.Max(d, 1f)) * dt);
+                    c.position = new Vector3(cp.x, c.position.y, cp.y);
+                    d = Vector2.Distance(cp, player.pos);
+                }
+                if (d < Cfg.CoinPickupDistance) picked++;
+                if (d < Cfg.CoinPickupDistance || d > 95f)
+                {
+                    // reuse the coin somewhere else instead of destroying it
+                    var p = CityGrid.RandomRoadPoint(player.pos, 18f, 85f);
+                    c.position = CityGrid.ToWorld(p, 1.2f);
+                }
             }
             while (coins.Count < Cfg.CoinsOnMap)
             {
@@ -238,16 +416,27 @@ namespace Chase
                 coin.name = "Coin"; // a flat disc, so the top-down camera sees a full circle
                 coins.Add(coin.transform);
             }
+            if (picked > 0)
+            {
+                runCoins += picked;
+                Sfx.Play(Sound.Coin, .55f);
+                Mission(MissionKind.Coins, picked);
+            }
         }
 
         // ---------------- states ----------------
 
         void ClearWorld()
         {
-            foreach (var c in cops) Destroy(c.gameObject);
+            foreach (var c in cops) Prims.Recycle(c.gameObject);
             cops.Clear();
-            foreach (var c in coins) Destroy(c.gameObject);
+            foreach (var c in coins) Prims.Recycle(c.gameObject);
             coins.Clear();
+            powerUps.Clear();
+            if (heli) { Prims.Recycle(heli.gameObject); heli = null; }
+            spotted = false;
+            Effects.Clear();
+            ui.UpdateArrows(null, null, Vector3.zero);
         }
 
         void ToMenu() => ToMenu("");
@@ -257,7 +446,8 @@ namespace Chase
             Time.timeScale = 1f;
             state = State.Menu;
             ClearWorld();
-            player.Init(Cars.Get(save.car));
+            InitPlayer();
+            Missions.EnsureToday(save);
             ui.ShowMenu(save, message);
         }
 
@@ -265,11 +455,22 @@ namespace Chase
         {
             Time.timeScale = 1f;
             ClearWorld();
-            player.Init(Cars.Get(save.car));
+            InitPlayer();
             elapsed = 0f; runCoins = 0; banked = 0; spawnTimer = 2.5f; revived = false;
+            roadblockTimer = Cfg.RoadblockEvery; lastCrash = -99f; combo = 0;
+            tutorial = !save.tutorialDone; tutorialTime = 0f; steeredLeft = steeredRight = false;
+            if (tutorial) spawnTimer = 6f; // give a first-time player a moment to learn the controls
+            Missions.EnsureToday(save);
             state = State.Playing;
             ui.ShowHud();
+            ui.ShowTutorial(tutorial);
             ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
+        }
+
+        void InitPlayer()
+        {
+            var def = Cars.Get(save.car);
+            player.Init(def, Cars.Stats(def, save.UpgradesFor(def.Id)));
         }
 
         void Pause()
@@ -299,18 +500,26 @@ namespace Chase
         {
             state = State.Over;
             Debris.Burst(CityGrid.ToWorld(player.pos), 24);
+            Effects.Wreck(CityGrid.ToWorld(player.pos));
+            Sfx.Play(Sound.Crash);
+            Haptics.Play(Haptic.Fail);
             player.gameObject.SetActive(false);
-            BankCoins();
+            ui.UpdateArrows(null, null, Vector3.zero);
             int seconds = Mathf.FloorToInt(elapsed);
+            Mission(MissionKind.Survive, seconds);
+            BankCoins();
             bool newBest = seconds > save.best;
             if (newBest) { save.best = seconds; save.Save(); }
+            lastPlace = save.AddRun(seconds); // taken back out if the player continues this run
+            recorded = seconds;
             StartCoroutine(ShowOverLater(seconds, newBest));
         }
 
         IEnumerator ShowOverLater(int seconds, bool newBest)
         {
             yield return new WaitForSecondsRealtime(.7f); // let the explosion play
-            if (state == State.Over) ui.ShowOver(seconds, runCoins, save.best, newBest, !revived);
+            if (state != State.Over) yield break;
+            ui.ShowOver(seconds, runCoins, save.best, newBest, !revived, save.topRuns, lastPlace);
         }
 
         void Revive()
@@ -320,9 +529,10 @@ namespace Chase
             state = State.Ad;
             ads.ShowRewarded(watched =>
             {
-                if (!watched) { state = State.Over; ui.ShowOver(Mathf.FloorToInt(elapsed), runCoins, save.best, false, false); return; }
+                if (!watched) { state = State.Over; ui.ShowOver(Mathf.FloorToInt(elapsed), runCoins, save.best, false, false, save.topRuns, lastPlace); return; }
+                if (lastPlace > 0) { save.topRuns.Remove(recorded); save.Save(); lastPlace = 0; }
                 for (int i = cops.Count - 1; i >= 0; i--)
-                    if (Vector2.Distance(cops[i].pos, player.pos) < 60f) { Destroy(cops[i].gameObject); cops.RemoveAt(i); }
+                    if (Vector2.Distance(cops[i].pos, player.pos) < 60f) { Prims.Recycle(cops[i].gameObject); cops.RemoveAt(i); }
                 player.gameObject.SetActive(true);
                 player.hearts = 1;
                 player.invulnerable = 2.5f;
@@ -337,13 +547,32 @@ namespace Chase
             var car = Cars.Get(id);
             if (!save.owned.Contains(id))
             {
-                if (save.coins < car.Price) { ui.ShowMenu(save, $"You need {car.Price - save.coins} more coins"); return; }
+                if (save.coins < car.Price) { ui.ShowMenu(save, Loc.T("need", car.Price - save.coins)); return; }
                 save.coins -= car.Price;
                 save.owned.Add(id);
+                Sfx.Play(Sound.Mission);
             }
             save.car = id;
             save.Save();
-            player.Init(car);
+            InitPlayer();
+            ui.ShowMenu(save);
+        }
+
+        /// <summary>Buys the next level of an upgrade for the selected car. stat: 0 speed, 1 handling, 2 armor.</summary>
+        void Upgrade(int stat)
+        {
+            var up = save.UpgradesFor(save.car);
+            int level = stat == 0 ? up.speed : stat == 1 ? up.handling : up.armor;
+            int max = stat == 2 ? Cfg.MaxArmor : Cfg.MaxUpgrade;
+            if (level >= max) return;
+            int price = Cfg.UpgradePrice[level];
+            if (save.coins < price) { ui.ShowMenu(save, Loc.T("need", price - save.coins)); return; }
+            save.coins -= price;
+            if (stat == 0) up.speed++; else if (stat == 1) up.handling++; else up.armor++;
+            save.Save();
+            Sfx.Play(Sound.PowerUp);
+            Haptics.Play(Haptic.Medium);
+            InitPlayer();
             ui.ShowMenu(save);
         }
     }
