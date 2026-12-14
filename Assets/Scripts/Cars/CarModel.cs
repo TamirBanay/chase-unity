@@ -2,6 +2,8 @@ using UnityEngine;
 
 namespace Chase
 {
+    public enum CopKind { Car, Bike, Swat }
+
     public struct CarParts
     {
         public Transform model;
@@ -22,8 +24,15 @@ namespace Chase
         static readonly Color Trim = Prims.Hex("#23262c");
         static readonly Color TailLight = Prims.Hex("#ff2a3a");
 
-        public static CarParts Build(Transform parent, Color body, bool police)
+        static readonly Color SwatBlue = Prims.Hex("#27324a");
+        static readonly Color Rider = Prims.Hex("#1e2738");
+        static readonly Color Helmet = Prims.Hex("#eef0f3");
+
+        public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car)
         {
+            if (police && kind == CopKind.Bike) return BuildBike(parent);
+            if (police && kind == CopKind.Swat) return BuildSwat(parent);
+
             var model = new GameObject("Model").transform;
             model.SetParent(parent, false);
             var paint = police ? CopWhite : body;
@@ -55,6 +64,56 @@ namespace Chase
                 parts.blue = Prims.Box(model, new Vector3(.3f, 1.47f, -.15f), new Vector3(.48f, .16f, .32f), BlueOff)
                                   .GetComponent<Renderer>();
             }
+            return parts;
+        }
+
+        /// <summary>A police motorbike: narrow, with a rider and one flashing light on each side.</summary>
+        static CarParts BuildBike(Transform parent)
+        {
+            var model = new GameObject("Model").transform;
+            model.SetParent(parent, false);
+            Prims.Box(model, new Vector3(0f, .55f, 0f), new Vector3(.5f, .4f, 1.9f), CopWhite);           // frame
+            Prims.Box(model, new Vector3(0f, .62f, .25f), new Vector3(.62f, .3f, .6f), CopBlack);         // tank
+            Prims.Box(model, new Vector3(0f, 1.05f, -.2f), new Vector3(.55f, .7f, .45f), Rider);          // rider
+            Prims.Box(model, new Vector3(0f, 1.55f, -.15f), new Vector3(.42f, .38f, .42f), Helmet);       // helmet
+            Prims.Box(model, new Vector3(0f, .85f, .7f), new Vector3(.8f, .08f, .1f), Trim);              // handlebar
+            foreach (var z in new[] { -.75f, .75f })
+            {
+                var wheel = Prims.Box(model, new Vector3(0f, .32f, z), new Vector3(.64f, .1f, .64f), Tyre, PrimitiveType.Cylinder);
+                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+            Prims.GlowBox(model, new Vector3(0f, .7f, .98f), new Vector3(.3f, .16f, .06f), Lamp, 2.2f);
+            var parts = new CarParts { model = model };
+            parts.red = Prims.GlowBox(model, new Vector3(-.22f, .82f, -.9f), new Vector3(.2f, .2f, .2f), RedOn, 4f).GetComponent<Renderer>();
+            parts.blue = Prims.Box(model, new Vector3(.22f, .82f, -.9f), new Vector3(.2f, .2f, .2f), BlueOff).GetComponent<Renderer>();
+            return parts;
+        }
+
+        /// <summary>An armoured SWAT van: big, dark and heavy.</summary>
+        static CarParts BuildSwat(Transform parent)
+        {
+            var model = new GameObject("Model").transform;
+            model.SetParent(parent, false);
+            Prims.Box(model, new Vector3(0f, .95f, 0f), new Vector3(2.1f, 1.3f, 3.6f), SwatBlue);         // body
+            Prims.Box(model, new Vector3(0f, 1.25f, 1.55f), new Vector3(1.9f, .45f, .25f), Glass);        // windscreen
+            Prims.Box(model, new Vector3(0f, .45f, 1.86f), new Vector3(2.2f, .35f, .18f), Trim);          // ram bar
+            Prims.Box(model, new Vector3(0f, .4f, -1.86f), new Vector3(2.15f, .25f, .14f), Trim);
+            Prims.Box(model, new Vector3(0f, 1.62f, -.3f), new Vector3(1.7f, .06f, 2.4f), Prims.Hex("#36425e")); // roof panel
+            foreach (var x in new[] { -.6f, .6f })
+            {
+                Prims.GlowBox(model, new Vector3(x, .78f, 1.81f), new Vector3(.4f, .18f, .06f), Lamp, 2.2f);
+                Prims.GlowBox(model, new Vector3(x, .78f, -1.81f), new Vector3(.38f, .16f, .06f), TailLight, 1.6f);
+            }
+            foreach (var x in new[] { -1.02f, 1.02f })
+            foreach (var z in new[] { -1.15f, 1.15f })
+            {
+                var wheel = Prims.Box(model, new Vector3(x, .4f, z), new Vector3(.8f, .16f, .8f), Tyre, PrimitiveType.Cylinder);
+                wheel.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
+            }
+            Prims.Box(model, new Vector3(0f, 1.66f, .9f), new Vector3(1.5f, .1f, .4f), CopBlack);
+            var parts = new CarParts { model = model };
+            parts.red = Prims.GlowBox(model, new Vector3(-.4f, 1.78f, .9f), new Vector3(.62f, .18f, .34f), RedOn, 4f).GetComponent<Renderer>();
+            parts.blue = Prims.Box(model, new Vector3(.4f, 1.78f, .9f), new Vector3(.62f, .18f, .34f), BlueOff).GetComponent<Renderer>();
             return parts;
         }
 

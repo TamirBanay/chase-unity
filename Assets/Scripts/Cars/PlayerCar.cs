@@ -11,24 +11,36 @@ namespace Chase
         public float speed;
         public int hearts;
         public float invulnerable;
+        public float nitro, shield, magnet; // seconds left on each power-up
+        public CarStats Stats { get; private set; }
 
-        Transform model;
+        Transform model, ring;
+        float smokeTimer;
 
         static readonly float[] Probes = { .6f, -.6f }; // along the car, from its centre
         const float ProbeRadius = 1.05f;
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
 
-        public void Init(CarDef def)
+        public void Init(CarDef def, CarStats stats)
         {
             Def = def;
+            Stats = stats;
+            nitro = shield = magnet = 0f;
             pos = Vector2.zero;
             heading = Mathf.PI / 2f;
             speed = 0f;
-            hearts = def.Hearts;
+            hearts = stats.Hearts;
             invulnerable = 1.5f;
-            if (model) Destroy(model.gameObject);
+            if (model) Prims.Recycle(model.gameObject);
             model = CarModel.Build(transform, def.Color, false).model;
+            if (!ring)
+            {
+                // a glowing ring under the car while a shield or magnet is on
+                ring = Prims.GlowBox(transform, new Vector3(0f, .05f, 0f), new Vector3(4.6f, .03f, 4.6f), PowerUps.ShieldColor, 1.6f,
+                                     PrimitiveType.Cylinder).transform;
+            }
+            ring.gameObject.SetActive(false);
             gameObject.SetActive(true);
             Apply();
         }
@@ -36,8 +48,10 @@ namespace Chase
         /// <param name="steer">-1 = left, +1 = right</param>
         public void Tick(float dt, float steer)
         {
-            heading -= steer * Def.Turn * dt * Mathf.Min(1f, speed / 14f + .3f);
-            speed = Mathf.Min(Def.Speed, speed + Cfg.PlayerAccel * dt);
+            heading -= steer * Stats.Turn * dt * Mathf.Min(1f, speed / 14f + .3f);
+            float top = Stats.Speed * (nitro > 0f ? Cfg.NitroSpeed : 1f);
+            speed = speed > top ? Mathf.MoveTowards(speed, top, 20f * dt)
+                                : Mathf.Min(top, speed + Cfg.PlayerAccel * (nitro > 0f ? 2.5f : 1f) * dt);
             pos += Dir * speed * dt;
 
             // The body is longer than it is wide, so test a circle near the nose and one near the tail.
@@ -65,6 +79,26 @@ namespace Chase
                     float want = Mathf.Atan2(along.y, along.x) * Mathf.Rad2Deg;
                     heading = Mathf.MoveTowardsAngle(heading * Mathf.Rad2Deg, want, 600f * into * dt) * Mathf.Deg2Rad;
                 }
+            }
+
+            nitro -= dt; shield -= dt; magnet -= dt;
+            Effects.Skid(pos, heading, Mathf.Abs(steer) > .5f && speed > 16f);
+            if (nitro > 0f) { Effects.Exhaust(pos, heading); Effects.Exhaust(pos, heading); }
+            if (hearts == 1 && (smokeTimer -= dt) <= 0f)
+            {
+                smokeTimer = .12f; // last life: the engine smokes
+                Effects.Smoke(CityGrid.ToWorld(pos + Dir * 1f, 1.2f), true);
+            }
+            bool ringOn = shield > 0f || magnet > 0f;
+            ring.gameObject.SetActive(ringOn);
+            if (ringOn)
+            {
+                var c = shield > 0f ? PowerUps.ShieldColor : PowerUps.MagnetColor;
+                float left = shield > 0f ? shield : magnet;
+                ring.GetComponent<Renderer>().sharedMaterial = Prims.Glow(c, 1.6f);
+                bool blink = left < 1.5f && Mathf.FloorToInt(left * 8f) % 2 == 0; // blinks when about to run out
+                float size = (shield > 0f ? 4.6f : 3.6f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
+                ring.localScale = blink ? Vector3.zero : new Vector3(size, .03f, size);
             }
 
             invulnerable -= dt;

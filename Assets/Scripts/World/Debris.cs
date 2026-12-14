@@ -37,7 +37,7 @@ namespace Chase
 
             life -= dt;
             transform.localScale = Vector3.one * size * Mathf.Max(0f, life / maxLife);
-            if (life <= 0f) Destroy(gameObject);
+            if (life <= 0f) { Destroy(this); Prims.Recycle(gameObject); }
         }
     }
 }

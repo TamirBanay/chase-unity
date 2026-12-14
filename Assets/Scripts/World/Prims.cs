@@ -57,16 +57,54 @@ namespace Chase
             return m;
         }
 
+        // ---- pooling: shapes are reused instead of created and destroyed, which avoids frame hitches ----
+        static readonly Dictionary<PrimitiveType, Stack<GameObject>> pool = new Dictionary<PrimitiveType, Stack<GameObject>>();
+        static readonly Dictionary<int, PrimitiveType> pooledType = new Dictionary<int, PrimitiveType>();
+        static readonly List<Transform> scratch = new List<Transform>();
+        static Transform poolRoot;
+
         public static GameObject Box(Transform parent, Vector3 localPos, Vector3 scale, Color c,
                                      PrimitiveType type = PrimitiveType.Cube)
         {
-            var g = GameObject.CreatePrimitive(type);
-            Object.Destroy(g.GetComponent<Collider>()); // collisions are done by CityGrid, not physics
-            g.transform.SetParent(parent, false);
-            g.transform.localPosition = localPos;
-            g.transform.localScale = scale;
-            g.GetComponent<Renderer>().sharedMaterial = Mat(c);
+            GameObject g;
+            if (pool.TryGetValue(type, out var stack) && stack.Count > 0)
+            {
+                g = stack.Pop();
+                g.SetActive(true);
+            }
+            else
+            {
+                g = GameObject.CreatePrimitive(type);
+                Object.Destroy(g.GetComponent<Collider>()); // collisions are done by CityGrid, not physics
+                pooledType[g.GetInstanceID()] = type;
+            }
+            var t = g.transform;
+            t.SetParent(parent, false);
+            t.localPosition = localPos;
+            t.localRotation = Quaternion.identity;
+            t.localScale = scale;
+            var r = g.GetComponent<Renderer>();
+            r.sharedMaterial = Mat(c);
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             return g;
+        }
+
+        /// <summary>Puts every shape under 'root' back in the pool, and destroys whatever else is left.</summary>
+        public static void Recycle(GameObject root)
+        {
+            if (root == null) return;
+            if (poolRoot == null) poolRoot = new GameObject("Shape pool").transform;
+            root.GetComponentsInChildren(true, scratch);
+            foreach (var t in scratch)
+            {
+                if (!pooledType.TryGetValue(t.gameObject.GetInstanceID(), out var type)) continue;
+                t.gameObject.SetActive(false);
+                t.SetParent(poolRoot, false);
+                if (!pool.TryGetValue(type, out var stack)) pool[type] = stack = new Stack<GameObject>();
+                stack.Push(t.gameObject);
+            }
+            scratch.Clear();
+            if (!pooledType.ContainsKey(root.GetInstanceID())) Object.Destroy(root);
         }
 
         public static Color Hex(string hex)

@@ -3,7 +3,15 @@ using UnityEngine;
 
 namespace Chase
 {
-    /// <summary>Coins, best time and the garage, saved on the device with PlayerPrefs.</summary>
+    /// <summary>Upgrade levels bought for one car.</summary>
+    [System.Serializable]
+    public class CarUpgrades
+    {
+        public string car;
+        public int speed, handling, armor;
+    }
+
+    /// <summary>Coins, best time, the garage, today's missions and settings, saved on the device with PlayerPrefs.</summary>
     [System.Serializable]
     public class SaveData
     {
@@ -13,6 +21,38 @@ namespace Chase
         public int best;
         public List<string> owned = new List<string> { "sedan" };
         public string car = "sedan";
+        public List<CarUpgrades> upgrades = new List<CarUpgrades>();
+
+        // daily missions (see Missions.cs)
+        public string missionDay = "";
+        public List<int> missionKinds = new List<int>(), missionTargets = new List<int>(), missionProgress = new List<int>();
+        public List<bool> missionDone = new List<bool>();
+
+        public List<int> topRuns = new List<int>(); // the five longest runs on this phone
+
+        public bool tutorialDone;
+        public bool muted;
+        public string language = "";
+
+        public CarUpgrades UpgradesFor(string carId)
+        {
+            foreach (var u in upgrades) if (u.car == carId) return u;
+            var created = new CarUpgrades { car = carId };
+            upgrades.Add(created);
+            return created;
+        }
+
+        /// <summary>Adds a run to the top five. Returns its place (1-5), or 0 if it did not make it.</summary>
+        public int AddRun(int seconds)
+        {
+            if (seconds <= 0) return 0;
+            topRuns.Add(seconds);
+            topRuns.Sort((a, b) => b.CompareTo(a));
+            if (topRuns.Count > 5) topRuns.RemoveRange(5, topRuns.Count - 5);
+            int place = topRuns.IndexOf(seconds) + 1;
+            Save();
+            return place;
+        }
 
         public static SaveData Load()
         {
@@ -23,6 +63,12 @@ namespace Chase
                 var data = JsonUtility.FromJson<SaveData>(json);
                 if (data.owned == null || data.owned.Count == 0) data.owned = new List<string> { "sedan" };
                 if (!data.owned.Contains(data.car)) data.car = data.owned[0];
+                data.upgrades ??= new List<CarUpgrades>();
+                data.missionKinds ??= new List<int>();
+                data.missionTargets ??= new List<int>();
+                data.missionProgress ??= new List<int>();
+                data.missionDone ??= new List<bool>();
+                data.topRuns ??= new List<int>();
                 return data;
             }
             catch
