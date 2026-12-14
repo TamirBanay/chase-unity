@@ -1,0 +1,91 @@
+Assets/Branding.meta
+  s_85f01cd7067047::t_9e5ae7d2482fef 1-8
+Assets/Branding/AppIcon.png.meta
+  s_85f01cd7067047::t_1eb37ac3915b92 1-130
+Assets/Plugins.meta
+  s_85f01cd7067047::t_433917c004eb16 1-8
+Assets/Plugins/iOS.meta
+  s_85f01cd7067047::t_17836809f1e0b0 1-8
+Assets/Plugins/iOS/ChaseHaptics.mm
+  s_85f01cd7067047::t_d83bcabcfda2f0 1-17
+Assets/Plugins/iOS/ChaseHaptics.mm.meta
+  s_85f01cd7067047::t_2bf3ca88865116 1-2
+Assets/Resources/Fonts.meta
+  s_85f01cd7067047::t_d954164d236b12 1-8
+Assets/Resources/Fonts/RussoOne-OFL.txt
+  s_85f01cd7067047::t_2abc1c0e065081 1-93
+Assets/Resources/Fonts/RussoOne-OFL.txt.meta
+  s_85f01cd7067047::t_85caef25102ed2 1-7
+Assets/Resources/Fonts/RussoOne-Regular.ttf.meta
+  s_85f01cd7067047::t_603b9ea2d2dd6a 1-21
+Assets/Scripts/Cars/CarModel.cs
+  s_85f01cd7067047::t_30ecf3efe6a974 5-6,27-31,33-35,70-119
+Assets/Scripts/Cars/Helicopter.cs
+  s_85f01cd7067047::t_ca85b4417e4d6e 1-86
+Assets/Scripts/Cars/Helicopter.cs.meta
+  s_85f01cd7067047::t_eec2ad950aca4a 1-2
+Assets/Scripts/Cars/PlayerCar.cs
+  s_85f01cd7067047::t_1efb9ee3e23b8a 14-15,17-18,25,28-29,33,35,37-43,51-54,84-103
+Assets/Scripts/Cars/PoliceCar.cs
+  s_85f01cd7067047::t_58c208d3f4b296 6-9,15-18,27-28,30,32-35,40,42-44,75-76,81,84-85,93-102
+Assets/Scripts/Core/GameConfig.cs
+  s_85f01cd7067047::t_aeb77b1572ffb7 29-54,70-75,86-93
+Assets/Scripts/Core/Loc.cs
+  s_85f01cd7067047::t_1663e8d0a66bac 1-73
+Assets/Scripts/Core/Loc.cs.meta
+  s_85f01cd7067047::t_2b9802829fc79e 1-2
+Assets/Scripts/Core/Missions.cs
+  s_85f01cd7067047::t_52a74c82d61e21 1-85
+Assets/Scripts/Core/Missions.cs.meta
+  s_85f01cd7067047::t_81dd694abe2cb6 1-2
+Assets/Scripts/Core/SaveData.cs
+  s_85f01cd7067047::t_e0e04be6f590a1 6-14,24-55,66-71
+Assets/Scripts/Editor/BrandingSetup.cs
+  s_85f01cd7067047::t_a742d41dbd5d49 1-63
+Assets/Scripts/Editor/BrandingSetup.cs.meta
+  s_85f01cd7067047::t_5f393df98bc5b2 1-2
+Assets/Scripts/GameManager.cs
+  s_85f01cd7067047::t_3449a6b62a5454 26-27,30-37,62,76-79,81,101-102,132-133,152-154,156-159,161-164,168,174-179,182,187-188,190,192,195-209,211,214-221,223-311,341-352,360-375,378,380,383-385,389,391,395-410,419-424,431,433,435-439,449-450,458,460-463,466,470-475,503-505,507,509-510,513-514,521-522,532-533,535,550,553,557-575
+Assets/Scripts/Services/Haptics.cs
+  s_85f01cd7067047::t_b260793335d6f8 1-19
+Assets/Scripts/Services/Haptics.cs.meta
+  s_85f01cd7067047::t_6fd196d4129fc3 1-2
+Assets/Scripts/Services/Sfx.cs
+  s_85f01cd7067047::t_190e02f315c340 1-212
+Assets/Scripts/Services/Sfx.cs.meta
+  s_85f01cd7067047::t_b594fac2fd7e75 1-2
+Assets/Scripts/UI/UIManager.cs
+  s_85f01cd7067047::t_1318fad8d6db76 12-14,18,20,23,30-33,35,40-54,57-59,63,81,85-86,88-94,98,101,105-106,108-177,185-212,216,222-232,235-236,247,251-261,267-281,286-291,295-297,299,301-302,307-312,315-317,319-370,376-377,389-451,454,457-461,483-494,548,554-556,569,572,574,576-578,621-655,664
+Assets/Scripts/World/CityBuilder.cs
+  s_85f01cd7067047::t_34c86d5559510b 38-39,58,60-75,78-88
+Assets/Scripts/World/Debris.cs
+  s_85f01cd7067047::t_96557acb011ec6 40
+Assets/Scripts/World/Effects.cs
+  s_85f01cd7067047::t_76dc97b8d7c507 1-137
+Assets/Scripts/World/Effects.cs.meta
+  s_85f01cd7067047::t_78e17dc12d0a26 1-2
+Assets/Scripts/World/PowerUps.cs
+  s_85f01cd7067047::t_862707e0403357 1-82
+Assets/Scripts/World/PowerUps.cs.meta
+  s_85f01cd7067047::t_e7f2605cf6dc88 1-2
+Assets/Scripts/World/Prims.cs
+  s_85f01cd7067047::t_2a5368979fa05c 60-65,69-88,92-109
+ProjectSettings/ProjectSettings.asset
+  s_85f01cd7067047::t_70cf36e466bb63 19,21-22,25,42-44,299-306
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "231b5f7622d737e3817719ff6ff435a381200b8f",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
