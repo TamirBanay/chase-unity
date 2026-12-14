@@ -1,0 +1,19 @@
+README.md
+  s_85f01cd7067047::t_0751df3dd49b48 1,3,5,7-9,11-18,20,22-30,32,34-36,38-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "64e1054a51f6dee4b7c961cf8bfb4acd348b335a",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
