@@ -1,51 +1,76 @@
-# מרדף – פרויקט Unity
+# Chase – Unity project
 
-כל המשחק נבנה מקוד: העיר, המכוניות, הניידות, המטבעות והתפריטים. אין צורך לגרור דברים לסצנה או לחבר אובייקטים ב-Inspector. מעתיקים את התיקייה, לוחצים Play, ומשחקים.
+A landscape car-chase game for phones: you drive through an endless city, dodge police, make them crash into each other and collect coins.
 
-## הקמה (פעם אחת, על ה-Mac)
+Everything is built from code: the city, the cars, the police, the coins, the menus, the sounds. There is nothing to drag into the scene or wire up in the Inspector. Open the project, press Play, and drive.
 
-1. מתקינים את **Unity Hub** ובו את **Unity 6 LTS**. בהתקנה מסמנים את המודולים:
+## Setup (once, on the Mac)
+
+1. Install **Unity Hub** and **Unity 6** (6000.0.85f2 or newer 6000.0 LTS). In the installer, tick these modules:
    - **iOS Build Support**
-   - **Android Build Support** (כולל OpenJDK ו-Android SDK & NDK)
-2. מתקינים **Xcode** מה-App Store. הוא נדרש לבניית גרסת האייפון.
-3. ב-Unity Hub יוצרים פרויקט חדש מהתבנית **Universal 3D** בשם `Chase`.
-4. מעתיקים את התיקייה `Assets/Scripts` מכאן לתוך `Assets` של הפרויקט החדש.
-5. פותחים את הסצנה `SampleScene` ולוחצים **Play**.
+   - **Android Build Support** (with OpenJDK and the Android SDK and NDK)
+2. Install **Xcode** from the App Store. You need it to build for iPhone.
+3. Clone this repository, then in Unity Hub choose **Add → Add project from disk** and pick the `chase-unity` folder.
+4. Open the scene `Assets/Scenes/SampleScene` and press **Play**.
 
-השליטה בעורך: חיצים או A/D, השהיה ב-P או Esc, התחלה ב-Enter. בטלפון נוגעים בצד שמאל או ימין של המסך.
+Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to start. On a phone, tap the left or right side of the screen.
 
-> **אם מופיעה שגיאה על `UnityEngine.InputSystem`:** פותחים Window → Package Manager, מתקינים את **Input System**, ומאשרים את ההפעלה מחדש. בפרויקטים חדשים של Unity 6 החבילה כבר מותקנת.
+> **If you see an error about `UnityEngine.InputSystem`:** open Window → Package Manager, install **Input System**, and accept the restart. New Unity 6 projects already include it.
 
-## מבנה הקוד
+## Game features
 
-| קובץ | מה הוא עושה |
+- An endless city that builds itself around the player
+- Police that grow in number over time, plus bikes, SWAT trucks, roadblocks, and a helicopter after 60 seconds
+- Close calls, crash combos, and coins
+- Power-ups: nitro, shield, and magnet
+- A garage with four cars and upgrades for speed, handling, and armor
+- Three daily missions with coin rewards, and a list of your top runs
+- Arrows at the screen edge pointing at off-screen police
+- Sound effects and music generated in code, and iPhone haptics
+- A first-run tutorial, a pause screen, and a sound toggle
+
+## Code layout
+
+All scripts live in `Assets/Scripts`.
+
+| File | What it does |
 |---|---|
-| `GameManager.cs` | המוח: מצבי משחק, יצירת ניידות ומטבעות, התנגשויות, ניקוד ושמירה. יוצר את עצמו אוטומטית בכל סצנה. |
-| `Core/GameConfig.cs` | **כל המספרים לכוונון** ורשימת המכוניות במוסך. מתחילים לשחק עם המשחק מכאן. |
-| `Core/SaveData.cs` | שמירת מטבעות, שיא ומכוניות שנקנו על המכשיר. |
-| `Cars/PlayerCar.cs` | נהיגה: המכונית נוסעת לבד והשחקן רק מסובב. |
-| `Cars/PoliceCar.cs` | הבינה המלאכותית של הניידות: נוסעות מצומת לצומת, ומקרוב או על אותו כביש מסתערות ישר. |
-| `Cars/CarModel.cs` | בונה מכונית מקוביות (זמני, עד שיהיו מודלים אמיתיים). |
-| `World/CityGrid.cs` | העיר האינסופית כרשת, והתנגשות עם בניינים. |
-| `World/CityBuilder.cs` | יוצר ומוחק רחובות מסביב לשחקן. |
-| `World/CameraFollow.cs` | מצלמה מלמעלה שעוקבת ורועדת בהתרסקויות. מתאימה את עצמה למסך לאורך ולרוחב. |
-| `World/Debris.cs` | פיצוצים. |
-| `UI/UIManager.cs` | כל המסכים: HUD, תפריט ומוסך, "נתפסת", פרסומת והשהיה. |
-| `Services/AdsService.cs` | ממשק לפרסומות, עם הדמיה של 3 שניות. |
+| `GameManager.cs` | The brain: game states, spawning police and coins, collisions, scoring, missions, and saving. Creates itself in any scene. |
+| `Core/GameConfig.cs` | **Every number worth tuning**, and the list of garage cars. Start tweaking the game here. |
+| `Core/SaveData.cs` | Saves coins, best time, top runs, owned cars, upgrades, missions, and settings on the device. |
+| `Core/Missions.cs` | Picks three daily missions and tracks their progress. |
+| `Core/Loc.cs` | All on-screen text in one place. |
+| `Cars/PlayerCar.cs` | Driving: the car moves forward by itself and the player only steers. Also handles power-up timers. |
+| `Cars/PoliceCar.cs` | Police AI: they drive from junction to junction, and charge straight at you when close or on the same road. |
+| `Cars/Helicopter.cs` | The police helicopter that circles overhead with a searchlight. |
+| `Cars/CarModel.cs` | Builds cars, bikes, and SWAT trucks out of simple shapes. |
+| `World/CityGrid.cs` | The endless city as a grid, and collisions with buildings. |
+| `World/CityBuilder.cs` | Builds and removes streets around the player, a few cells per frame. |
+| `World/Prims.cs` | Creates and reuses (pools) the simple shapes everything is made of. |
+| `World/PowerUps.cs` | Places power-ups on the map and detects pickups. |
+| `World/Effects.cs` | Skid marks, smoke, and fire. |
+| `World/Debris.cs` | Crash explosions. |
+| `World/Look.cs` | Lighting, shadows, anti-aliasing, and post-processing: the overall look. |
+| `World/CameraFollow.cs` | Top-down camera that follows the player and shakes on crashes. |
+| `UI/UIManager.cs` | Every screen: HUD, menu and garage, game over, ad, and pause. |
+| `Services/Sfx.cs` | Sound effects, engine, siren, helicopter, and music, all generated in code. |
+| `Services/Haptics.cs` | iPhone vibration feedback (native code in `Assets/Plugins/iOS/ChaseHaptics.mm`). |
+| `Services/AdsService.cs` | Ad interface, with a simulated 3-second ad. |
+| `Editor/BrandingSetup.cs` | Applies the app icon and splash screen from `Assets/Branding`. |
+| `Editor/LandscapeBuildSettings.cs`, `Editor/IosBuildFix.cs` | Keep the build landscape-only and patch the Xcode project so it builds cleanly. |
 
-ההתנגשויות מחושבות במתמטיקה של רשת ולא במנוע הפיזיקה של Unity. כך ההתנהגות זהה בדיוק לאב־טיפוס בדפדפן, וקל לכוונן אותה.
+Collisions use grid math instead of Unity's physics engine. This keeps the behavior exactly like the original browser prototype and makes it easy to tune.
 
-## השלבים הבאים, לפי הסדר
+The font is [Russo One](https://fonts.google.com/specimen/Russo+One), under the SIL Open Font License (see `Assets/Resources/Fonts/RussoOne-OFL.txt`).
 
-1. **לשחק ולכוונן** את המספרים ב-`GameConfig.cs` וב-`SpawnCop` שב-`GameManager.cs`.
-2. **גרפיקה:** לקנות או להוריד חבילת low-poly של עיר ומכוניות (יש רבות ב-Unity Asset Store), ולהחליף את הקוביות ב-`CarModel.cs` וב-`CityBuilder.cs`.
-3. **עברית בממשק:** הטקסט המובנה של Unity לא מסדר עברית מימין לשמאל, ולכן הממשק כרגע באנגלית. לעברית עוברים ל-TextMeshPro עם חבילת RTL (למשל RTLTMPro), או נשארים באנגלית כדי לפנות לקהל עולמי.
-4. **פרסומות אמיתיות:** מתקינים **Unity LevelPlay** (או Google AdMob), כותבים מחלקה שמממשת את `IAdsService`, ומחליפים את `FakeAds` בשורה אחת ב-`GameManager.Awake`.
-5. **רכישות:** Unity IAP עבור "הסר פרסומות" וחבילות מטבעות.
-6. **צלילים:** סירנה, מנוע, פיצוץ, מטבע.
+## Next steps
 
-## בנייה לטלפון
+1. **Real ads:** install **Unity LevelPlay** (or Google AdMob), write a class that implements `IAdsService`, and swap out `FakeAds` with one line in `GameManager`.
+2. **Purchases:** Unity IAP for "Remove ads" and coin packs.
+3. **Art:** replace the simple shapes in `CarModel.cs` and `CityBuilder.cs` with a low-poly city and car pack from the Unity Asset Store.
 
-- **אייפון:** File → Build Profiles → iOS → Build. נפתח פרויקט Xcode. מחברים את האייפון, בוחרים את חשבון ה-Apple שלך תחת Signing ולוחצים Run. לבדיקה על המכשיר שלך לא צריך חשבון מפתח בתשלום. לפרסום ב-App Store ול-TestFlight צריך Apple Developer Program (99$ לשנה).
-- **אנדרואיד:** File → Build Profiles → Android → Build, ומקבלים קובץ `.aab` להעלאה ל-Google Play Console (25$ חד־פעמי).
-- כדאי לנעול את המסך לאורך (Portrait): Player Settings → Resolution and Presentation → Default Orientation.
+## Building for phones
+
+- **iPhone:** File → Build Profiles → iOS → Build into the `Builds` folder (choose **Append** when rebuilding). Open `Builds/Unity-iPhone.xcodeproj` in Xcode, pick your Apple account under Signing, connect the iPhone, and press Run. After the first wired run, Xcode can also install over Wi‑Fi. You don't need a paid account to test on your own phone; publishing to the App Store or TestFlight needs the Apple Developer Program ($99 a year).
+- **Android:** File → Build Profiles → Android → Build. You get an `.aab` file to upload to the Google Play Console ($25 once).
+- The game runs in landscape only; this is already set in Player Settings.
