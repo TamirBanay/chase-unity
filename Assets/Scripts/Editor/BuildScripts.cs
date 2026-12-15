@@ -17,25 +17,36 @@ namespace Chase.EditorTools
         const string RealAds = "CHASE_REAL_ADS";
 
         [MenuItem("Chase/Build iOS (append)")]
-        public static void IOS() => BuildIOS(false);
+        public static void IOS() => BuildIOS("Builds", false, false);
 
+        /// <summary>App Store build: real ads, its own Xcode project in Builds-AppStore. Archive it with tools/ios-archive.sh.</summary>
         [MenuItem("Chase/Build iOS for the App Store (real ads)")]
-        public static void IOSStore() => BuildIOS(true);
+        public static void IOSStore() => BuildIOS("Builds-AppStore", true, false);
 
-        static void BuildIOS(bool store)
+        /// <summary>Build for the iOS Simulator (store screenshots), in Builds-Sim.</summary>
+        [MenuItem("Chase/Build iOS Simulator")]
+        public static void IOSSimulator() => BuildIOS("Builds-Sim", false, true);
+
+        static void BuildIOS(string folder, bool store, bool simulator)
         {
+            var savedSdk = PlayerSettings.iOS.sdkVersion;
+            PlayerSettings.iOS.sdkVersion = simulator ? iOSSdkVersion.SimulatorSDK : iOSSdkVersion.DeviceSDK;
+            var savedSimArch = PlayerSettings.iOS.simulatorSdkArchitecture;
+            if (simulator) PlayerSettings.iOS.simulatorSdkArchitecture = AppleMobileArchitectureSimulator.ARM64; // Apple Silicon Macs
             var options = new BuildPlayerOptions
             {
                 scenes = new[] { "Assets/Scenes/SampleScene.unity" },
-                locationPathName = "Builds",
+                locationPathName = folder,
                 target = BuildTarget.iOS,
-                options = System.IO.Directory.Exists("Builds/Unity-iPhone.xcodeproj")
+                options = System.IO.Directory.Exists(folder + "/Unity-iPhone.xcodeproj")
                     ? BuildOptions.AcceptExternalModificationsToPlayer
                     : BuildOptions.None,
                 extraScriptingDefines = store ? new[] { RealAds } : null,
             };
             var report = BuildPipeline.BuildPlayer(options);
-            Debug.Log($"iOS build{(store ? " (store, real ads)" : "")}: {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}");
+            PlayerSettings.iOS.sdkVersion = savedSdk;
+            PlayerSettings.iOS.simulatorSdkArchitecture = savedSimArch;
+            Debug.Log($"iOS build ({folder}{(store ? ", real ads" : "")}): {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}");
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
 

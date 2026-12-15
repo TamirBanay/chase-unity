@@ -52,6 +52,7 @@ namespace Chase
         void Awake()
         {
             Application.targetFrameRate = 60;
+            Debug.developerConsoleEnabled = false; // players never see Unity's error console
 
             // Landscape only: the phone is held sideways, either way round.
             Screen.autorotateToPortrait = false;
