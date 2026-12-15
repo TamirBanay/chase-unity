@@ -1,0 +1,63 @@
+Assets/Resources/Models.meta
+  s_85f01cd7067047::t_b9ea5c1c16e8a1 1-8
+Assets/Resources/Models/Cars.meta
+  s_85f01cd7067047::t_7071d8b9f5a903 1-8
+Assets/Resources/Models/Cars/Kenney-CarKit-License.txt
+  s_85f01cd7067047::t_a3233a45792252 1-28
+Assets/Resources/Models/Cars/Kenney-CarKit-License.txt.meta
+  s_85f01cd7067047::t_9839c74d42efd8 1-7
+Assets/Resources/Models/Cars/Textures.meta
+  s_85f01cd7067047::t_44635ee5c65fbc 1-8
+Assets/Resources/Models/Cars/Textures/colormap.png.meta
+  s_85f01cd7067047::t_d635f7437ea9dd 1-130
+Assets/Resources/Models/Cars/police.fbx.meta
+  s_85f01cd7067047::t_31a906aa0276e9 1-108
+Assets/Resources/Models/Cars/sedan-sports.fbx.meta
+  s_85f01cd7067047::t_372e307394cb87 1-108
+Assets/Resources/Models/Cars/sedan.fbx.meta
+  s_85f01cd7067047::t_41d8a9ab80339d 1-108
+Assets/Resources/Models/Cars/suv.fbx.meta
+  s_85f01cd7067047::t_00f21573049372 1-108
+Assets/Resources/Models/Cars/taxi.fbx.meta
+  s_85f01cd7067047::t_e4c085e7e0c5fa 1-108
+Assets/Resources/Models/Cars/van.fbx.meta
+  s_85f01cd7067047::t_d980339d2e3104 1-108
+Assets/Scripts/Cars/CarModel.cs
+  s_85f01cd7067047::t_3944344f501e0c 13,31-43,46-53,140-156
+Assets/Scripts/Cars/PlayerCar.cs
+  s_85f01cd7067047::t_402c53c15dd103 36
+Assets/Scripts/Core/AdPacing.cs.meta
+  s_85f01cd7067047::t_9d712089a1f220 1-2
+Assets/Scripts/Editor/AutoShot.cs
+  s_85f01cd7067047::t_a82a565503cc5f 1-75
+Assets/Scripts/Editor/AutoShot.cs.meta
+  s_85f01cd7067047::t_8a74b09feaab18 1-2
+Assets/Scripts/Editor/BuildScripts.cs
+  s_85f01cd7067047::t_569398e53e873b 1-31
+Assets/Scripts/Editor/BuildScripts.cs.meta
+  s_85f01cd7067047::t_06b1da07cb0450 1-2
+Assets/Scripts/World/ModelLibrary.cs
+  s_85f01cd7067047::t_709499512166d1 1-93
+Assets/Scripts/World/ModelLibrary.cs.meta
+  s_85f01cd7067047::t_66bdb0902c38fe 1-2
+Assets/Scripts/World/Prims.cs
+  s_85f01cd7067047::t_cf35c09b9157e2 25,56-58
+docs/05-plan.md
+  s_85f01cd7067047::t_cc9ac17620e46e 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "0278adc35316a664053db7c350785c1175c42906",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
