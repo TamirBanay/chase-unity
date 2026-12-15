@@ -1,0 +1,43 @@
+.gitignore
+  s_85f01cd7067047::t_e44e56bdb65aaf 6-8
+Assets/Plugins/Android.meta
+  s_85f01cd7067047::t_8ba90cb05282de 1-8
+Assets/Plugins/Android/gradleTemplate.properties
+  s_85f01cd7067047::t_377550dec1be1d 1-8
+Assets/Plugins/Android/gradleTemplate.properties.meta
+  s_85f01cd7067047::t_6460063bbb3047 1-7
+Assets/Plugins/Android/mainTemplate.gradle
+  s_85f01cd7067047::t_970617189dada4 1-62
+Assets/Plugins/Android/mainTemplate.gradle.meta
+  s_85f01cd7067047::t_1381881af7ce8b 1-7
+Assets/Plugins/Android/settingsTemplate.gradle
+  s_85f01cd7067047::t_d1ef0226751406 1-30
+Assets/Plugins/Android/settingsTemplate.gradle.meta
+  s_85f01cd7067047::t_73a53ddfec0828 1-7
+Assets/Scripts/Editor/BuildScripts.cs
+  s_85f01cd7067047::t_7f3af266614d29 10,12,32-59
+ProjectSettings/AndroidResolverDependencies.xml
+  s_85f01cd7067047::t_0674a49da9becd 1-23
+ProjectSettings/ProjectSettings.asset
+  s_85f01cd7067047::t_f64fd0dd194431 171,181,271,844
+README.md
+  s_85f01cd7067047::t_3e93b2c7293fb2 101
+docs/05-plan.md
+  s_85f01cd7067047::t_ed317b26a548ef 22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "d0a9ea0d6ca351f58e14cb354a4316957fa469ed",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
