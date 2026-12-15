@@ -1,0 +1,19 @@
+Assets/Scripts/Editor/AutoShot.cs
+  s_85f01cd7067047::t_100c82d6a64233 14,67,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "770dc0632867d2c9c0ee16109f31ea0c7cfc68ba",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
