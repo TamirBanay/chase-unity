@@ -34,6 +34,7 @@ namespace Chase
         float elapsed, spawnTimer, roadblockTimer, lastCrash = -99f, tutorialTime;
         int runCoins, banked, combo;
         bool revived, tutorial, steeredLeft, steeredRight;
+        readonly AdPacing pacing = new AdPacing();
         int lastPlace, recorded;
 
         int Stars => Mathf.Min(Cfg.MaxStars, 1 + Mathf.FloorToInt(elapsed / Cfg.SecondsPerStar));
@@ -91,8 +92,8 @@ namespace Chase
             ui = new GameObject("UI").AddComponent<UIManager>();
             ui.Build();
             ui.OnStart += StartRun;
-            ui.OnAgain += StartRun;
-            ui.OnGarage += ToMenu;
+            ui.OnAgain += AgainAfterOver;
+            ui.OnGarage += () => { pacing.RunFinished(); ToMenu(); };
             ui.OnRevive += Revive;
             ui.OnPause += Pause;
             ui.OnResume += Resume;
@@ -101,9 +102,13 @@ namespace Chase
             ui.OnUpgrade += Upgrade;
             ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
 
+#if CHASE_ADMOB && !UNITY_EDITOR
+            ads = gameObject.AddComponent<AdMobAds>();
+#else
             var fakeAds = gameObject.AddComponent<FakeAds>();
             fakeAds.ui = ui;
-            ads = fakeAds; // later: replace with a real ad network (see AdsService.cs)
+            ads = fakeAds;
+#endif
 
             ToMenu();
         }
@@ -219,6 +224,7 @@ namespace Chase
             UpdateCoins(dt);
             ui.UpdateHud(player.hearts, stars, elapsed, runCoins);
             ui.UpdatePowers(player.nitro, player.shield, player.magnet);
+            ui.SpeedLines(player.nitro > 0f ? 1f : 0f);
 
             arrowTargets.Clear();
             foreach (var cop in cops)
@@ -359,9 +365,11 @@ namespace Chase
             cop.dead = true;
             var at = CityGrid.ToWorld(cop.pos);
             Debris.Burst(at);
+            Debris.Sparks(at);
             Effects.Wreck(at);
             float near = Mathf.Clamp01(1f - Vector2.Distance(cop.pos, player.pos) / 60f);
             cam.Shake(.35f * (.4f + near));
+            cam.Punch(.5f * near);
             Sfx.Play(Sound.Crash, .35f + .65f * near);
             if (!reward) return;
 
@@ -380,6 +388,8 @@ namespace Chase
             player.hearts -= damage;
             player.invulnerable = 1.3f;
             cam.Shake(1f);
+            cam.Punch(1f);
+            Debris.Sparks(CityGrid.ToWorld(player.pos), 22);
             Sfx.Play(Sound.Hurt);
             Haptics.Play(Haptic.Heavy);
             if (damage > 1) ui.Popup(Loc.T("swatHit"), PopRed);
@@ -519,7 +529,21 @@ namespace Chase
         {
             yield return new WaitForSecondsRealtime(.7f); // let the explosion play
             if (state != State.Over) yield break;
-            ui.ShowOver(seconds, runCoins, save.best, newBest, !revived, save.topRuns, lastPlace);
+            ui.ShowOver(seconds, runCoins, save.best, newBest, !revived && ads.RewardedReady, save.topRuns, lastPlace);
+        }
+
+        /// <summary>"New run" on the game-over screen: an interstitial first when one is due (see AdPacing).</summary>
+        void AgainAfterOver()
+        {
+            if (state != State.Over) return;
+            pacing.RunFinished();
+            if (pacing.InterstitialDue(save.noAds) && ads.InterstitialReady)
+            {
+                state = State.Ad;
+                ads.ShowInterstitial(() => { pacing.InterstitialShown(); StartRun(); });
+                return;
+            }
+            StartRun();
         }
 
         void Revive()
@@ -539,6 +563,7 @@ namespace Chase
                 player.speed = 0f;
                 state = State.Playing;
                 ui.ShowHud();
+                ui.Popup(Loc.T("getReady"), PopBlue);
             });
         }
 

@@ -32,6 +32,7 @@ namespace Chase
 
         public bool tutorialDone;
         public bool muted;
+        public bool noAds; // bought "Remove ads": no interstitials (rewarded ads stay optional)
         public string language = "";
 
         public CarUpgrades UpgradesFor(string carId)

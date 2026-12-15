@@ -26,6 +26,25 @@ namespace Chase
             }
         }
 
+        static readonly Color Spark = Prims.Hex("#fff1b0");
+
+        /// <summary>Fast, tiny, very bright sparks that die quickly: metal hitting metal.</summary>
+        public static void Sparks(Vector3 at, int count = 14)
+        {
+            for (int k = 0; k < count; k++)
+            {
+                float size = Random.Range(.1f, .22f);
+                var g = Prims.GlowBox(null, at + Vector3.up * .8f, Vector3.one * size, Spark, 6f);
+                g.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                var d = g.AddComponent<Debris>();
+                d.size = size;
+                var dir = Random.onUnitSphere;
+                dir.y = Mathf.Abs(dir.y) * .8f + .2f;
+                d.velocity = dir * Random.Range(12f, 24f);
+                d.life = d.maxLife = Random.Range(.25f, .5f);
+            }
+        }
+
         void Update()
         {
             float dt = Time.deltaTime;

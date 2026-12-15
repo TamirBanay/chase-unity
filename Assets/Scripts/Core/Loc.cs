@@ -28,6 +28,8 @@ namespace Chase
             ["newrun"] = "New run",
             ["toGarage"] = "Garage",
             ["ad"] = "A rewarded ad plays here (simulated)",
+            ["adBreak"] = "Ad break (simulated)",
+            ["getReady"] = "GET READY",
             ["paused"] = "PAUSED",
             ["resume"] = "Resume",
             ["quit"] = "Quit to garage",

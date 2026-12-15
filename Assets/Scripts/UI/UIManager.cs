@@ -30,7 +30,7 @@ namespace Chase
         Sprite rounded, circle, arrow;
         RectTransform safe, carGrid, missionList, upgradeRow, arrowLayer;
         GameObject hud, menu, over, ad, pause, tutorial;
-        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText;
+        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText, adTitle;
         readonly List<Image> hearts = new List<Image>(), stars = new List<Image>();
         readonly List<(Text text, string key)> labels = new List<(Text, string)>();
         RectTransform heartRow;
@@ -46,6 +46,15 @@ namespace Chase
         class Pop { public Text text; public Color color; public float age = 99f, lift; }
         readonly Pop[] pops = new Pop[6];
         int nextPop;
+
+        // white streaks rushing out from the centre while nitro is on
+        const int LineCount = 22;
+        readonly List<(RectTransform rt, Image img, Vector2 dir, float phase, float speed)> lines =
+            new List<(RectTransform, Image, Vector2, float, float)>();
+        float linesOn, linesWant;
+
+        /// <summary>0 hides the nitro speed lines, 1 shows them; they fade in and out.</summary>
+        public void SpeedLines(float amount) => linesWant = amount;
 
         // arrows at the screen edge pointing at police that are off screen
         const int MaxArrows = 8;
@@ -95,7 +104,7 @@ namespace Chase
 
             // ---- Simulated ad ----
             ad = Screen_("Ad", true);
-            L(Label(ad.transform, "", 44, Muted, c, new Vector2(0, 150), new Vector2(1400, 70)), "ad");
+            adTitle = Label(ad.transform, "", 44, Muted, c, new Vector2(0, 150), new Vector2(1400, 70));
             var ring = Box(ad.transform, circle, CardHi, c, new Vector2(0, -40), new Vector2(260, 260), 0);
             adText = Label(ring, "3", 150, Ink, c, Vector2.zero, new Vector2(260, 260));
             adText.fontStyle = Heavy;
@@ -182,6 +191,20 @@ namespace Chase
             hud = Screen_("HUD", false);
             var tl = new Vector2(0, 1); var tc = new Vector2(.5f, 1); var tr = new Vector2(1, 1);
 
+            var lineLayer = NewRect("Speed lines", hud.transform);
+            for (int i = 0; i < LineCount; i++)
+            {
+                float a = (i + UnityEngine.Random.value * .6f) / LineCount * Mathf.PI * 2f;
+                var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a) * .6f);
+                var line = Box(lineLayer, null, Color.white, new Vector2(.5f, .5f), Vector2.zero,
+                               new Vector2(UnityEngine.Random.Range(140f, 280f), UnityEngine.Random.Range(3f, 6f)), 0);
+                line.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+                var img = line.GetComponent<Image>();
+                img.raycastTarget = false;
+                img.color = new Color(1f, 1f, 1f, 0f);
+                lines.Add((line, img, dir.normalized, UnityEngine.Random.value, UnityEngine.Random.Range(1.6f, 2.6f)));
+            }
+
             arrowLayer = NewRect("Arrows", hud.transform);
             for (int i = 0; i < MaxArrows; i++)
             {
@@ -266,6 +289,17 @@ namespace Chase
             if (safe && Screen.safeArea != lastSafe) ApplySafeArea(); // phone rotated or notch changed
 
             float dt = Time.unscaledDeltaTime;
+            linesOn = Mathf.MoveTowards(linesOn, linesWant, dt * 4f);
+            if (linesOn > 0f || lines.Count > 0 && lines[0].img.color.a > 0f)
+            {
+                for (int i = 0; i < lines.Count; i++)
+                {
+                    var l = lines[i];
+                    float t = (l.phase + Time.unscaledTime * l.speed) % 1f; // 0 near the centre, 1 off the edge
+                    l.rt.anchoredPosition = l.dir * Mathf.Lerp(520f, 1250f, t);
+                    l.img.color = new Color(1f, 1f, 1f, linesOn * .55f * Mathf.Sin(t * Mathf.PI));
+                }
+            }
             foreach (var p in pops)
             {
                 if (p.age > 2f) continue;
@@ -314,12 +348,29 @@ namespace Chase
 
                 var edge = new Vector2(0, .5f);
                 var align = TextAnchor.MiddleLeft;
-                var swatch = Box(b.transform, rounded, car.Color, edge, new Vector2(24, 0), new Vector2(60, 96), 18);
-                if (!own) swatch.GetComponent<Image>().color = Color.Lerp(car.Color, Card, .55f);
-                var name = Label(b.transform, Loc.T("car_" + car.Id), 40, own ? Ink : Muted, edge, new Vector2(108, 22),
-                                 new Vector2(260, 56), align);
+                // a turning 3D model of the car; a colour swatch if previews are not available
+                var tex = CarPreview.For(car.Id);
+                if (tex != null)
+                {
+                    var shot = new GameObject("Preview", typeof(RectTransform), typeof(RawImage));
+                    shot.transform.SetParent(b.transform, false);
+                    Place((RectTransform)shot.transform, edge, new Vector2(4, 0), new Vector2(170, 117));
+                    var raw = shot.GetComponent<RawImage>();
+                    raw.texture = tex;
+                    raw.raycastTarget = false;
+                    raw.color = own ? Color.white : new Color(.45f, .45f, .5f, .85f);
+                }
+                else
+                {
+                    var swatch = Box(b.transform, rounded, car.Color, edge, new Vector2(24, 0), new Vector2(60, 96), 18);
+                    if (!own) swatch.GetComponent<Image>().color = Color.Lerp(car.Color, Card, .55f);
+                }
+                float textX = tex != null ? 172 : 108, textW = tex != null ? 205 : 260;
+                var name = Label(b.transform, Loc.T("car_" + car.Id), tex != null ? 34 : 40, own ? Ink : Muted, edge, new Vector2(textX, 22),
+                                 new Vector2(textW, 56), align);
                 name.fontStyle = Heavy;
-                Label(b.transform, line2, 28, selected || !own ? Gold : Muted, edge, new Vector2(108, -28), new Vector2(270, 46), align);
+                Label(b.transform, line2, tex != null ? 24 : 28, selected || !own ? Gold : Muted, edge, new Vector2(textX, -28),
+                      new Vector2(textW + 10, 46), align);
             }
 
             // upgrades for the selected car
@@ -461,9 +512,10 @@ namespace Chase
             topRunsText.text = topRuns.Count > 0 ? line : "";
         }
 
-        public void ShowAd(int secondsLeft)
+        public void ShowAd(int secondsLeft, bool rewarded = true)
         {
             Show(ad);
+            adTitle.text = Loc.T(rewarded ? "ad" : "adBreak");
             adText.text = secondsLeft.ToString();
         }
 
@@ -478,6 +530,7 @@ namespace Chase
         void Show(GameObject which)
         {
             foreach (var s in new[] { hud, menu, over, ad, pause }) s.SetActive(s == which);
+            CarPreview.Active = which == menu;
         }
 
         static void Clear(RectTransform rt)
