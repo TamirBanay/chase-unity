@@ -1,0 +1,29 @@
+Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset
+  s_85f01cd7067047::t_e1a0feba90ecdf 15-16
+Assets/Scripts/Editor/AdMobSetup.cs
+  s_85f01cd7067047::t_2df02a7b8d05f6 17-18,45
+Assets/Scripts/Editor/BuildScripts.cs
+  s_85f01cd7067047::t_e94691f0cae08c 13,17-18,20-25,35,38,64
+Assets/Scripts/Services/AdConfig.cs
+  s_85f01cd7067047::t_4cf35edf0854ab 4-8,13-16,18-29
+README.md
+  s_85f01cd7067047::t_18e3b9ac259569 72,84-85
+docs/04-architecture.md
+  s_85f01cd7067047::t_4a835b6fed9e14 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "d4d548fe876c580241baa85e99530a1020ef3607",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
