@@ -155,8 +155,18 @@ namespace Chase
 
             // pavement and a street lamp on its corner
             Flat(root, new Vector3(0f, .1f, 0f), new Vector3(s + 1.2f, .2f, s + 1.2f), Sidewalk);
-            Prims.Box(root, new Vector3(-s / 2f - .2f, 1.6f, -s / 2f - .2f), new Vector3(.16f, 3.2f, .16f), LampPole);
-            Prims.GlowBox(root, new Vector3(-s / 2f - .2f, 3.25f, -s / 2f - .2f), new Vector3(.55f, .2f, .55f), LampLight, 3f);
+            var lampAt = new Vector3(-s / 2f - .2f, 0f, -s / 2f - .2f);
+            var lamp = new GameObject("Lamp").transform;
+            lamp.SetParent(root, false);
+            lamp.localPosition = lampAt;
+            var lampModel = ModelLibrary.Spawn("Models/Roads/light-square", lamp, 5f, null, 225f, ModelLibrary.FitBy.Height);
+            if (lampModel.root)
+                Prims.GlowBox(lamp, new Vector3(0f, lampModel.height - .35f, 0f), new Vector3(.5f, .14f, .5f), LampLight, 3f);
+            else
+            {
+                Prims.Box(lamp, new Vector3(0f, 1.6f, 0f), new Vector3(.16f, 3.2f, .16f), LampPole);
+                Prims.GlowBox(lamp, new Vector3(0f, 3.25f, 0f), new Vector3(.55f, .2f, .55f), LampLight, 3f);
+            }
 
             float h = CityGrid.Hash(i, j), h2 = CityGrid.Hash(j * 7 + 3, i * 13 + 1);
             if (CityGrid.IsPark(i, j)) BuildPark(root, i, j, s);
@@ -175,6 +185,13 @@ namespace Chase
                 float tx = (k % 2 == 0 ? -1f : 1f) * (2.2f + CityGrid.Hash(i + k, j * 3) * 1.8f);
                 float tz = (k < 2 ? -1f : 1f) * (2.2f + CityGrid.Hash(i * 5, j + k) * 1.8f);
                 float size = 2.4f + CityGrid.Hash(i * 3 + k, j) * 1.2f;
+                var holder = new GameObject("Tree").transform;
+                holder.SetParent(root, false);
+                holder.localPosition = new Vector3(tx, .25f, tz);
+                string kind = CityGrid.Hash(i + k * 5, j * 2) > .4f ? "tree-large" : "tree-small";
+                if (ModelLibrary.Spawn("Models/Suburban/" + kind, holder, 3.2f + size, null, CityGrid.Hash(i, j + k) * 360f,
+                                       ModelLibrary.FitBy.Height).root) continue;
+                Object.Destroy(holder.gameObject);
                 Prims.Box(root, new Vector3(tx, .9f, tz), new Vector3(.45f, 1.4f, .45f), Trunk, PrimitiveType.Cylinder);
                 Prims.Box(root, new Vector3(tx, 1.6f + size * .45f, tz), Vector3.one * size, Leaves[k % Leaves.Length],
                           PrimitiveType.Sphere);
@@ -190,6 +207,8 @@ namespace Chase
 
             var pivot = new GameObject("Building").transform; // scaled in Y to keep the car in view
             pivot.SetParent(root, false);
+
+            if (BuildModelBuilding(pivot, key, s, h, h2, wall)) return;
             buildings[key] = (pivot, height);
 
             Prims.Box(pivot, new Vector3(0f, height / 2f, 0f), new Vector3(s, height, s), wall);
@@ -207,6 +226,50 @@ namespace Chase
             if (h2 > .45f)
                 Prims.Box(pivot, new Vector3((.5f - h2) * 6f, height + 1.2f, (h - .5f) * 4f), new Vector3(1.6f, .8f, 1.6f),
                           RoofGear, PrimitiveType.Cylinder);
+        }
+
+        const float MaxBuildingHeight = 30f; // taller towers are squashed a little so the street stays in view
+
+        // bright facade colours; the atlas walls are light grey, so the tint goes a little over 1 to stay vivid
+        static readonly Color[] Facades =
+        {
+            new Color(1.25f, 1.02f, .78f), new Color(.82f, 1.05f, 1.3f), new Color(1.3f, .86f, .8f), new Color(.86f, 1.22f, .94f),
+            new Color(1.1f, .92f, 1.3f), new Color(1.28f, 1.2f, .82f), new Color(.8f, 1.18f, 1.18f), new Color(1.3f, 1.3f, 1.3f),
+        };
+
+        static readonly string[] Shops =
+        {
+            "building-a", "building-b", "building-c", "building-d", "building-e", "building-f", "building-g",
+            "building-h", "building-i", "building-j", "building-k", "building-l", "building-m", "building-n",
+        };
+        static readonly string[] Towers =
+        {
+            "building-skyscraper-a", "building-skyscraper-b", "building-skyscraper-c", "building-skyscraper-d", "building-skyscraper-e",
+        };
+
+        /// <summary>A Kenney building tinted in a city colour; false if the models are missing.</summary>
+        bool BuildModelBuilding(Transform pivot, Vector2Int key, float s, float h, float h2, Color wall)
+        {
+            bool tower = h2 > .82f;
+            var list = tower ? Towers : Shops;
+            string name = list[(int)(h * 9973f) % list.Length];
+            var tint = Facades[(int)(h2 * 7919f) % Facades.Length];
+            // shop fronts face the street the camera looks along (-Z); some turn to a side street
+            float yaw = 180f + (CityGrid.Hash(key.x * 3 + 1, key.y * 5 + 2) > .7f ? 90f : 0f);
+            var fit = ModelLibrary.Spawn("Models/City/" + name, pivot, s - .3f, tint, yaw, ModelLibrary.FitBy.Footprint);
+            if (!fit.root) return false;
+
+            float height = fit.height;
+            if (height > MaxBuildingHeight)
+            {
+                var sc = fit.root.localScale;
+                fit.root.localScale = new Vector3(sc.x, sc.y * MaxBuildingHeight / height, sc.z);
+                var lp = fit.root.localPosition;
+                fit.root.localPosition = new Vector3(lp.x, lp.y * MaxBuildingHeight / height, lp.z);
+                height = MaxBuildingHeight;
+            }
+            buildings[key] = (pivot, height);
+            return true;
         }
 
         /// <summary>A flat or thin piece that should not cast a shadow (paint, pavement, windows).</summary>

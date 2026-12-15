@@ -22,6 +22,7 @@ namespace Chase
             if (!glowCache.TryGetValue(key, out var m))
             {
                 m = new Material(glowMat) { color = c, enableInstancing = true };
+                m.mainTexture = Texture2D.whiteTexture;
                 m.EnableKeyword("_EMISSION");
                 m.SetColor("_EmissionColor", c * intensity);
                 glowCache[key] = m;
@@ -52,6 +53,9 @@ namespace Chase
             if (!cache.TryGetValue(c, out var m))
             {
                 m = new Material(baseMat) { color = c, enableInstancing = true };
+                // an explicit white texture: without one, batched draws can keep the texture of the previous
+                // material (the car models' colour atlas) and paint it onto plain shapes
+                m.mainTexture = Texture2D.whiteTexture;
                 cache[c] = m;
             }
             return m;

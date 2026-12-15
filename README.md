@@ -2,7 +2,13 @@
 
 A landscape car-chase game for phones: you drive through an endless city, dodge police, make them crash into each other and collect coins.
 
-Everything is built from code: the city, the cars, the police, the coins, the menus, the sounds. There is nothing to drag into the scene or wire up in the Inspector. Open the project, press Play, and drive.
+The game is assembled from code: the city, the police, the coins, the menus, the sounds. The low-poly cars, buildings, trees and street lights are free [Kenney](https://kenney.nl) models (CC0). There is nothing to drag into the scene or wire up in the Inspector. Open the project, press Play, and drive.
+
+![Gameplay](docs/media/gameplay.gif)
+
+| Menu and garage | In the city | Running from the police |
+|---|---|---|
+| ![Menu and garage](docs/media/menu.png) | ![Driving through the city](docs/media/gameplay-1.png) | ![Police chase](docs/media/gameplay-2.png) |
 
 ## Setup (once, on the Mac)
 
@@ -28,6 +34,9 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - Arrows at the screen edge pointing at off-screen police
 - Sound effects and music generated in code, and iPhone haptics
 - A first-run tutorial, a pause screen, and a sound toggle
+- Turning 3D car previews in the garage, crash sparks, camera punch, and nitro speed lines
+- Google AdMob ads: an optional rewarded ad to continue a run, and an ad break at most every third run (none in the first two)
+- Google's consent form where the law requires it, with a Privacy button in the menu
 
 ## Code layout
 
@@ -43,9 +52,10 @@ All scripts live in `Assets/Scripts`.
 | `Cars/PlayerCar.cs` | Driving: the car moves forward by itself and the player only steers. Also handles power-up timers. |
 | `Cars/PoliceCar.cs` | Police AI: they drive from junction to junction, and charge straight at you when close or on the same road. |
 | `Cars/Helicopter.cs` | The police helicopter that circles overhead with a searchlight. |
-| `Cars/CarModel.cs` | Builds cars, bikes, and SWAT trucks out of simple shapes. |
+| `Cars/CarModel.cs` | Puts the Kenney car models on the player and police (with light bars), and builds bikes from simple shapes. |
 | `World/CityGrid.cs` | The endless city as a grid, and collisions with buildings. |
-| `World/CityBuilder.cs` | Builds and removes streets around the player, a few cells per frame. |
+| `World/CityBuilder.cs` | Builds and removes streets, buildings, parks and lamps around the player, a few cells per frame. |
+| `World/ModelLibrary.cs` | Loads the Kenney models from `Resources/Models` and scales them to fit. |
 | `World/Prims.cs` | Creates and reuses (pools) the simple shapes everything is made of. |
 | `World/PowerUps.cs` | Places power-ups on the map and detects pickups. |
 | `World/Effects.cs` | Skid marks, smoke, and fire. |
@@ -53,9 +63,14 @@ All scripts live in `Assets/Scripts`.
 | `World/Look.cs` | Lighting, shadows, anti-aliasing, and post-processing: the overall look. |
 | `World/CameraFollow.cs` | Top-down camera that follows the player and shakes on crashes. |
 | `UI/UIManager.cs` | Every screen: HUD, menu and garage, game over, ad, and pause. |
+| `UI/CarPreview.cs` | The turning 3D cars on the garage cards. |
 | `Services/Sfx.cs` | Sound effects, engine, siren, helicopter, and music, all generated in code. |
 | `Services/Haptics.cs` | iPhone vibration feedback (native code in `Assets/Plugins/iOS/ChaseHaptics.mm`). |
-| `Services/AdsService.cs` | Ad interface, with a simulated 3-second ad. |
+| `Core/AdPacing.cs` | When an ad break is due (unit-tested in `Tests/Chase.Tests`). |
+| `Services/AdsService.cs` | Ad interface, and a simulated ad for the editor. |
+| `Services/AdMobAds.cs`, `Services/AdConfig.cs` | Google AdMob ads and consent, and the ad unit ids (Google's test ids for now). |
+| `Editor/AdMobSetup.cs` | **Chase → Enable AdMob**: writes the AdMob app ids and turns on the `CHASE_ADMOB` switch. |
+| `Editor/AutoShot.cs`, `Editor/GifWriter.cs` | Plays the game unattended and saves screenshots and a gameplay GIF (used for this README). |
 | `Editor/BrandingSetup.cs` | Applies the app icon and splash screen from `Assets/Branding`. |
 | `Editor/LandscapeBuildSettings.cs`, `Editor/IosBuildFix.cs` | Keep the build landscape-only and patch the Xcode project so it builds cleanly. |
 
@@ -65,12 +80,23 @@ The font is [Russo One](https://fonts.google.com/specimen/Russo+One), under the 
 
 ## Next steps
 
-1. **Real ads:** install **Unity LevelPlay** (or Google AdMob), write a class that implements `IAdsService`, and swap out `FakeAds` with one line in `GameManager`.
-2. **Purchases:** Unity IAP for "Remove ads" and coin packs.
-3. **Art:** replace the simple shapes in `CarModel.cs` and `CityBuilder.cs` with a low-poly city and car pack from the Unity Asset Store.
+1. **Release ads:** create an AdMob account, put your own ids in `Services/AdConfig.cs` and `Editor/AdMobSetup.cs`, and run **Chase → Enable AdMob**.
+2. **Purchases:** Unity IAP for "Remove ads" (the game already skips ad breaks when `noAds` is saved).
+3. **Store:** listing texts are in `docs/store`, and the privacy policy is `docs/privacy.md`, published at https://tamirbanay.github.io/chase-unity/privacy.
+
+## Tests
+
+The ad pacing rules have unit tests that run without Unity:
+
+```bash
+dotnet test Tests/Chase.Tests
+```
+
+GitHub Actions runs them on every push.
 
 ## Building for phones
 
-- **iPhone:** File → Build Profiles → iOS → Build into the `Builds` folder (choose **Append** when rebuilding). Open `Builds/Unity-iPhone.xcodeproj` in Xcode, pick your Apple account under Signing, connect the iPhone, and press Run. After the first wired run, Xcode can also install over Wi‑Fi. You don't need a paid account to test on your own phone; publishing to the App Store or TestFlight needs the Apple Developer Program ($99 a year).
+- **Before the first iPhone build:** install CocoaPods (`brew install cocoapods`).
+- **iPhone:** File → Build Profiles → iOS → Build into the `Builds` folder (choose **Append** when rebuilding). Open `Builds/Unity-iPhone.xcworkspace` (not the `.xcodeproj`, because the Google ads SDK comes in through CocoaPods) in Xcode, pick your Apple account under Signing, connect the iPhone, and press Run. After the first wired run, Xcode can also install over Wi‑Fi. You don't need a paid account to test on your own phone; publishing to the App Store or TestFlight needs the Apple Developer Program ($99 a year).
 - **Android:** File → Build Profiles → Android → Build. You get an `.aab` file to upload to the Google Play Console ($25 once).
 - The game runs in landscape only; this is already set in Player Settings.

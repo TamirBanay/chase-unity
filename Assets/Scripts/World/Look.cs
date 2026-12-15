@@ -14,7 +14,7 @@ namespace Chase
             {
                 urp.renderScale = 1f;
                 urp.msaaSampleCount = 4;
-                urp.shadowDistance = 170f;
+                urp.shadowDistance = 110f; // the camera is closer now: a shorter range gives sharper shadows
             }
 
             var data = camera.GetUniversalAdditionalCameraData();
@@ -27,17 +27,22 @@ namespace Chase
                 sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.color = Prims.Hex("#ffe2bd");
-            sun.intensity = 1.35f;
+            sun.intensity = 1.6f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .55f;
+            sun.shadowStrength = .65f;
             sun.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
 
             // Cool sky light from above, warm bounce from below: soft, colourful shading.
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Prims.Hex("#9cc3ec");
-            RenderSettings.ambientEquatorColor = Prims.Hex("#8a92a6");
+            RenderSettings.ambientSkyColor = Prims.Hex("#b4d4f5");
+            RenderSettings.ambientEquatorColor = Prims.Hex("#a3abbd");
             RenderSettings.ambientGroundColor = Prims.Hex("#5a4f4a");
-            RenderSettings.fog = false;
+            // a light haze far up the screen gives depth to the tilted view
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = Prims.Hex("#a9b8cc");
+            RenderSettings.fogStartDistance = 70f;
+            RenderSettings.fogEndDistance = 170f;
 
             AddPostProcessing();
         }
@@ -60,9 +65,13 @@ namespace Chase
             bloom.scatter.Override(.6f);
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.saturation.Override(14f);
+            color.saturation.Override(20f);
             color.contrast.Override(10f);
-            color.postExposure.Override(.15f);
+            color.postExposure.Override(.3f);
+
+            var lift = profile.Add<LiftGammaGain>(true); // warm highlights, cool shadows
+            lift.lift.Override(new Vector4(.96f, .98f, 1.04f, 0f));
+            lift.gain.Override(new Vector4(1.04f, 1.01f, .96f, 0f));
 
             var vignette = profile.Add<Vignette>(true);
             vignette.intensity.Override(.22f);

@@ -9,3 +9,8 @@
 *.sln
 .DS_Store
 .vscode/
+
+# test project for pure C# logic (Unity's own generated projects stay ignored)
+!Tests/**/*.csproj
+/Tests/**/bin/
+/Tests/**/obj/
