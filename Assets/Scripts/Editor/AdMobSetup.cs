@@ -14,8 +14,8 @@ namespace Chase.EditorTools
     public static class AdMobSetup
     {
         const string Define = "CHASE_ADMOB";
-        const string IOSAppId = "ca-app-pub-3940256099942544~1458002511";      // Google test id, see AdConfig
-        const string AndroidAppId = "ca-app-pub-3940256099942544~3347511713";  // Google test id, see AdConfig
+        const string IOSAppId = "ca-app-pub-8519040473391587~1898128222";      // Chase iOS, see AdConfig
+        const string AndroidAppId = "ca-app-pub-8519040473391587~3994129324";  // Chase Android, see AdConfig
 
         [MenuItem("Chase/Enable AdMob")]
         public static void Enable()
@@ -42,7 +42,7 @@ namespace Chase.EditorTools
                 PlayerSettings.iOS.targetOSVersionString = "15.0";
 
             AssetDatabase.SaveAssets();
-            Debug.Log("AdMob enabled with Google's test app ids.");
+            Debug.Log("AdMob enabled with the Chase app ids.");
         }
     }
 }

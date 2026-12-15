@@ -10,11 +10,19 @@ namespace Chase.EditorTools
     ///   Unity -batchmode -projectPath . -executeMethod Chase.EditorTools.BuildScripts.AndroidApk -quit
     /// The iOS build appends to Builds/ (keeps Xcode changes), like choosing Append in the editor.
     /// Android builds go to Builds-Android/: an .apk to test on a phone or emulator, an .aab for Google Play.
+    /// Only the store builds (AndroidBundle, IOSStore) define CHASE_REAL_ADS; every other build shows Google's test ads.
     /// </summary>
     public static class BuildScripts
     {
+        const string RealAds = "CHASE_REAL_ADS";
+
         [MenuItem("Chase/Build iOS (append)")]
-        public static void IOS()
+        public static void IOS() => BuildIOS(false);
+
+        [MenuItem("Chase/Build iOS for the App Store (real ads)")]
+        public static void IOSStore() => BuildIOS(true);
+
+        static void BuildIOS(bool store)
         {
             var options = new BuildPlayerOptions
             {
@@ -24,9 +32,10 @@ namespace Chase.EditorTools
                 options = System.IO.Directory.Exists("Builds/Unity-iPhone.xcodeproj")
                     ? BuildOptions.AcceptExternalModificationsToPlayer
                     : BuildOptions.None,
+                extraScriptingDefines = store ? new[] { RealAds } : null,
             };
             var report = BuildPipeline.BuildPlayer(options);
-            Debug.Log($"iOS build: {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}");
+            Debug.Log($"iOS build{(store ? " (store, real ads)" : "")}: {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}");
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
 
@@ -52,6 +61,7 @@ namespace Chase.EditorTools
                 scenes = new[] { "Assets/Scenes/SampleScene.unity" },
                 locationPathName = "Builds-Android/Chase." + (bundle ? "aab" : "apk"),
                 target = BuildTarget.Android,
+                extraScriptingDefines = bundle ? new[] { RealAds } : null,
             };
             var report = BuildPipeline.BuildPlayer(options);
             Debug.Log($"Android build: {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}, {options.locationPathName}");
