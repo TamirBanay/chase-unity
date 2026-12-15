@@ -1,0 +1,45 @@
+Assets/Scripts/Core/Loc.cs
+  s_85f01cd7067047::t_051810ac1cdae7 31-32
+Assets/Scripts/Core/SaveData.cs
+  s_85f01cd7067047::t_cb486106a6c360 35
+Assets/Scripts/GameManager.cs
+  s_85f01cd7067047::t_a3ea4eabad140f 37,95-96,105-107,110-111,227,368,372,391-392,532-546,566
+Assets/Scripts/Services/AdConfig.cs
+  s_85f01cd7067047::t_00e5276ef45e49 1-20
+Assets/Scripts/Services/AdConfig.cs.meta
+  s_85f01cd7067047::t_1f805c195fb14f 1-2
+Assets/Scripts/Services/AdMobAds.cs
+  s_85f01cd7067047::t_c9a489ec2e4632 1-89
+Assets/Scripts/Services/AdMobAds.cs.meta
+  s_85f01cd7067047::t_ddf929c10ffe55 1-2
+Assets/Scripts/Services/AdsService.cs
+  s_85f01cd7067047::t_e61c3039b34aa8 8-9,13-19,21-23,31-35,37,41,44
+Assets/Scripts/UI/CarPreview.cs
+  s_85f01cd7067047::t_bd1adacd871a2f 1-87
+Assets/Scripts/UI/CarPreview.cs.meta
+  s_85f01cd7067047::t_10e2d3557f9027 1-2
+Assets/Scripts/UI/UIManager.cs
+  s_85f01cd7067047::t_3654057ff45340 33,50-58,107,194-207,292-302,351-370,372-373,515,518,533
+Assets/Scripts/World/CameraFollow.cs
+  s_85f01cd7067047::t_85d3be03e17042 15-16,22-24,30,43-47
+Assets/Scripts/World/Debris.cs
+  s_85f01cd7067047::t_6729cdd915babf 29-47
+docs/05-plan.md
+  s_85f01cd7067047::t_28f72ce3ef66dc 19,21,23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "5838e7c29107dd223b4983d52e50943bab1750f5",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
