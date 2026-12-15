@@ -33,7 +33,7 @@ namespace Chase
             hearts = stats.Hearts;
             invulnerable = 1.5f;
             if (model) Prims.Recycle(model.gameObject);
-            model = CarModel.Build(transform, def.Color, false).model;
+            model = CarModel.Build(transform, def.Color, false, CopKind.Car, def.Id).model;
             if (!ring)
             {
                 // a glowing ring under the car while a shield or magnet is on

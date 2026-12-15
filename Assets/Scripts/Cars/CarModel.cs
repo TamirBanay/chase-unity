@@ -10,7 +10,7 @@ namespace Chase
         public Renderer red, blue; // police light bar (null for the player)
     }
 
-    /// <summary>Builds a blocky car from cubes. Its front points along local +Z.</summary>
+    /// <summary>Builds a car: a Kenney low-poly model when present, otherwise blocks. Its front points along local +Z.</summary>
     public static class CarModel
     {
         static readonly Color Glass = Prims.Hex("#1c2836");
@@ -28,9 +28,29 @@ namespace Chase
         static readonly Color Rider = Prims.Hex("#1e2738");
         static readonly Color Helmet = Prims.Hex("#eef0f3");
 
-        public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car)
+        /// <summary>The Kenney model for each garage car (Resources/Models/Cars).</summary>
+        public static string ModelFor(string carId) => carId switch
+        {
+            "sport" => "sedan-sports",
+            "van" => "van",
+            "turbo" => "taxi",
+            _ => "sedan",
+        };
+
+        const string CarsFolder = "Models/Cars/";
+        static readonly Color SwatTint = Prims.Hex("#6f7fa8"); // darkens the SUV into an armoured look
+
+        public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan")
         {
             if (police && kind == CopKind.Bike) return BuildBike(parent);
+
+            // real low-poly models when they are there; the box cars below are the fallback
+            var fit = police
+                ? kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 3.6f, SwatTint)
+                                       : ModelLibrary.Spawn(CarsFolder + "police", parent, 2.9f)
+                : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 2.9f);
+            if (fit.root) return WithLights(fit, police, kind == CopKind.Swat);
+
             if (police && kind == CopKind.Swat) return BuildSwat(parent);
 
             var model = new GameObject("Model").transform;
@@ -114,6 +134,23 @@ namespace Chase
             var parts = new CarParts { model = model };
             parts.red = Prims.GlowBox(model, new Vector3(-.4f, 1.78f, .9f), new Vector3(.62f, .18f, .34f), RedOn, 4f).GetComponent<Renderer>();
             parts.blue = Prims.Box(model, new Vector3(.4f, 1.78f, .9f), new Vector3(.62f, .18f, .34f), BlueOff).GetComponent<Renderer>();
+            return parts;
+        }
+
+        /// <summary>Adds the flashing light bar on the roof of a police model.</summary>
+        static CarParts WithLights(ModelLibrary.Fitted fit, bool police, bool swat)
+        {
+            // a holder for the extra parts so the fitted model's scale does not apply to them
+            var model = new GameObject("Model").transform;
+            model.SetParent(fit.root.parent, false);
+            fit.root.SetParent(model, true);
+            var parts = new CarParts { model = model };
+            if (!police) return parts;
+
+            float y = fit.height - (swat ? -.04f : .1f), z = swat ? .7f : -.1f, w = swat ? .55f : .42f;
+            Prims.Box(model, new Vector3(0f, y - .05f, z), new Vector3(w * 2.3f, .06f, .34f), CopBlack);
+            parts.red = Prims.GlowBox(model, new Vector3(-w / 1.6f, y, z), new Vector3(w, .14f, .28f), RedOn, 4f).GetComponent<Renderer>();
+            parts.blue = Prims.Box(model, new Vector3(w / 1.6f, y, z), new Vector3(w, .14f, .28f), BlueOff).GetComponent<Renderer>();
             return parts;
         }
 
