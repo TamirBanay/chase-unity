@@ -98,5 +98,5 @@ GitHub Actions runs them on every push.
 
 - **Before the first iPhone build:** install CocoaPods (`brew install cocoapods`).
 - **iPhone:** File → Build Profiles → iOS → Build into the `Builds` folder (choose **Append** when rebuilding). Open `Builds/Unity-iPhone.xcworkspace` (not the `.xcodeproj`, because the Google ads SDK comes in through CocoaPods) in Xcode, pick your Apple account under Signing, connect the iPhone, and press Run. After the first wired run, Xcode can also install over Wi‑Fi. You don't need a paid account to test on your own phone; publishing to the App Store or TestFlight needs the Apple Developer Program ($99 a year).
-- **Android:** File → Build Profiles → Android → Build. You get an `.aab` file to upload to the Google Play Console ($25 once).
+- **Android:** **Chase → Build Android APK (test)** builds `Builds-Android/Chase.apk` to install on a phone or emulator (`adb install -r Builds-Android/Chase.apk`). **Chase → Build Android AAB (Google Play)** builds the `.aab` for the Google Play Console ($25 once). Needs Android 7 (API 24) or newer.
 - The game runs in landscape only; this is already set in Player Settings.
