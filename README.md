@@ -82,7 +82,7 @@ The font is [Russo One](https://fonts.google.com/specimen/Russo+One), under the 
 
 1. **Release ads:** create an AdMob account, put your own ids in `Services/AdConfig.cs` and `Editor/AdMobSetup.cs`, and run **Chase → Enable AdMob**.
 2. **Purchases:** Unity IAP for "Remove ads" (the game already skips ad breaks when `noAds` is saved).
-3. **Store:** listing texts are in `docs/store`, and the privacy policy is `docs/privacy.md`.
+3. **Store:** listing texts are in `docs/store`, and the privacy policy is `docs/privacy.md`, published at https://tamirbanay.github.io/chase-unity/privacy.
 
 ## Tests
 

@@ -47,7 +47,7 @@ Check this against Google's current guide before submitting: [Prepare for Google
 
 ## URLs
 
-- Privacy policy: the published `docs/privacy.md` page (GitHub Pages)
+- Privacy policy: https://tamirbanay.github.io/chase-unity/privacy
 - Contact: an email address for the Play Console (required, shown publicly). Use one meant for apps rather than a personal one.
 
 ## Graphics

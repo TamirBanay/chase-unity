@@ -77,7 +77,7 @@ Check this against Google's current guide before submitting: [Prepare for Apple'
 
 ## URLs
 
-- Privacy policy: the published `docs/privacy.md` page (GitHub Pages)
+- Privacy policy: https://tamirbanay.github.io/chase-unity/privacy
 - Support: https://github.com/TamirBanay/chase-unity/issues
 
 ## Screenshots
