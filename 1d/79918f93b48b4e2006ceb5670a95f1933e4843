@@ -1,0 +1,25 @@
+Assets/Scripts/Core/AdPacing.cs
+  s_85f01cd7067047::t_22d75e617381d3 1-29
+Tests/Chase.Tests/AdPacingTests.cs
+  s_85f01cd7067047::t_3c6a29814c6b4e 5,7-61,63-69
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_85f01cd7067047::t_08a2c9ba6bbbfa 9-10
+docs/05-plan.md
+  s_85f01cd7067047::t_add1bb27042b07 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "1d79918f93b48b4e2006ceb5670a95f1933e4843",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
