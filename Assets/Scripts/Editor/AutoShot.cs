@@ -11,7 +11,7 @@ namespace Chase.EditorTools
     /// checked without anyone at the keyboard (the batch-mode renderer mixes up textures, so it can't be used).
     ///   Unity -projectPath . -executeMethod Chase.EditorTools.AutoShot.Run -shotPath Builds/shot.png
     /// Saves shot-menu.png, shot-run1.png, shot-run2.png and shot-run3.png next to the given path.
-    /// With -gifPath also records a few seconds of the run into an animated GIF.
+    /// With -gifPath also records a few seconds of the run into an animated GIF; -shotGap sets the seconds between run shots (default 4).
     /// </summary>
     [InitializeOnLoad]
     public static class AutoShot
@@ -64,9 +64,10 @@ namespace Chase.EditorTools
                 gm?.GetType().GetMethod("StartRun", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(gm, null);
                 if (!string.IsNullOrEmpty(gifPath)) StartCoroutine(Record());
 
+                float gap = float.TryParse(Arg("-shotGap"), out var g) ? g : 4f;
                 for (int i = 1; i <= 3; i++)
                 {
-                    yield return new WaitForSecondsRealtime(4f);
+                    yield return new WaitForSecondsRealtime(gap);
                     Shot("run" + i);
                 }
                 yield return new WaitForSecondsRealtime(1f);
