@@ -75,11 +75,38 @@ The game itself collects nothing. Google AdMob does. Declare:
 
 Check this against Google's current guide before submitting: [Prepare for Apple's App Privacy details](https://developers.google.com/admob/ios/privacy/data-disclosure).
 
+**Tracking and the ATT prompt.** The game doesn't show Apple's "Allow tracking?" prompt yet, so iOS never gives AdMob the advertising identifier, and AdMob serves non-personalized ads. Apple rejects apps that declare "Used to track: Yes" without the prompt. So for version 1, answer **Used to track: No** for every row, and drop the "Device ID" row if Google's guide says it is not collected without ATT. Adding the prompt later raises ad revenue; then switch these answers back.
+
 ## URLs
 
 - Privacy policy: https://tamirbanay.github.io/chase-unity/privacy
 - Support: https://github.com/TamirBanay/chase-unity/issues
 
-## Screenshots
+## Screenshots and icon
 
-Apple needs landscape screenshots for the 6.9" iPhone (2868 × 1320 or 2796 × 1290). Take them on the phone (side button + volume up) during a run, in the garage, and on the game-over screen with a combo.
+Ready to upload, in [`app-store-art/`](app-store-art). They come from the iOS Simulator running the real game.
+
+| App Store Connect slot | Files | Size |
+|---|---|---|
+| iPhone 6.9" display | `iphone-1.png` … `iphone-5.png` | 2736 × 1260 (iPhone Air) |
+| iPad 13" display (the game also runs on iPad) | still to capture on the "iPad Pro 13-inch" simulator | 2752 × 2064 |
+| App icon | `icon-1024.png`. The Xcode build already includes it; App Store Connect takes it from there. | 1024 × 1024, no transparency |
+
+## Build and upload
+
+1. Unity: **Chase → Build iOS for the App Store (real ads)**. It writes a separate Xcode project to `Builds-AppStore/`, with real ad units. In batch mode, run `Unity -batchmode -buildTarget iOS -projectPath . -executeMethod Chase.EditorTools.BuildScripts.IOSStore`. The `-buildTarget iOS` matters: without it the iOS post-build steps don't run.
+2. Xcode → Settings → Accounts: sign in with the Apple account that has the paid membership.
+3. Run `tools/ios-archive.sh <TEAM_ID>`. It archives with a fresh build number and uploads to App Store Connect. The Team ID is on developer.apple.com → Account → Membership details.
+4. After about 15 minutes the build appears in App Store Connect under **TestFlight**. Install it on the iPhone through the TestFlight app. This build shows real ads: **never tap your own real ads**, or AdMob may suspend the account.
+
+## App Store Connect checklist (first release)
+
+1. **Apps → + → New App:** platform iOS, name "Chase: Cop Escape", primary language English, bundle ID `com.tamirbanay.chase`, SKU `chase-001`.
+2. **App Information:** category (above), content rights: **Yes, it contains third-party content, and I have the rights to use it** (Kenney models under CC0, Russo One font under OFL; both allow commercial use).
+3. **Pricing and Availability:** Free, all countries.
+4. **App Privacy:** privacy policy URL and the data table above.
+5. **Age rating:** the answers above. Also answer **Yes** to "advertising".
+6. **Version 1.0:** screenshots, promotional text, description, keywords, support URL, then select the uploaded build.
+7. **Export compliance:** already answered in the build (`ITSAppUsesNonExemptEncryption = NO`, only HTTPS).
+8. **App Review notes:** "Ads appear between runs and as an optional rewarded continue. No login needed."
+9. **Submit for Review.** The first review usually takes 1 to 3 days.

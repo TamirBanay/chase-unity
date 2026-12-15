@@ -4,6 +4,9 @@
 /[Bb]uild/
 /[Bb]uilds/
 /Builds-Android/
+/Builds-AppStore/
+/Builds-AppStore-out/
+/Builds-Sim/
 *.keystore
 *.jks
 /[Ll]ogs/

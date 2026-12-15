@@ -8,6 +8,8 @@ namespace Chase.EditorTools
     /// <summary>
     /// New Xcode versions turn on User Script Sandboxing and the Module Verifier, which break
     /// Unity's il2cpp build script. Turn both off in every generated Xcode project.
+    /// Also declare that the app uses no non-exempt encryption (only HTTPS), so App Store Connect
+    /// doesn't ask the export-compliance question on every upload.
     /// </summary>
     public static class IosBuildFix
     {
@@ -33,6 +35,12 @@ namespace Chase.EditorTools
             }
 
             proj.WriteToFile(projPath);
+
+            string plistPath = System.IO.Path.Combine(path, "Info.plist");
+            var plist = new PlistDocument();
+            plist.ReadFromFile(plistPath);
+            plist.root.SetBoolean("ITSAppUsesNonExemptEncryption", false);
+            plist.WriteToFile(plistPath);
         }
     }
 }
