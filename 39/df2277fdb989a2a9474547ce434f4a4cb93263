@@ -1,0 +1,31 @@
+Assets/Scripts/Core/CrashPay.cs
+  s_85f01cd7067047::t_4434b618deee53 1-37
+Assets/Scripts/Core/CrashPay.cs.meta
+  s_85f01cd7067047::t_33b8c9cf5d8957 1-2
+Assets/Scripts/Core/GameConfig.cs
+  s_85f01cd7067047::t_66bfcb99a3ee13 48
+Assets/Scripts/GameManager.cs
+  s_85f01cd7067047::t_6e9662dd8a8796 34-36,381-383,385-387,476
+README.md
+  s_85f01cd7067047::t_cdc8b9f8f454ef 70,90
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_85f01cd7067047::t_9ab8bb6c11add5 11
+Tests/Chase.Tests/CrashPayTests.cs
+  s_85f01cd7067047::t_77b8a1a1a34a29 1-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "39df2277fdb989a2a9474547ce434f4a4cb93263",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
