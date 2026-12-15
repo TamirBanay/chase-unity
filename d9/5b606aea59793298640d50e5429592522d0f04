@@ -1,0 +1,45 @@
+Assets/GoogleMobileAds.meta
+  s_85f01cd7067047::t_115eaea35b923d 1-8
+Assets/GoogleMobileAds/Resources.meta
+  s_85f01cd7067047::t_2add2683dd8c21 1-8
+Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset
+  s_85f01cd7067047::t_b2ad8890dc1865 1-29
+Assets/GoogleMobileAds/Resources/GoogleMobileAdsSettings.asset.meta
+  s_85f01cd7067047::t_e2fc16a2ae0bc0 1-8
+Assets/GoogleMobileAds/link.xml
+  s_85f01cd7067047::t_5c8b60812a7e5a 1-18
+Assets/GoogleMobileAds/link.xml.meta
+  s_85f01cd7067047::t_55b14b0d54ed9c 1-11
+Assets/Scripts/Editor/AdMobSetup.cs
+  s_85f01cd7067047::t_152ac3ba1ba8a8 1-48
+Assets/Scripts/Editor/AdMobSetup.cs.meta
+  s_85f01cd7067047::t_3a062218313532 1-2
+Packages/manifest.json
+  s_85f01cd7067047::t_6828aeb164ba24 12-23
+Packages/packages-lock.json
+  s_85f01cd7067047::t_86698c487c5674 3-12,58-66,224-229
+ProjectSettings/ExternalDependencyManagerResolverSettings.asset
+  s_85f01cd7067047::t_b7f2fb7ee5877f 1-81
+ProjectSettings/ExternalDependencyManagerSettings.json
+  s_85f01cd7067047::t_b0c838daf97bf9 1-5
+ProjectSettings/ProjectSettings.asset
+  s_85f01cd7067047::t_1c82fe806db026 198,838-840
+docs/05-plan.md
+  s_85f01cd7067047::t_191f207633d882 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "d95b606aea59793298640d50e5429592522d0f04",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
