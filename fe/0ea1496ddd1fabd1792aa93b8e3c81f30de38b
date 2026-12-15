@@ -1,0 +1,39 @@
+.editorconfig
+  s_85f01cd7067047::t_d9c285195bd591 1-15
+.github/workflows/ci.yml
+  s_85f01cd7067047::t_df4e9f25b1a6cc 1-17
+.gitignore
+  s_85f01cd7067047::t_9d56be5f03f57e 12-16
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_85f01cd7067047::t_43c4942dd25610 1-17
+Tests/Chase.Tests/SmokeTests.cs
+  s_85f01cd7067047::t_6daf6ca00995fe 1-10
+docs/01-vision.md
+  s_85f01cd7067047::t_f32dc37917d792 1-35
+docs/02-prd.md
+  s_85f01cd7067047::t_1f9906a8c5d425 1-53
+docs/03-ux.md
+  s_85f01cd7067047::t_1a5f57bb5b0d72 1-57
+docs/04-architecture.md
+  s_85f01cd7067047::t_c5e5a736c5f497 1-70
+docs/05-plan.md
+  s_85f01cd7067047::t_9d6583e4c15b77 1-42
+nuget.config
+  s_85f01cd7067047::t_a3d20e9894ed78 1-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "fe0ea1496ddd1fabd1792aa93b8e3c81f30de38b",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
