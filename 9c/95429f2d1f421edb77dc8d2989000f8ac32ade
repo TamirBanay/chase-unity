@@ -1,0 +1,25 @@
+README.md
+  s_85f01cd7067047::t_21cd0fdede27a5 85
+docs/05-plan.md
+  s_85f01cd7067047::t_55b16e904273a2 25
+docs/store/app-store.md
+  s_85f01cd7067047::t_8268ebf45316c9 80
+docs/store/google-play.md
+  s_85f01cd7067047::t_a314d5fa341ccf 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "9c95429f2d1f421edb77dc8d2989000f8ac32ade",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
