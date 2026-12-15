@@ -1,0 +1,29 @@
+.gitignore
+  s_85f01cd7067047::t_424b08fefd983c 7-9
+Assets/Scripts/Editor/BuildScripts.cs
+  s_85f01cd7067047::t_9c6666be3fb6df 20,22,24,26-30,32-35,39,41,47-49
+Assets/Scripts/Editor/IosBuildFix.cs
+  s_85f01cd7067047::t_c96d329f711643 11-12,38-43
+Assets/Scripts/GameManager.cs
+  s_85f01cd7067047::t_609e3310028487 55
+docs/store/app-store.md
+  s_85f01cd7067047::t_b390fd4a647ea6 78-79,85-102,104-112
+tools/ios-archive.sh
+  s_85f01cd7067047::t_732b87e912a446 1-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "782fc689b2616f3bcefbe48f5f87583c7e58fdeb",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
