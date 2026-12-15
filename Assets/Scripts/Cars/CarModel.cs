@@ -45,10 +45,11 @@ namespace Chase
             if (police && kind == CopKind.Bike) return BuildBike(parent);
 
             // real low-poly models when they are there; the box cars below are the fallback
+            // models are drawn a little larger than the collision circle so they read well from the camera
             var fit = police
-                ? kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 3.6f, SwatTint)
-                                       : ModelLibrary.Spawn(CarsFolder + "police", parent, 2.9f)
-                : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 2.9f);
+                ? kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.1f, SwatTint)
+                                       : ModelLibrary.Spawn(CarsFolder + "police", parent, 3.4f)
+                : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 3.4f);
             if (fit.root) return WithLights(fit, police, kind == CopKind.Swat);
 
             if (police && kind == CopKind.Swat) return BuildSwat(parent);

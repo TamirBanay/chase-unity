@@ -15,9 +15,9 @@ Status values: `todo` · `doing` · `done` · `blocked`.
 | # | Task | Owner | Files | Definition of done | Status |
 |---|---|---|---|---|---|
 | T1 | Ad pacing rule and unit tests | ⚙️ Backend + 🧪 QA | `Core/AdPacing.cs`, `Tests/` | Rule from 03-ux.md; tests pass in CI | done |
-| T2 | `ModelLibrary` + Kenney Car Kit for player, police, bike, SWAT | 🖥️ Frontend | `World/ModelLibrary.cs`, `Cars/CarModel.cs`, `Resources/Models/Cars` | Models in game; box fallback if missing; 60 fps on iPhone | doing: in game, needs iPhone check |
+| T2 | `ModelLibrary` + Kenney Car Kit for player, police, bike, SWAT | 🖥️ Frontend | `World/ModelLibrary.cs`, `Cars/CarModel.cs`, `Resources/Models/Cars` | Models in game; box fallback if missing; 60 fps on iPhone | done |
 | T3 | Turning 3D car previews in garage cards | 🖥️ Frontend | `UI/UIManager.cs`, `UI/CarPreview.cs` | Each card shows its model; no frame drop in menu | todo |
-| T4 | Kenney City Kit buildings, roads, props | 🖥️ Frontend | `World/CityBuilder.cs`, `Resources/Models/City` | City uses models; collisions unchanged; car never hidden | todo |
+| T4 | Kenney City Kit buildings, roads, props | 🖥️ Frontend | `World/CityBuilder.cs`, `Resources/Models/City` | City uses models; collisions unchanged; car never hidden | done |
 | T5 | Juice: sparks, camera punch, nitro speed lines, screen fades | 🖥️ Frontend | `World/Effects.cs`, `World/CameraFollow.cs`, `UI/UIManager.cs` | Visible on device; no garbage spikes | todo |
 | T6 | Android target: settings, vibration fallback, `.apk` build | 🚀 DevOps | `Services/Haptics.cs`, `Editor/AndroidBuildSettings.cs` | `.apk` installs and plays in landscape | blocked: needs Android Build Support |
 | T7 | `AdMobAds` behind `CHASE_ADMOB`, test IDs, interstitial and rewarded | ⚙️ Backend | `Services/AdMobAds.cs`, `Services/AdConfig.cs`, `Services/AdsService.cs` | Test ads show on iPhone; game carries on when an ad fails | todo |

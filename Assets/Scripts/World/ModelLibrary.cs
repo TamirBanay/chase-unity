@@ -16,6 +16,9 @@ namespace Chase
         static readonly Dictionary<(string, Color), Material> materials = new Dictionary<(string, Color), Material>();
         static readonly List<MeshFilter> filters = new List<MeshFilter>();
 
+        /// <summary>Which size of the model is matched to the size asked for.</summary>
+        public enum FitBy { Length, Footprint, Height }
+
         public struct Fitted
         {
             public Transform root;
@@ -24,9 +27,10 @@ namespace Chase
 
         /// <summary>
         /// Puts a copy of the model at 'path' (under Resources) into 'parent', scaled so its length along Z is 'length',
-        /// centred, and standing on y = 0. Returns a null root if the model is missing.
+        /// (or its footprint or height, see fitBy) centred, and standing on y = 0. Returns a null root if the model is missing.
         /// </summary>
-        public static Fitted Spawn(string path, Transform parent, float length, Color? tint = null, float yaw = KenneyYaw)
+        public static Fitted Spawn(string path, Transform parent, float length, Color? tint = null, float yaw = KenneyYaw,
+                                   FitBy fitBy = FitBy.Length)
         {
             if (!prefabs.TryGetValue(path, out var prefab))
                 prefabs[path] = prefab = Resources.Load<GameObject>(path);
@@ -68,7 +72,8 @@ namespace Chase
             filters.Clear();
             if (!any || b.size.z <= 0f) return new Fitted { root = t, height = 1f };
 
-            float s = length / b.size.z;
+            float basis = fitBy == FitBy.Height ? b.size.y : fitBy == FitBy.Footprint ? Mathf.Max(b.size.x, b.size.z) : b.size.z;
+            float s = length / Mathf.Max(basis, 1e-4f);
             t.localScale = Vector3.one * s;
             t.localPosition = new Vector3(-b.center.x * s, -b.min.y * s, -b.center.z * s);
             return new Fitted { root = t, height = b.size.y * s };

@@ -77,10 +77,10 @@ namespace Chase
     {
         public static readonly CarDef[] All =
         {
-            new CarDef("sedan", "Sedan",      new Color(1f, .77f, .2f),  25f,   2.9f, 3, 0),
+            new CarDef("sedan", "Sedan",      new Color(.86f, .3f, .27f),  25f,   2.9f, 3, 0),
             new CarDef("sport", "Sport",      new Color(1f, .42f, .17f), 29.5f, 3.4f, 2, 120),
-            new CarDef("van",   "Van",        new Color(.25f, .75f, .5f), 23.5f, 2.6f, 5, 250),
-            new CarDef("turbo", "Turbo Taxi", new Color(.79f, .65f, 1f), 29f,   3.2f, 4, 500),
+            new CarDef("van",   "Van",        new Color(.27f, .45f, .86f), 23.5f, 2.6f, 5, 250),
+            new CarDef("turbo", "Turbo Taxi", new Color(.96f, .74f, .2f), 29f,   3.2f, 4, 500),
         };
 
         /// <summary>A car's numbers after its garage upgrades.</summary>
