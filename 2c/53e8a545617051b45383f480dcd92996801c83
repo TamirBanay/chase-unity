@@ -1,0 +1,117 @@
+Assets/Resources/Models/City.meta
+  s_85f01cd7067047::t_ef78614cc07290 1-8
+Assets/Resources/Models/City/Kenney-CityKitCommercial-License.txt
+  s_85f01cd7067047::t_959fe033d99e4d 1-28
+Assets/Resources/Models/City/Kenney-CityKitCommercial-License.txt.meta
+  s_85f01cd7067047::t_e98032645b7ec9 1-7
+Assets/Resources/Models/City/Textures.meta
+  s_85f01cd7067047::t_c602266a8e082a 1-8
+Assets/Resources/Models/City/Textures/colormap.png.meta
+  s_85f01cd7067047::t_7e3716527b3229 1-130
+Assets/Resources/Models/City/building-a.fbx.meta
+  s_85f01cd7067047::t_e5de9b49535cbe 1-108
+Assets/Resources/Models/City/building-b.fbx.meta
+  s_85f01cd7067047::t_a79ed8fccbea0d 1-108
+Assets/Resources/Models/City/building-c.fbx.meta
+  s_85f01cd7067047::t_56c35f802bacee 1-108
+Assets/Resources/Models/City/building-d.fbx.meta
+  s_85f01cd7067047::t_bd7e9356a9069b 1-108
+Assets/Resources/Models/City/building-e.fbx.meta
+  s_85f01cd7067047::t_f806127bc0d2b8 1-108
+Assets/Resources/Models/City/building-f.fbx.meta
+  s_85f01cd7067047::t_58a35bc09eb647 1-108
+Assets/Resources/Models/City/building-g.fbx.meta
+  s_85f01cd7067047::t_5f15271208d931 1-108
+Assets/Resources/Models/City/building-h.fbx.meta
+  s_85f01cd7067047::t_a410c80e1ccee0 1-108
+Assets/Resources/Models/City/building-i.fbx.meta
+  s_85f01cd7067047::t_e7a9e2c9a90d79 1-108
+Assets/Resources/Models/City/building-j.fbx.meta
+  s_85f01cd7067047::t_e0b97b10e0c25c 1-108
+Assets/Resources/Models/City/building-k.fbx.meta
+  s_85f01cd7067047::t_d6aca1abce6403 1-108
+Assets/Resources/Models/City/building-l.fbx.meta
+  s_85f01cd7067047::t_55af5d68bc6727 1-108
+Assets/Resources/Models/City/building-m.fbx.meta
+  s_85f01cd7067047::t_313f6e25dc0dc6 1-108
+Assets/Resources/Models/City/building-n.fbx.meta
+  s_85f01cd7067047::t_4d4dff4618b251 1-108
+Assets/Resources/Models/City/building-skyscraper-a.fbx.meta
+  s_85f01cd7067047::t_ff1a89ca37f267 1-108
+Assets/Resources/Models/City/building-skyscraper-b.fbx.meta
+  s_85f01cd7067047::t_3b9102595a6f89 1-108
+Assets/Resources/Models/City/building-skyscraper-c.fbx.meta
+  s_85f01cd7067047::t_6ee9f4942ef9e2 1-108
+Assets/Resources/Models/City/building-skyscraper-d.fbx.meta
+  s_85f01cd7067047::t_e800dd32b4c2ea 1-108
+Assets/Resources/Models/City/building-skyscraper-e.fbx.meta
+  s_85f01cd7067047::t_af0f51c6e07aed 1-108
+Assets/Resources/Models/Roads.meta
+  s_85f01cd7067047::t_4bc55afee44c7f 1-8
+Assets/Resources/Models/Roads/Kenney-CityKitRoads-License.txt
+  s_85f01cd7067047::t_b7090af2b283d0 1-28
+Assets/Resources/Models/Roads/Kenney-CityKitRoads-License.txt.meta
+  s_85f01cd7067047::t_8b696de47313f9 1-7
+Assets/Resources/Models/Roads/Textures.meta
+  s_85f01cd7067047::t_1f963ac7313253 1-8
+Assets/Resources/Models/Roads/Textures/colormap.png.meta
+  s_85f01cd7067047::t_08e1d10ed284f3 1-130
+Assets/Resources/Models/Roads/construction-barrier.fbx.meta
+  s_85f01cd7067047::t_c77e35707e1acc 1-108
+Assets/Resources/Models/Roads/construction-cone.fbx.meta
+  s_85f01cd7067047::t_29a1d9e6d207cb 1-108
+Assets/Resources/Models/Roads/light-curved.fbx.meta
+  s_85f01cd7067047::t_e21f1611cf40ba 1-108
+Assets/Resources/Models/Roads/light-square.fbx.meta
+  s_85f01cd7067047::t_e4ba4f96cefa59 1-108
+Assets/Resources/Models/Roads/traffic-light.fbx.meta
+  s_85f01cd7067047::t_37d9ad2b5dc168 1-108
+Assets/Resources/Models/Suburban.meta
+  s_85f01cd7067047::t_7f2736973c24a5 1-8
+Assets/Resources/Models/Suburban/Kenney-CityKitSuburban-License.txt
+  s_85f01cd7067047::t_c126afba55f193 1-28
+Assets/Resources/Models/Suburban/Kenney-CityKitSuburban-License.txt.meta
+  s_85f01cd7067047::t_530f852ce9fdc8 1-7
+Assets/Resources/Models/Suburban/Textures.meta
+  s_85f01cd7067047::t_083767d914e91e 1-8
+Assets/Resources/Models/Suburban/Textures/colormap.png.meta
+  s_85f01cd7067047::t_d7064b126ef39b 1-130
+Assets/Resources/Models/Suburban/planter.fbx.meta
+  s_85f01cd7067047::t_196e03cbc9d630 1-108
+Assets/Resources/Models/Suburban/tree-large.fbx.meta
+  s_85f01cd7067047::t_fdab6f00cfd266 1-108
+Assets/Resources/Models/Suburban/tree-small.fbx.meta
+  s_85f01cd7067047::t_5de9d3b84c2b64 1-108
+Assets/Scripts/Cars/CarModel.cs
+  s_85f01cd7067047::t_84c33c7ee9684b 48,50-52
+Assets/Scripts/Core/GameConfig.cs
+  s_85f01cd7067047::t_49ae19e18351ec 80,82-83
+Assets/Scripts/Editor/AutoShot.cs
+  s_85f01cd7067047::t_704669aaeef12a 1,9-10,12,18,23-29,36-38,43,45,47,49-53,55-63,68-74
+Assets/Scripts/World/CameraFollow.cs
+  s_85f01cd7067047::t_8732d7731c4a04 11,13,27,46
+Assets/Scripts/World/CityBuilder.cs
+  s_85f01cd7067047::t_2ee1c301178798 158-169,188-194,210-211,231-274
+Assets/Scripts/World/Look.cs
+  s_85f01cd7067047::t_d4aa477a2dd713 17,30,32,37-38,40-45,68,70-74
+Assets/Scripts/World/ModelLibrary.cs
+  s_85f01cd7067047::t_d752a9c0981bc2 19-21,30,32-33,75-76
+docs/05-plan.md
+  s_85f01cd7067047::t_50ad319ab193e5 18,20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "2c53e8a545617051b45383f480dcd92996801c83",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
