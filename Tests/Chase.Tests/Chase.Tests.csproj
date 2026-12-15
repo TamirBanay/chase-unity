@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- Each pure C# game file that has tests is linked here. -->
     <Compile Include="../../Assets/Scripts/Core/AdPacing.cs" Link="Game/AdPacing.cs" />
+    <Compile Include="../../Assets/Scripts/Core/CrashPay.cs" Link="Game/CrashPay.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

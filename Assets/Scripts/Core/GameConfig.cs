@@ -15,7 +15,6 @@ namespace Chase
         public const float PlayerHitDistance = 2.4f;
         public const float CoinPickupDistance = 2.4f;
         public const int CoinsOnMap = 16;
-        public const int CrashReward = 5;
         public const float SecondsPerStar = 20f;
         public const int MaxStars = 5;
 
@@ -46,8 +45,7 @@ namespace Chase
         // Style points
         public const float NearMissDistance = 4.2f;  // a cop passing this close without touching you...
         public const int NearMissReward = 2;         // ...pays this many coins
-        public const float ComboWindow = 3f;         // crashes this close together multiply the reward
-        public const int MaxCombo = 5;
+        // Crash rewards and combos live in Core/CrashPay.cs (unit-tested).
 
         // Garage upgrades: price of the next level
         public static readonly int[] UpgradePrice = { 60, 140, 260 };

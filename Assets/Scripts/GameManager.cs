@@ -31,8 +31,9 @@ namespace Chase
         PowerUps powerUps;
         Helicopter heli;
         bool spotted;
-        float elapsed, spawnTimer, roadblockTimer, lastCrash = -99f, tutorialTime;
-        int runCoins, banked, combo;
+        float elapsed, spawnTimer, roadblockTimer, tutorialTime;
+        int runCoins, banked;
+        readonly CrashPay crashPay = new CrashPay();
         bool revived, tutorial, steeredLeft, steeredRight;
         readonly AdPacing pacing = new AdPacing();
         int lastPlace, recorded;
@@ -377,12 +378,13 @@ namespace Chase
             Sfx.Play(Sound.Crash, .35f + .65f * near);
             if (!reward) return;
 
-            // crashes close together build a combo that multiplies the reward
-            combo = elapsed - lastCrash < Cfg.ComboWindow ? Mathf.Min(Cfg.MaxCombo, combo + 1) : 1;
-            lastCrash = elapsed;
-            int pay = Cfg.CrashReward * combo;
+            // near crashes pay in full and build a combo; far ones pay a token coin (see CrashPay)
+            float distance = Vector2.Distance(cop.pos, player.pos);
+            int pay = crashPay.Crash(distance, elapsed);
             runCoins += pay;
-            ui.Popup(combo > 1 ? Loc.T("combo", combo, pay) : Loc.T("crash", pay), combo > 1 ? PopRed : PopGold);
+            int combo = crashPay.Combo;
+            if (distance <= CrashPay.NearDistance)
+                ui.Popup(combo > 1 ? Loc.T("combo", combo, pay) : Loc.T("crash", pay), combo > 1 ? PopRed : PopGold);
             if (near > .5f) Haptics.Play(Haptic.Light);
             Mission(MissionKind.Crash, 1);
         }
@@ -471,7 +473,7 @@ namespace Chase
             ClearWorld();
             InitPlayer();
             elapsed = 0f; runCoins = 0; banked = 0; spawnTimer = 2.5f; revived = false;
-            roadblockTimer = Cfg.RoadblockEvery; lastCrash = -99f; combo = 0;
+            roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset();
             tutorial = !save.tutorialDone; tutorialTime = 0f; steeredLeft = steeredRight = false;
             if (tutorial) spawnTimer = 6f; // give a first-time player a moment to learn the controls
             Missions.EnsureToday(save);

@@ -67,6 +67,7 @@ All scripts live in `Assets/Scripts`.
 | `Services/Sfx.cs` | Sound effects, engine, siren, helicopter, and music, all generated in code. |
 | `Services/Haptics.cs` | iPhone vibration feedback (native code in `Assets/Plugins/iOS/ChaseHaptics.mm`). |
 | `Core/AdPacing.cs` | When an ad break is due (unit-tested in `Tests/Chase.Tests`). |
+| `Core/CrashPay.cs` | What a police crash pays: full reward and combo (up to ×3) near the player, 1 coin far away. Unit-tested. |
 | `Services/AdsService.cs` | Ad interface, and a simulated ad for the editor. |
 | `Services/AdMobAds.cs`, `Services/AdConfig.cs` | Google AdMob ads and consent, and the ad unit ids (Google's test ids for now). |
 | `Editor/AdMobSetup.cs` | **Chase → Enable AdMob**: writes the AdMob app ids and turns on the `CHASE_ADMOB` switch. |
@@ -86,7 +87,7 @@ The font is [Russo One](https://fonts.google.com/specimen/Russo+One), under the 
 
 ## Tests
 
-The ad pacing rules have unit tests that run without Unity:
+The ad pacing and crash reward rules have unit tests that run without Unity:
 
 ```bash
 dotnet test Tests/Chase.Tests
