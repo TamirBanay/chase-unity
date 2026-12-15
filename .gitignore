@@ -3,6 +3,9 @@
 /[Oo]bj/
 /[Bb]uild/
 /[Bb]uilds/
+/Builds-Android/
+*.keystore
+*.jks
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 *.csproj
