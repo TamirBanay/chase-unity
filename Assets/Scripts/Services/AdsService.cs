@@ -21,6 +21,12 @@ namespace Chase
 
         /// <summary>Show an interstitial ad. Calls done() when it closes or fails, so the game always carries on.</summary>
         void ShowInterstitial(Action done);
+
+        /// <summary>The law where the player lives requires a way to change their ad consent (shows a Privacy button).</summary>
+        bool PrivacyOptionsRequired { get; }
+
+        /// <summary>Open the ad network's consent form so the player can change their choice.</summary>
+        void ShowPrivacyOptions();
     }
 
     /// <summary>Stand-in used during development: shows a 3-second countdown instead of an ad.</summary>
@@ -30,6 +36,8 @@ namespace Chase
 
         public bool RewardedReady => true;
         public bool InterstitialReady => true;
+        public bool PrivacyOptionsRequired => false;
+        public void ShowPrivacyOptions() { }
 
         public void ShowRewarded(Action<bool> done) => StartCoroutine(Run(true, () => done(true)));
         public void ShowInterstitial(Action done) => StartCoroutine(Run(false, done));

@@ -60,6 +60,7 @@ namespace Chase
             ["m_power"] = "Grab {0} power-ups",
             ["soundOn"] = "SOUND ON",
             ["soundOff"] = "SOUND OFF",
+            ["privacy"] = "PRIVACY",
         };
 
         /// <summary>The text for a key, filled in and ready to put on screen.</summary>

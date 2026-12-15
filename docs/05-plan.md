@@ -22,8 +22,8 @@ Status values: `todo` · `doing` · `done` · `blocked`.
 | T6 | Android target: settings, vibration fallback, `.apk` build | 🚀 DevOps | `Services/Haptics.cs`, `Editor/AndroidBuildSettings.cs` | `.apk` installs and plays in landscape | blocked: needs Android Build Support |
 | T7 | `AdMobAds` behind `CHASE_ADMOB`, test IDs, interstitial and rewarded | ⚙️ Backend | `Services/AdMobAds.cs`, `Services/AdConfig.cs`, `Services/AdsService.cs` | Test ads show on iPhone; game carries on when an ad fails | done: test ads checked on iPhone |
 | T8 | Game-over and menu UI for ads: Continue only when ready, Get ready countdown, Remove ads, Restore, Privacy | 🖥️ Frontend | `UI/UIManager.cs`, `GameManager.cs`, `Core/SaveData.cs` | Matches 03-ux.md wireframe | done |
-| T9 | Privacy policy page and store texts | 📋 PM + 🚀 DevOps | `docs/privacy.md`, `docs/store/*.md` | Page published on GitHub Pages (after Tamir's yes) | todo |
-| T10 | Screenshots, gameplay GIF, README update | 🧪 QA + 🚀 DevOps | `docs/media/`, `README.md` | README shows GIF and 3 screenshots | todo |
+| T9 | Privacy policy page and store texts | 📋 PM + 🚀 DevOps | `docs/privacy.md`, `docs/store/*.md` | Page published on GitHub Pages (after Tamir's yes) | done in repo; GitHub Pages waits for your yes |
+| T10 | Screenshots, gameplay GIF, README update | 🧪 QA + 🚀 DevOps | `docs/media/`, `README.md` | README shows GIF and 3 screenshots | done |
 | T11 | *(Could)* `UnityShop` Remove ads purchase behind `CHASE_IAP` | ⚙️ Backend | `Services/ShopService.cs` | Buy and Restore work in Unity's fake store | todo |
 
 ## Order and dependencies

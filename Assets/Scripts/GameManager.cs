@@ -100,6 +100,7 @@ namespace Chase
             ui.OnQuit += () => { BankCoins(); ToMenu(); };
             ui.OnSelectCar += SelectCar;
             ui.OnUpgrade += Upgrade;
+            ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
 
 #if CHASE_ADMOB && !UNITY_EDITOR
@@ -129,6 +130,9 @@ namespace Chase
                     if (pauseKey) Resume();
                     break;
                 case State.Menu:
+                    ui.SetPrivacyButton(ads.PrivacyOptionsRequired);
+                    if (startKey) StartRun();
+                    break;
                 case State.Over:
                     if (startKey) StartRun();
                     break;

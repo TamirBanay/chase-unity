@@ -15,7 +15,7 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound;
+        public event Action OnStart, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy;
         public event Action<string> OnSelectCar;
         public event Action<int> OnUpgrade;
 
@@ -30,6 +30,7 @@ namespace Chase
         Sprite rounded, circle, arrow;
         RectTransform safe, carGrid, missionList, upgradeRow, arrowLayer;
         GameObject hud, menu, over, ad, pause, tutorial;
+        GameObject privacyBtn;
         Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText, adTitle;
         readonly List<Image> hearts = new List<Image>(), stars = new List<Image>();
         readonly List<(Text text, string key)> labels = new List<(Text, string)>();
@@ -172,6 +173,9 @@ namespace Chase
             var bl = new Vector2(0f, 0f);
             soundText = Btn(menu.transform, "", bl, new Vector2(40, 36), new Vector2(270, 84), CardHi, Ink, () => OnToggleSound?.Invoke(), 30)
                         .GetComponentInChildren<Text>();
+            privacyBtn = Btn(menu.transform, "privacy", bl, new Vector2(330, 36), new Vector2(230, 84), CardHi, Ink, () => OnPrivacy?.Invoke(), 30)
+                         .gameObject;
+            privacyBtn.SetActive(false);
 
             // ---- right: cars, upgrades for the selected car, drive ----
             var right = c;
@@ -517,6 +521,12 @@ namespace Chase
             Show(ad);
             adTitle.text = Loc.T(rewarded ? "ad" : "adBreak");
             adText.text = secondsLeft.ToString();
+        }
+
+        /// <summary>The Privacy button shows only where the law requires a way to change ad consent.</summary>
+        public void SetPrivacyButton(bool on)
+        {
+            if (privacyBtn.activeSelf != on) privacyBtn.SetActive(on);
         }
 
         public void ShowPause()
