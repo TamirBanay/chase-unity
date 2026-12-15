@@ -1,0 +1,19 @@
+docs/05-plan.md
+  s_85f01cd7067047::t_d851ec366b6d08 23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "7d6860dad1b5c4f7aff8e08343fff4bf8a398226",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
