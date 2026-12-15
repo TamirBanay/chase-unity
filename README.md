@@ -69,7 +69,7 @@ All scripts live in `Assets/Scripts`.
 | `Core/AdPacing.cs` | When an ad break is due (unit-tested in `Tests/Chase.Tests`). |
 | `Core/CrashPay.cs` | What a police crash pays: full reward and combo (up to ×3) near the player, 1 coin far away. Unit-tested. |
 | `Services/AdsService.cs` | Ad interface, and a simulated ad for the editor. |
-| `Services/AdMobAds.cs`, `Services/AdConfig.cs` | Google AdMob ads and consent, and the ad unit ids (Google's test ids for now). |
+| `Services/AdMobAds.cs`, `Services/AdConfig.cs` | Google AdMob ads and consent, and the AdMob ids (store builds show real ads, all other builds Google's test ads). |
 | `Editor/AdMobSetup.cs` | **Chase → Enable AdMob**: writes the AdMob app ids and turns on the `CHASE_ADMOB` switch. |
 | `Editor/AutoShot.cs`, `Editor/GifWriter.cs` | Plays the game unattended and saves screenshots and a gameplay GIF (used for this README). |
 | `Editor/BrandingSetup.cs` | Applies the app icon and splash screen from `Assets/Branding`. |
@@ -81,9 +81,8 @@ The font is [Russo One](https://fonts.google.com/specimen/Russo+One), under the 
 
 ## Next steps
 
-1. **Release ads:** create an AdMob account, put your own ids in `Services/AdConfig.cs` and `Editor/AdMobSetup.cs`, and run **Chase → Enable AdMob**.
-2. **Purchases:** Unity IAP for "Remove ads" (the game already skips ad breaks when `noAds` is saved).
-3. **Store:** listing texts are in `docs/store`, and the privacy policy is `docs/privacy.md`, published at https://tamirbanay.github.io/chase-unity/privacy.
+1. **Purchases:** Unity IAP for "Remove ads" (the game already skips ad breaks when `noAds` is saved).
+2. **Store:** build with **Chase → Build Android AAB (Google Play)** or **Chase → Build iOS for the App Store (real ads)**; only these builds show real ads. Listing texts are in `docs/store`, and the privacy policy is `docs/privacy.md`, published at https://tamirbanay.github.io/chase-unity/privacy.
 
 ## Tests
 

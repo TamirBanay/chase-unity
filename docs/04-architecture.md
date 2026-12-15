@@ -36,7 +36,7 @@ flowchart TB
 1. **Third-party code sits behind compile defines.** `CHASE_ADMOB` and `CHASE_IAP` switch on the real services. Without them, the project still compiles and plays with `FakeAds` and `NullShop`. This keeps the editor and CI free of SDK setup, and the repository builds on any machine.
 2. **Models load through `ModelLibrary` with a fallback.** If a model is missing, the current box shapes are built instead, so a missing asset never breaks the game. Collision stays grid math; model meshes have no colliders.
 3. **Ad pacing is pure C#.** `AdPacing` decides when an interstitial is due. It has no Unity dependencies, so it can be unit-tested in Edit Mode.
-4. **Ad unit IDs live in one file.** `AdConfig.cs` holds Google's public test IDs. Real IDs are swapped in by Tamir later. They are not secrets, but they stay in one place.
+4. **Ad unit IDs live in one file.** `AdConfig.cs` holds the Chase AdMob IDs. They are not secrets, but they stay in one place. Real ad units are used only when the build defines `CHASE_REAL_ADS` (the store builds); every other build uses Google's test units, so testing never clicks a real ad.
 
 ## Data model (SaveData additions)
 | Field | Type | Use |
