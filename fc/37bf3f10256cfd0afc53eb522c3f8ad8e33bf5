@@ -1,0 +1,45 @@
+Assets/Scripts/Core/Loc.cs
+  s_85f01cd7067047::t_083146ee48e69c 63
+Assets/Scripts/Editor/AutoShot.cs
+  s_85f01cd7067047::t_9448327c51bc93 2,14,20,31-33,41-42,52-55,65,73,80-125
+Assets/Scripts/Editor/GifWriter.cs
+  s_85f01cd7067047::t_4b984ef258587f 1-190
+Assets/Scripts/Editor/GifWriter.cs.meta
+  s_85f01cd7067047::t_cd4fefc66634ce 1-2
+Assets/Scripts/GameManager.cs
+  s_85f01cd7067047::t_d98d4bcd6016d1 103,133-135
+Assets/Scripts/Services/AdMobAds.cs
+  s_85f01cd7067047::t_826c3a87a4ed36 4,11-13,20,25-27,31-47,51-57
+Assets/Scripts/Services/AdsService.cs
+  s_85f01cd7067047::t_1b332fed9517d0 24-29,39-40
+Assets/Scripts/UI/UIManager.cs
+  s_85f01cd7067047::t_047dfbc615660c 18,33,176-178,526-531
+ProjectSettings/PackageManagerSettings.asset
+  s_85f01cd7067047::t_3bd831e9971f3e 15,18-19,21,29-44,48-51
+README.md
+  s_85f01cd7067047::t_776e514a712f12 5-11,37-39,55,57-58,66,69-73,83-95,99-100
+docs/05-plan.md
+  s_85f01cd7067047::t_e89de887ac666d 25-26
+docs/privacy.md
+  s_85f01cd7067047::t_ee99c1eee47076 1-55
+docs/store/app-store.md
+  s_85f01cd7067047::t_e38e9d35125747 1-85
+docs/store/google-play.md
+  s_85f01cd7067047::t_fa8d474b6301eb 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "fc37bf3f10256cfd0afc53eb522c3f8ad8e33bf5",
+  "prompts": {},
+  "sessions": {
+    "s_85f01cd7067047": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bffbf76f-b35c-4858-b921-c9d5648219d3",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
