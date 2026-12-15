@@ -55,6 +55,13 @@ namespace Chase.EditorTools
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             if ((int)PlayerSettings.Android.minSdkVersion < 24) PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             EditorUserBuildSettings.buildAppBundle = bundle;
+            int savedVersionCode = PlayerSettings.Android.bundleVersionCode;
+            if (bundle)
+            {
+                if (!UseUploadKey()) { if (Application.isBatchMode) EditorApplication.Exit(1); return; }
+                // every upload to Google Play needs a higher version code: minutes since 2026 always grow
+                PlayerSettings.Android.bundleVersionCode = (int)((System.DateTime.UtcNow - new System.DateTime(2026, 1, 1)).TotalMinutes);
+            }
 
             var options = new BuildPlayerOptions
             {
@@ -64,8 +71,45 @@ namespace Chase.EditorTools
                 extraScriptingDefines = bundle ? new[] { RealAds } : null,
             };
             var report = BuildPipeline.BuildPlayer(options);
-            Debug.Log($"Android build: {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}, {options.locationPathName}");
+            Debug.Log($"Android build: {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}, {options.locationPathName}"
+                      + (bundle ? $", version code {PlayerSettings.Android.bundleVersionCode}" : ""));
+            if (bundle)
+            {
+                // keep the key's path and the version code out of ProjectSettings, which is committed
+                PlayerSettings.Android.useCustomKeystore = false;
+                PlayerSettings.Android.keystoreName = "";
+                PlayerSettings.Android.keyaliasName = "";
+                PlayerSettings.Android.keystorePass = "";
+                PlayerSettings.Android.keyaliasPass = "";
+                PlayerSettings.Android.bundleVersionCode = savedVersionCode;
+            }
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Signs with the Google Play upload key. The key and its passwords never live in the repo: they are read
+        /// from ~/.chase-signing/keystore.properties (keystore=, alias=, storePassword=, keyPassword=).
+        /// Lose this key and you must ask Google Play support to reset it, so keep a backup.
+        /// </summary>
+        static bool UseUploadKey()
+        {
+            string file = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile),
+                                                 ".chase-signing", "keystore.properties");
+            if (!System.IO.File.Exists(file)) { Debug.LogError("No upload key: " + file + " is missing."); return false; }
+            var props = new System.Collections.Generic.Dictionary<string, string>();
+            foreach (var line in System.IO.File.ReadAllLines(file))
+            {
+                int eq = line.IndexOf('=');
+                if (eq > 0) props[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim();
+            }
+            foreach (var key in new[] { "keystore", "alias", "storePassword", "keyPassword" })
+                if (!props.ContainsKey(key)) { Debug.LogError("Upload key settings miss " + key); return false; }
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = props["keystore"];
+            PlayerSettings.Android.keystorePass = props["storePassword"];
+            PlayerSettings.Android.keyaliasName = props["alias"];
+            PlayerSettings.Android.keyaliasPass = props["keyPassword"];
+            return true;
         }
     }
 }

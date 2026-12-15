@@ -52,6 +52,19 @@ Check this against Google's current guide before submitting: [Prepare for Google
 
 ## Graphics
 
-- App icon: 512 × 512 PNG (from `Assets/Branding`)
-- Feature graphic: 1024 × 500
-- At least 2 phone screenshots (landscape works). `docs/media` has gameplay shots to start from.
+Ready to upload, in [`google-play-art/`](google-play-art):
+
+| Play Console field | File | Size |
+|---|---|---|
+| App icon | `icon-512.png` | 512 × 512 |
+| Feature graphic | `feature-graphic.png` | 1024 × 500 |
+| Phone screenshots | `screenshot-1.png` … `screenshot-5.png` (menu, three gameplay shots, game over) | 2160 × 1080 (2:1, Play's widest allowed) |
+
+The screenshots come from the Android emulator; the feature graphic is a gameplay shot with the title in Russo One.
+
+## Upload (signed app bundle)
+
+1. Build: **Chase → Build Android AAB (Google Play)** (or `-executeMethod Chase.EditorTools.BuildScripts.AndroidBundle` in batch mode). It writes `Builds-Android/Chase.aab`, signed with the upload key, with real ads and a fresh version code.
+2. The upload key lives outside the repo in `~/.chase-signing/` (`chase-upload.keystore` and `keystore.properties` with its passwords). **Back this folder up** (for example to a password manager or an encrypted drive). If it is lost, Google Play support can reset the upload key, but that takes days.
+3. In Play Console, keep **Play App Signing** on (the default): Google holds the app signing key, and this key only proves the uploads are yours.
+4. First release: **Testing → Closed testing**, add at least 12 testers, and keep it running 14 days before applying for production.
