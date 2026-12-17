@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Chase
 {
-    public enum CopKind { Car, Bike, Swat }
+    public enum CopKind { Car, Bike, Swat, Boss }
 
     public struct CarParts
     {
@@ -39,6 +39,7 @@ namespace Chase
 
         const string CarsFolder = "Models/Cars/";
         static readonly Color SwatTint = Prims.Hex("#6f7fa8"); // darkens the SUV into an armoured look
+        static readonly Color BossTint = Prims.Hex("#8a3a44"); // the interceptor: a big dark-red SUV
 
         public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan")
         {
@@ -47,12 +48,13 @@ namespace Chase
             // real low-poly models when they are there; the box cars below are the fallback
             // models are drawn a little larger than the collision circle so they read well from the camera
             var fit = police
-                ? kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.1f, SwatTint)
+                ? kind == CopKind.Boss ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.7f, BossTint)
+                : kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.1f, SwatTint)
                                        : ModelLibrary.Spawn(CarsFolder + "police", parent, 3.4f)
                 : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 3.4f);
-            if (fit.root) return WithLights(fit, police, kind == CopKind.Swat);
+            if (fit.root) return WithLights(fit, police, kind == CopKind.Swat || kind == CopKind.Boss);
 
-            if (police && kind == CopKind.Swat) return BuildSwat(parent);
+            if (police && (kind == CopKind.Swat || kind == CopKind.Boss)) return BuildSwat(parent);
 
             var model = new GameObject("Model").transform;
             model.SetParent(parent, false);

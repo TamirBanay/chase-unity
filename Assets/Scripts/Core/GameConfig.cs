@@ -15,7 +15,6 @@ namespace Chase
         public const float PlayerHitDistance = 2.4f;
         public const float CoinPickupDistance = 2.4f;
         public const int CoinsOnMap = 16;
-        public const float SecondsPerStar = 20f;
         public const int MaxStars = 5;
 
         // Difficulty over time: more police, arriving faster, the longer you survive.
@@ -30,7 +29,7 @@ namespace Chase
         public const int BikeFromStars = 2;          // motorbikes join at this wanted level
         public const int SwatFromStars = 3;          // armoured vans
         public const int MaxSwat = 3;
-        public const float HelicopterFromSeconds = 60f;
+        public const int HelicopterFromStars = 4;    // the helicopter arrives at this wanted level and leaves two stars lower
         public const float SpottedCopBoost = 1.15f;  // police speed while the helicopter's light is on you
         public const int RoadblockFromStars = 3;
         public const float RoadblockEvery = 11f;
@@ -46,6 +45,34 @@ namespace Chase
         public const float NearMissDistance = 4.2f;  // a cop passing this close without touching you...
         public const int NearMissReward = 2;         // ...pays this many coins
         // Crash rewards and combos live in Core/CrashPay.cs (unit-tested).
+
+        // Heists and repairs (heat and escaping live in Core/Heat.cs, unit-tested)
+        public const int HeistBase = 30, HeistPerStar = 10;  // loot = base + per star at the moment you grab it
+        public const float HitGraceSeconds = 2f;             // after a hit the car blinks and can't be hit again
+        public const int RepairPrice = 25;                   // run coins for one life at the workshop
+        public const float DamagedSpeed = .85f;              // top speed with one life left, relative to full health
+        public const float DamagedTurn = .8f;                // steering with one life left
+
+        // Traffic
+        public const int TrafficCars = 12;
+        public const float TrafficSpeedMin = 9f, TrafficSpeedMax = 15f;
+        public const float TrafficSlowdown = .45f;           // the player keeps this share of their speed hitting a car
+
+        // Boss and spike strips (at high wanted levels)
+        public const float BossFirstAt = 20f, BossEvery = 60f; // seconds at five stars before the first boss, and between bosses
+        public const int BossHp = 3, BossReward = 100;
+        public const int SpikesFromStars = 3;
+        public const float SpikesEvery = 13f;
+
+        // Car abilities (one per garage car, always on)
+        public const float SedanEscapeSeconds = 3.5f;        // sedan: loses a star faster
+        public const float DriftHold = .8f, DriftBoostSeconds = 1.3f; // sport: a drift this long gives a burst of nitro
+        public const float ShockwaveCharge = 40f, ShockwaveRadius = 16f; // turbo: every 40 s, blasts nearby police
+        public const int ShockwaveMinCops = 3;
+
+        // Style moves
+        public const float StyleDriftDistance = 8f;          // drifting this close to a police car
+        public const float ThreadDistance = 5f;              // two police cars this close, one on each side
 
         // Garage upgrades: price of the next level
         public static readonly int[] UpgradePrice = { 60, 140, 260 };

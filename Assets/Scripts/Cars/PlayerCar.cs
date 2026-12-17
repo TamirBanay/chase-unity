@@ -14,6 +14,11 @@ namespace Chase
         public float nitro, shield, magnet; // seconds left on each power-up
         public CarStats Stats { get; private set; }
 
+        /// <summary>Seconds the player has been steering hard at speed (a drift).</summary>
+        public float drift;
+        /// <summary>True on the frame the sport car's drift boost fires.</summary>
+        public bool DriftBoostNow { get; private set; }
+
         Transform model, ring;
         float smokeTimer;
 
@@ -27,6 +32,7 @@ namespace Chase
             Def = def;
             Stats = stats;
             nitro = shield = magnet = 0f;
+            drift = 0f;
             pos = Vector2.zero;
             heading = Mathf.PI / 2f;
             speed = 0f;
@@ -48,8 +54,24 @@ namespace Chase
         /// <param name="steer">-1 = left, +1 = right</param>
         public void Tick(float dt, float steer)
         {
-            heading -= steer * Stats.Turn * dt * Mathf.Min(1f, speed / 14f + .3f);
-            float top = Stats.Speed * (nitro > 0f ? Cfg.NitroSpeed : 1f);
+            // a damaged car is slower and steers worse (see Cfg.DamagedSpeed and Cfg.DamagedTurn)
+            float wear = Stats.Hearts > 1 ? Mathf.Clamp01((Stats.Hearts - hearts) / (float)(Stats.Hearts - 1)) : 0f;
+            float turn = Stats.Turn * Mathf.Lerp(1f, Cfg.DamagedTurn, wear) * Weather.Grip;
+
+            // drifting: steering hard at speed. The sport car's ability turns a drift into a short burst of nitro.
+            DriftBoostNow = false;
+            if (Mathf.Abs(steer) > .5f && speed > 16f) drift += dt;
+            else
+            {
+                if (drift >= Cfg.DriftHold && Def.Id == "sport")
+                {
+                    nitro = Mathf.Max(nitro, Cfg.DriftBoostSeconds);
+                    DriftBoostNow = true;
+                }
+                drift = 0f;
+            }
+            heading -= steer * turn * dt * Mathf.Min(1f, speed / 14f + .3f);
+            float top = Stats.Speed * Mathf.Lerp(1f, Cfg.DamagedSpeed, wear) * (nitro > 0f ? Cfg.NitroSpeed : 1f);
             speed = speed > top ? Mathf.MoveTowards(speed, top, 20f * dt)
                                 : Mathf.Min(top, speed + Cfg.PlayerAccel * (nitro > 0f ? 2.5f : 1f) * dt);
             pos += Dir * speed * dt;
