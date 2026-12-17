@@ -157,7 +157,15 @@ namespace Chase
             return parts;
         }
 
-        /// <summary>The material for a police light: glowing when on, dark when off.</summary>
-        public static Material LightMat(Color on, Color off, bool lit) => lit ? Prims.Glow(on, 4f) : Prims.Mat(off);
+        /// <summary>
+        /// The material for a police light: glowing when on, dark when off. At night the lights are much brighter
+        /// (bloom spreads them into a halo) and the "off" side keeps a dim glow, so police stay easy to see.
+        /// </summary>
+        public static Material LightMat(Color on, Color off, bool lit)
+        {
+            bool night = Weather.Current == WeatherKind.Night;
+            if (lit) return Prims.Glow(on, night ? 14f : 4f);
+            return night ? Prims.Glow(on, 1.6f) : Prims.Mat(off);
+        }
     }
 }

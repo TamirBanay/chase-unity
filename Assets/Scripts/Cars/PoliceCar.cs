@@ -25,6 +25,8 @@ namespace Chase
         CarParts parts;
         float flashTimer;
         bool flash;
+        Renderer halo; // at night: the sirens' red/blue light on the road under the car, so police are easy to see
+        static readonly Color HaloRed = new Color(.75f, .1f, .16f), HaloBlue = new Color(.14f, .32f, .95f);
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
         public float Radius => kind == CopKind.Bike ? .7f : kind == CopKind.Swat ? 1.5f : kind == CopKind.Boss ? 1.7f : Cfg.CarRadius;
@@ -53,6 +55,7 @@ namespace Chase
             speed = parked ? 0f : 12f;
             parts = CarModel.Build(transform, Color.white, true, k);
             flashTimer = Random.value * .16f;
+            halo = null;
             Apply();
         }
 
@@ -132,6 +135,15 @@ namespace Chase
             flash = !flash;
             parts.red.sharedMaterial = CarModel.LightMat(CarModel.RedOn, CarModel.RedOff, flash);
             parts.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, !flash);
+            bool night = Weather.Current == WeatherKind.Night;
+            if (night && !halo)
+                halo = Prims.GlowBox(parts.model, new Vector3(0f, .04f, 0f), new Vector3(6.5f, .01f, 6.5f), HaloRed, 1.2f,
+                                     PrimitiveType.Cylinder).GetComponent<Renderer>();
+            if (halo)
+            {
+                halo.gameObject.SetActive(night);
+                halo.sharedMaterial = Prims.Glow(flash ? HaloRed : HaloBlue, 1.2f);
+            }
         }
 
         void Apply()
