@@ -2,7 +2,7 @@ using System;
 
 namespace Chase
 {
-    public enum MissionKind { Crash, Survive, Coins, NearMiss, PowerUps }
+    public enum MissionKind { Crash, Survive, Coins, NearMiss, PowerUps, Heist }
 
     /// <summary>
     /// Three missions a day, the same for everyone on that date, from easy to hard.
@@ -18,6 +18,7 @@ namespace Chase
             new[] { 40, 90, 160 },  // coins
             new[] { 4, 10, 20 },    // close calls
             new[] { 3, 6, 10 },     // power-ups
+            new[] { 1, 2, 4 },      // heists delivered
         };
         public static readonly int[] Rewards = { 40, 75, 120 };
 
@@ -77,6 +78,7 @@ namespace Chase
                 MissionKind.Survive => "m_survive",
                 MissionKind.Coins => "m_coins",
                 MissionKind.NearMiss => "m_near",
+                MissionKind.Heist => "m_heist",
                 _ => "m_power",
             };
             return Loc.T(key, s.missionTargets[i]);

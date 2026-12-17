@@ -26,7 +26,10 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 ## Game features
 
 - An endless city that builds itself around the player
-- Police that grow in number over time, plus bikes, SWAT trucks, roadblocks, and a helicopter after 60 seconds
+- Heists: drive through a gold beam to grab the loot, then deliver it to a green drop-off while the police close in
+- A wanted level you can raise and lose: heists add a star, and staying clear of the police for 5 seconds drops one
+- Police that grow with the wanted level, plus bikes, SWAT trucks, roadblocks, and a helicopter at four stars
+- Car damage: every lost life makes the car slower and harder to steer, and a blue workshop repairs it for coins
 - Close calls, crash combos, and coins
 - Power-ups: nitro, shield, and magnet
 - A garage with four cars and upgrades for speed, handling, and armor
@@ -47,6 +50,7 @@ All scripts live in `Assets/Scripts`.
 | `GameManager.cs` | The brain: game states, spawning police and coins, collisions, scoring, missions, and saving. Creates itself in any scene. |
 | `Core/GameConfig.cs` | **Every number worth tuning**, and the list of garage cars. Start tweaking the game here. |
 | `Core/SaveData.cs` | Saves coins, best time, top runs, owned cars, upgrades, missions, and settings on the device. |
+| `Core/Heat.cs` | The wanted level: heat from time and heists, losing a star by escaping, and the pressure the police spawning follows. Unit-tested. |
 | `Core/Missions.cs` | Picks three daily missions and tracks their progress. |
 | `Core/Loc.cs` | All on-screen text in one place. |
 | `Cars/PlayerCar.cs` | Driving: the car moves forward by itself and the player only steers. Also handles power-up timers. |
@@ -58,6 +62,7 @@ All scripts live in `Assets/Scripts`.
 | `World/ModelLibrary.cs` | Loads the Kenney models from `Resources/Models` and scales them to fit. |
 | `World/Prims.cs` | Creates and reuses (pools) the simple shapes everything is made of. |
 | `World/PowerUps.cs` | Places power-ups on the map and detects pickups. |
+| `World/Objectives.cs` | The heist target, the drop-off, and the workshop: glowing beams you drive through. |
 | `World/Effects.cs` | Skid marks, smoke, and fire. |
 | `World/Debris.cs` | Crash explosions. |
 | `World/Look.cs` | Lighting, shadows, anti-aliasing, and post-processing: the overall look. |

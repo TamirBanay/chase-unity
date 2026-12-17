@@ -29,6 +29,9 @@ namespace Chase
         readonly List<Transform> coins = new List<Transform>();
         readonly List<Vector3> arrowTargets = new List<Vector3>();
         PowerUps powerUps;
+        Objectives objectives;
+        readonly Heat heat = new Heat();
+        readonly List<(Vector3 pos, Color color)> goals = new List<(Vector3, Color)>();
         Helicopter heli;
         bool spotted;
         float elapsed, spawnTimer, roadblockTimer, tutorialTime;
@@ -38,10 +41,10 @@ namespace Chase
         readonly AdPacing pacing = new AdPacing();
         int lastPlace, recorded;
 
-        int Stars => Mathf.Min(Cfg.MaxStars, 1 + Mathf.FloorToInt(elapsed / Cfg.SecondsPerStar));
+        int Stars => heat.Stars;
 
-        /// <summary>How many police may chase you now: grows steadily the longer the run lasts.</summary>
-        int MaxCopsNow => Mathf.Min(Cfg.MaxCops, Cfg.CopsAtStart + Mathf.FloorToInt(elapsed / Cfg.SecondsPerExtraCop));
+        /// <summary>How many police may chase you now: grows with the heat (see Core/Heat.cs), so heists bring more and escaping fewer.</summary>
+        int MaxCopsNow => Mathf.Min(Cfg.MaxCops, Cfg.CopsAtStart + Mathf.FloorToInt(heat.PressureSeconds / Cfg.SecondsPerExtraCop));
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
@@ -79,6 +82,7 @@ namespace Chase
             Sfx.Create(gameObject, save.muted);
             Effects.Create();
             powerUps = new GameObject("Power-ups").AddComponent<PowerUps>();
+            objectives = new GameObject("Objectives").AddComponent<Objectives>();
 
             player = new GameObject("Player").AddComponent<PlayerCar>();
             InitPlayer();
@@ -221,6 +225,10 @@ namespace Chase
             }
             if (state != State.Playing) return;
 
+            if (heat.Tick(dt, nearest, spotted, objectives.Carrying)) LostThem();
+            TickObjectives(dt);
+            if (state != State.Playing) return;
+
             for (int i = cops.Count - 1; i >= 0; i--)
                 if (cops[i].dead) { Prims.Recycle(cops[i].gameObject); cops.RemoveAt(i); }
 
@@ -228,7 +236,7 @@ namespace Chase
             if (got.HasValue) PickUp(got.Value);
 
             UpdateCoins(dt);
-            ui.UpdateHud(player.hearts, stars, elapsed, runCoins);
+            ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
             ui.UpdatePowers(player.nitro, player.shield, player.magnet);
             ui.SpeedLines(player.nitro > 0f ? 1f : 0f);
 
@@ -236,6 +244,7 @@ namespace Chase
             foreach (var cop in cops)
                 if (!cop.parked) arrowTargets.Add(CityGrid.ToWorld(cop.pos));
             ui.UpdateArrows(arrowTargets, cam.GetComponent<Camera>(), CityGrid.ToWorld(player.pos));
+            UpdateGoalHud();
 
             Sfx.Drive(true, Mathf.Clamp01(player.speed / 30f), nearest, heli != null, player.nitro > 0f);
         }
@@ -249,18 +258,24 @@ namespace Chase
             if (spawnTimer <= 0f && moving < MaxCopsNow)
             {
                 SpawnCop(stars);
-                spawnTimer = Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - elapsed * Cfg.SpawnSpeedUp);
+                spawnTimer = Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - heat.PressureSeconds * Cfg.SpawnSpeedUp);
             }
 
             if (stars >= Cfg.RoadblockFromStars && (roadblockTimer -= dt) <= 0f)
                 roadblockTimer = TryRoadblock() ? Cfg.RoadblockEvery : 1f;
 
-            if (heli == null && elapsed >= Cfg.HelicopterFromSeconds)
+            if (heli == null && stars >= Cfg.HelicopterFromStars)
             {
                 heli = new GameObject("Helicopter").AddComponent<Helicopter>();
                 heli.Init(player.pos - player.Dir * 40f);
                 ui.Popup(Loc.T("helicopter"), PopRed);
                 Sfx.Play(Sound.Alert, .8f);
+            }
+            else if (heli != null && stars <= Cfg.HelicopterFromStars - 2)
+            {
+                Prims.Recycle(heli.gameObject); // the heat is down: the helicopter goes home
+                heli = null;
+                spotted = false;
             }
         }
 
@@ -285,6 +300,66 @@ namespace Chase
             ui.Popup(Loc.T("roadblock"), PopRed);
             Sfx.Play(Sound.Alert, .6f);
             return true;
+        }
+
+        /// <summary>The player stayed clear of the police long enough: one star down, and the ones far away give up.</summary>
+        void LostThem()
+        {
+            foreach (var cop in cops)
+                if (!cop.parked && Vector2.Distance(cop.pos, player.pos) > Heat.EscapeDistance + 5f) cop.dead = true;
+            ui.Popup(Loc.T("lostThem"), PopBlue);
+            Sfx.Play(Sound.Mission, .7f);
+            Haptics.Play(Haptic.Success);
+        }
+
+        void TickObjectives(float dt)
+        {
+            switch (objectives.TickHeist(dt, player.pos, Cfg.HeistBase + Cfg.HeistPerStar * Stars))
+            {
+                case HeistEvent.Grabbed:
+                    heat.AddStar();
+                    ui.Popup(Loc.T("loot", objectives.Loot), PopGold);
+                    Sfx.Play(Sound.Alert, .7f);
+                    Haptics.Play(Haptic.Medium);
+                    cam.Shake(.3f);
+                    break;
+                case HeistEvent.Delivered:
+                    runCoins += objectives.Loot;
+                    ui.Popup(Loc.T("heistDone", objectives.Loot), PopGold);
+                    Sfx.Play(Sound.Mission);
+                    Haptics.Play(Haptic.Success);
+                    Mission(MissionKind.Heist, 1);
+                    break;
+            }
+
+            if (!objectives.TickShop(player.pos) || player.hearts >= player.Stats.Hearts) return;
+            if (runCoins < Cfg.RepairPrice)
+            {
+                ui.Popup(Loc.T("repairNeed", Cfg.RepairPrice - runCoins), PopRed);
+                return;
+            }
+            runCoins -= Cfg.RepairPrice;
+            player.hearts++;
+            objectives.MoveShop(player.pos);
+            ui.Popup(Loc.T("repaired", Cfg.RepairPrice), Objectives.ShopColor);
+            Sfx.Play(Sound.PowerUp);
+            Haptics.Play(Haptic.Medium);
+        }
+
+        /// <summary>Goal arrows (heist or drop-off, and the workshop while damaged), the goal line and the escape bar.</summary>
+        void UpdateGoalHud()
+        {
+            goals.Clear();
+            string text = "";
+            var goal = objectives.Goal;
+            if (goal.HasValue)
+            {
+                goals.Add((CityGrid.ToWorld(goal.Value), objectives.GoalColor));
+                int m = Mathf.RoundToInt(Vector2.Distance(goal.Value, player.pos));
+                text = objectives.Carrying ? Loc.T("goalDeliver", objectives.Loot, m) : Loc.T("goalHeist", m);
+            }
+            if (player.hearts < player.Stats.Hearts) goals.Add((CityGrid.ToWorld(objectives.Shop), Objectives.ShopColor));
+            ui.UpdateGoals(goals, cam.GetComponent<Camera>(), CityGrid.ToWorld(player.pos), text, objectives.GoalColor, heat.Escape);
         }
 
         void PickUp(PowerKind kind)
@@ -450,10 +525,12 @@ namespace Chase
             foreach (var c in coins) Prims.Recycle(c.gameObject);
             coins.Clear();
             powerUps.Clear();
+            objectives.Clear();
             if (heli) { Prims.Recycle(heli.gameObject); heli = null; }
             spotted = false;
             Effects.Clear();
             ui.UpdateArrows(null, null, Vector3.zero);
+            ui.UpdateGoals(null, null, Vector3.zero, "", Color.white, 0f);
         }
 
         void ToMenu() => ToMenu("");
@@ -475,6 +552,8 @@ namespace Chase
             InitPlayer();
             elapsed = 0f; runCoins = 0; banked = 0; spawnTimer = 2.5f; revived = false;
             roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset();
+            heat.Reset();
+            objectives.Begin(player.pos);
             tutorial = !save.tutorialDone; tutorialTime = 0f; steeredLeft = steeredRight = false;
             if (tutorial) spawnTimer = 6f; // give a first-time player a moment to learn the controls
             Missions.EnsureToday(save);
@@ -522,6 +601,7 @@ namespace Chase
             Haptics.Play(Haptic.Fail);
             player.gameObject.SetActive(false);
             ui.UpdateArrows(null, null, Vector3.zero);
+            ui.UpdateGoals(null, null, Vector3.zero, "", Color.white, 0f);
             int seconds = Mathf.FloorToInt(elapsed);
             Mission(MissionKind.Survive, seconds);
             BankCoins();

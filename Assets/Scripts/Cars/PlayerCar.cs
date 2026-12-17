@@ -48,8 +48,11 @@ namespace Chase
         /// <param name="steer">-1 = left, +1 = right</param>
         public void Tick(float dt, float steer)
         {
-            heading -= steer * Stats.Turn * dt * Mathf.Min(1f, speed / 14f + .3f);
-            float top = Stats.Speed * (nitro > 0f ? Cfg.NitroSpeed : 1f);
+            // a damaged car is slower and steers worse (see Cfg.DamagedSpeed and Cfg.DamagedTurn)
+            float wear = Stats.Hearts > 1 ? Mathf.Clamp01((Stats.Hearts - hearts) / (float)(Stats.Hearts - 1)) : 0f;
+            float turn = Stats.Turn * Mathf.Lerp(1f, Cfg.DamagedTurn, wear);
+            heading -= steer * turn * dt * Mathf.Min(1f, speed / 14f + .3f);
+            float top = Stats.Speed * Mathf.Lerp(1f, Cfg.DamagedSpeed, wear) * (nitro > 0f ? Cfg.NitroSpeed : 1f);
             speed = speed > top ? Mathf.MoveTowards(speed, top, 20f * dt)
                                 : Mathf.Min(top, speed + Cfg.PlayerAccel * (nitro > 0f ? 2.5f : 1f) * dt);
             pos += Dir * speed * dt;

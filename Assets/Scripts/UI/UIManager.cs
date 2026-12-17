@@ -62,6 +62,13 @@ namespace Chase
         readonly List<Image> arrows = new List<Image>();
         readonly List<(float dist, Vector3 vp)> arrowScratch = new List<(float, Vector3)>();
 
+        // goals: bigger coloured arrows (heist, drop-off, workshop), the goal line, and the escape bar
+        const int MaxGoalArrows = 2;
+        readonly List<Image> goalArrows = new List<Image>();
+        RectTransform goalPill, escapeBar, escapeFill;
+        Text goalText;
+        const float EscapeWidth = 360f;
+
         public void Build()
         {
             // Russo One (SIL Open Font License, see Resources/Fonts/RussoOne-OFL.txt); the system font is the fallback
@@ -217,6 +224,13 @@ namespace Chase
                 a.gameObject.SetActive(false);
             }
 
+            for (int i = 0; i < MaxGoalArrows; i++)
+            {
+                var a = Box(arrowLayer, arrow, Gold, new Vector2(.5f, .5f), Vector2.zero, new Vector2(104, 104), 0);
+                goalArrows.Add(a.GetComponent<Image>());
+                a.gameObject.SetActive(false);
+            }
+
             // first-run hint: tap the left or right half of the screen
             tutorial = NewRect("Tutorial", hud.transform).gameObject;
             for (int side = 0; side < 2; side++)
@@ -267,6 +281,17 @@ namespace Chase
                 star.localRotation = Quaternion.Euler(0, 0, 45);
                 stars.Add(star.GetComponent<Image>());
             }
+
+            // escape bar under the stars: fills while no police car is near
+            escapeBar = Box(hud.transform, rounded, Pill, tc, new Vector2(0, -140), new Vector2(EscapeWidth, 14), 7);
+            escapeFill = Box(escapeBar, rounded, Prims.Hex("#38d6ff"), new Vector2(0, .5f), Vector2.zero, new Vector2(0, 14), 7);
+            escapeBar.gameObject.SetActive(false);
+
+            // the current goal: "HEIST · 120m" or "DELIVER 80 · 150m"
+            goalPill = Box(hud.transform, rounded, Pill, tc, new Vector2(0, -164), new Vector2(560, 66), 33);
+            goalText = Label(goalPill, "", 34, Gold, new Vector2(.5f, .5f), Vector2.zero, new Vector2(560, 66));
+            goalText.fontStyle = Heavy;
+            goalPill.gameObject.SetActive(false);
 
             // time and coins
             var timePill = Box(hud.transform, rounded, Pill, tr, new Vector2(-30, -38), new Vector2(200, 94), 47);
@@ -467,6 +492,50 @@ namespace Chase
             pop.text.gameObject.SetActive(true);
         }
 
+        /// <summary>
+        /// Coloured arrows at the screen edge for goals that are off screen, the goal line, and the escape bar (0 hides it).
+        /// Pass null goals to hide the arrows.
+        /// </summary>
+        public void UpdateGoals(List<(Vector3 pos, Color color)> goals, Camera cam, Vector3 player, string text, Color textColor, float escape)
+        {
+            for (int i = 0; i < goalArrows.Count; i++)
+            {
+                var img = goalArrows[i];
+                if (goals == null || cam == null || i >= goals.Count) { img.gameObject.SetActive(false); continue; }
+                var vp = cam.WorldToViewportPoint(goals[i].pos);
+                bool onScreen = vp.z > 0f && vp.x > .04f && vp.x < .96f && vp.y > .04f && vp.y < .96f;
+                if (onScreen) { img.gameObject.SetActive(false); continue; }
+                if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                EdgeArrow(img, vp, .24f); // at the top, kept clear of the top bar and the goal line, which they would hide behind
+                float pulse = 1f + .08f * Mathf.Sin(Time.unscaledTime * 6f);
+                img.rectTransform.localScale = Vector3.one * pulse;
+                img.color = goals[i].color;
+                img.gameObject.SetActive(true);
+            }
+
+            goalPill.gameObject.SetActive(!string.IsNullOrEmpty(text));
+            goalText.text = text;
+            goalText.color = textColor;
+
+            escapeBar.gameObject.SetActive(escape > 0f);
+            escapeFill.sizeDelta = new Vector2(EscapeWidth * Mathf.Clamp01(escape), 14);
+        }
+
+        /// <summary>
+        /// Puts an arrow on the screen edge, pointing toward a viewport point outside the screen.
+        /// topLimit: how far up from the centre it may go (the bottom edge is always .43).
+        /// </summary>
+        void EdgeArrow(Image img, Vector3 vp, float topLimit)
+        {
+            float dx = vp.x - .5f, dy = vp.y - .5f;
+            float yLimit = dy > 0f ? topLimit : .43f;
+            float k = Mathf.Min(.46f / Mathf.Max(Mathf.Abs(dx), 1e-4f), yLimit / Mathf.Max(Mathf.Abs(dy), 1e-4f));
+            var rt = img.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(.5f + dx * k, .5f + dy * k);
+            rt.anchoredPosition = Vector2.zero;
+            rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dy * Screen.height, dx * Screen.width) * Mathf.Rad2Deg);
+        }
+
         /// <summary>Points arrows at the nearest police cars that are off screen. Pass null to hide them all.</summary>
         public void UpdateArrows(List<Vector3> targets, Camera cam, Vector3 player)
         {
@@ -488,13 +557,8 @@ namespace Chase
                 var img = arrows[i];
                 if (i >= arrowScratch.Count) { img.gameObject.SetActive(false); continue; }
                 var (dist, vp) = arrowScratch[i];
-                float dx = vp.x - .5f, dy = vp.y - .5f;
-                float k = Mathf.Min(.46f / Mathf.Max(Mathf.Abs(dx), 1e-4f), .43f / Mathf.Max(Mathf.Abs(dy), 1e-4f));
-                var at = new Vector2(.5f + dx * k, .5f + dy * k);
+                EdgeArrow(img, vp, .43f);
                 var rt = img.rectTransform;
-                rt.anchorMin = rt.anchorMax = at;
-                rt.anchoredPosition = Vector2.zero;
-                rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dy * Screen.height, dx * Screen.width) * Mathf.Rad2Deg);
                 float close = Mathf.Clamp01(1f - (dist - 35f) / 90f); // nearer police: bigger, brighter arrow
                 rt.localScale = Vector3.one * (.65f + .55f * close);
                 var col = Red; col.a = .45f + .55f * close;
