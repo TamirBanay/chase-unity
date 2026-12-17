@@ -1,0 +1,45 @@
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_6dfe6d8ef77d68 51-55
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_c42d7619fac77c 32,49-54
+Assets/Scripts/Core/Heat.cs
+  s_f65a1eedb9a4e2::t_fd8be70bb7d9e5 1-64
+Assets/Scripts/Core/Heat.cs.meta
+  s_f65a1eedb9a4e2::t_6be561f818c89d 1-2
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_4f9bb64dd74ba7 61-68
+Assets/Scripts/Core/Missions.cs
+  s_f65a1eedb9a4e2::t_aa5da4fc8a73a9 5,21,81
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_d2cfa6b6fe7e28 32-34,44,46-47,85,228-231,239,247,261,267,274-279,305-364,528,533,555-556,604
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_a925016f4b4075 65-71,227-233,285-295,495-538,560
+Assets/Scripts/World/Objectives.cs
+  s_f65a1eedb9a4e2::t_ee243dcec85665 1-143
+Assets/Scripts/World/Objectives.cs.meta
+  s_f65a1eedb9a4e2::t_5194641355604f 1-2
+README.md
+  s_f65a1eedb9a4e2::t_26a500bc0d6070 29-32,53,65
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_9cdfefc6085019 12
+Tests/Chase.Tests/HeatTests.cs
+  s_f65a1eedb9a4e2::t_bd81df842505b3 1-108
+docs/07-heists-heat-damage.md
+  s_f65a1eedb9a4e2::t_9da7f0acabc371 1-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "c97ff11aea7b44ee22a64e03e237a3ebd988ad5e",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
