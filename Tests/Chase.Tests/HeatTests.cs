@@ -96,6 +96,15 @@ namespace Chase.Tests
         }
 
         [Fact]
+        public void AShorterEscapeTimeLosesTheStarSooner()
+        {
+            var h = new Heat { EscapeTime = 3.5f };
+            h.AddStar();
+            Run(h, 3.6f, Far);
+            Assert.Equal(1, h.Stars);
+        }
+
+        [Fact]
         public void NeverBelowOneStar()
         {
             var h = new Heat();

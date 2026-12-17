@@ -16,6 +16,8 @@ namespace Chase
         public CopKind kind;
         public bool closeCall;   // came near the player without touching (for the near-miss bonus)
         public bool paidCloseCall;
+        public int hp = 1;          // the boss takes several hits
+        float hitCooldown;
 
         bool hasTarget;
         Vector2 target;
@@ -24,12 +26,29 @@ namespace Chase
         bool flash;
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
-        public float Radius => kind == CopKind.Bike ? .7f : kind == CopKind.Swat ? 1.5f : Cfg.CarRadius;
-        public int Damage => kind == CopKind.Swat ? 2 : 1;
+        public float Radius => kind == CopKind.Bike ? .7f : kind == CopKind.Swat ? 1.5f : kind == CopKind.Boss ? 1.7f : Cfg.CarRadius;
+        public int Damage => kind == CopKind.Swat || kind == CopKind.Boss ? 2 : 1;
+        public bool Heavy => kind == CopKind.Swat || kind == CopKind.Boss;
+
+        /// <summary>False just after a hit: the boss can't lose two hit points in quick succession.</summary>
+        public bool CanBeHit => hitCooldown <= 0f;
+
+        /// <summary>The boss loses one of its hit points (it can't lose two in quick succession). Returns true when it is beaten.</summary>
+        public bool HitBoss()
+        {
+            if (hitCooldown > 0f) return false;
+            hitCooldown = .8f;
+            hp--;
+            speed *= .3f;
+            return hp <= 0;
+        }
 
         public void Init(Vector2 p, float facing, float max, float turnRate, CopKind k = CopKind.Car, bool isParked = false)
         {
             pos = p; heading = facing; maxSpeed = max; turn = turnRate; kind = k; parked = isParked;
+            hp = k == CopKind.Boss ? Cfg.BossHp : 1;
+            hitCooldown = 0f;
+            dead = closeCall = paidCloseCall = false;
             speed = parked ? 0f : 12f;
             parts = CarModel.Build(transform, Color.white, true, k);
             flashTimer = Random.value * .16f;
@@ -40,6 +59,7 @@ namespace Chase
         public bool Tick(float dt, PlayerCar player, float boost)
         {
             Flash(dt);
+            hitCooldown -= dt;
             if (parked) return false;
 
             const float C = Cfg.Cell, R = Cfg.Road;
@@ -81,8 +101,9 @@ namespace Chase
             if (CityGrid.Collide(ref pos, Radius, heading, out var n))
             {
                 float into = -Vector2.Dot(Dir, n);
-                float crashSpeed = kind == CopKind.Bike ? Cfg.CopCrashSpeed * .75f : Cfg.CopCrashSpeed;
-                if (kind != CopKind.Swat && into > .5f && speed > crashSpeed) crashed = true;
+                float crashSpeed = (kind == CopKind.Bike ? Cfg.CopCrashSpeed * .75f : Cfg.CopCrashSpeed) * Weather.CopCrashFactor;
+                if (kind == CopKind.Boss && into > .5f && speed > crashSpeed) crashed = HitBoss();
+                else if (kind != CopKind.Swat && kind != CopKind.Boss && into > .5f && speed > crashSpeed) crashed = true;
                 else if (into > 0f) speed *= 1f - .6f * into;
             }
 

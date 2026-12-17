@@ -30,6 +30,13 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - A wanted level you can raise and lose: heists add a star, and staying clear of the police for 5 seconds drops one
 - Police that grow with the wanted level, plus bikes, SWAT trucks, roadblocks, and a helicopter at four stars
 - Car damage: every lost life makes the car slower and harder to steer, and a blue workshop repairs it for coins
+- Traffic: ordinary cars in their lanes slow you down when you hit them, and police that hit them crash
+- An ability for every car: the sedan loses stars faster, the sport car gets a nitro burst after a drift, the van rams police without damage, and the Turbo Taxi sends out a shockwave
+- A style multiplier (up to x4) for close calls, drifting next to a cop, and threading between two
+- At five stars, an armoured interceptor that takes three hits; from three stars, spike strips on the road ahead
+- Weather for each run: clear, rain (slippery roads, police crash more easily), or night (headlights)
+- Player ranks from XP, which unlock the garage cars and pay a bonus
+- A daily challenge, the same for everyone on a given day, with its own rule and a reward
 - Close calls, crash combos, and coins
 - Power-ups: nitro, shield, and magnet
 - A garage with four cars and upgrades for speed, handling, and armor
@@ -50,6 +57,7 @@ All scripts live in `Assets/Scripts`.
 | `GameManager.cs` | The brain: game states, spawning police and coins, collisions, scoring, missions, and saving. Creates itself in any scene. |
 | `Core/GameConfig.cs` | **Every number worth tuning**, and the list of garage cars. Start tweaking the game here. |
 | `Core/SaveData.cs` | Saves coins, best time, top runs, owned cars, upgrades, missions, and settings on the device. |
+| `Core/Style.cs`, `Core/Ranks.cs`, `Core/Daily.cs` | The style multiplier, player ranks and XP, and the daily challenge. Unit-tested. |
 | `Core/Heat.cs` | The wanted level: heat from time and heists, losing a star by escaping, and the pressure the police spawning follows. Unit-tested. |
 | `Core/Missions.cs` | Picks three daily missions and tracks their progress. |
 | `Core/Loc.cs` | All on-screen text in one place. |
@@ -62,6 +70,9 @@ All scripts live in `Assets/Scripts`.
 | `World/ModelLibrary.cs` | Loads the Kenney models from `Resources/Models` and scales them to fit. |
 | `World/Prims.cs` | Creates and reuses (pools) the simple shapes everything is made of. |
 | `World/PowerUps.cs` | Places power-ups on the map and detects pickups. |
+| `World/Traffic.cs` | Civilian cars that drive in their lane and turn at junctions. |
+| `World/Spikes.cs` | Police spike strips across the road. |
+| `World/Weather.cs` | Clear, rain or night for each run: the light, the fog, and the grip. |
 | `World/Objectives.cs` | The heist target, the drop-off, and the workshop: glowing beams you drive through. |
 | `World/Effects.cs` | Skid marks, smoke, and fire. |
 | `World/Debris.cs` | Crash explosions. |

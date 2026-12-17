@@ -30,6 +30,13 @@ namespace Chase
 
         public List<int> topRuns = new List<int>(); // the five longest runs on this phone
 
+        public int xp; // experience: sets the player's rank (see Ranks.cs)
+
+        // today's daily challenge (see Daily.cs)
+        public string dailyDay = "";
+        public int dailyBest;
+        public bool dailyDone;
+
         public bool tutorialDone;
         public bool muted;
         public bool noAds; // bought "Remove ads": no interstitials (rewarded ads stay optional)

@@ -20,6 +20,9 @@ namespace Chase
         /// <summary>Heat in stars above the first: 0 is one star. Not capped, so pressure keeps rising at five stars.</summary>
         public float Value { get; private set; }
 
+        /// <summary>Seconds clear of the police needed to lose a star (the sedan's ability shortens it).</summary>
+        public float EscapeTime { get; set; } = EscapeSeconds;
+
         /// <summary>How far the current escape has got, 0 to 1.</summary>
         public float Escape { get; private set; }
 
@@ -48,11 +51,11 @@ namespace Chase
             bool clear = nearestCop > EscapeDistance && !spotted && Stars > 1;
             if (!clear)
             {
-                Escape = Math.Max(0f, Escape - dt * EscapeDrain / EscapeSeconds);
+                Escape = Math.Max(0f, Escape - dt * EscapeDrain / EscapeTime);
                 return false;
             }
 
-            Escape += dt / EscapeSeconds;
+            Escape += dt / EscapeTime;
             if (Escape < 1f) return false;
 
             // one star down from what the player sees, and the progress toward the next star starts over

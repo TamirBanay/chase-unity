@@ -10,6 +10,9 @@
     <Compile Include="../../Assets/Scripts/Core/AdPacing.cs" Link="Game/AdPacing.cs" />
     <Compile Include="../../Assets/Scripts/Core/CrashPay.cs" Link="Game/CrashPay.cs" />
     <Compile Include="../../Assets/Scripts/Core/Heat.cs" Link="Game/Heat.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Style.cs" Link="Game/Style.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Ranks.cs" Link="Game/Ranks.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Daily.cs" Link="Game/Daily.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

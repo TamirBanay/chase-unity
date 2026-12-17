@@ -53,6 +53,27 @@ namespace Chase
         public const float DamagedSpeed = .85f;              // top speed with one life left, relative to full health
         public const float DamagedTurn = .8f;                // steering with one life left
 
+        // Traffic
+        public const int TrafficCars = 12;
+        public const float TrafficSpeedMin = 9f, TrafficSpeedMax = 15f;
+        public const float TrafficSlowdown = .45f;           // the player keeps this share of their speed hitting a car
+
+        // Boss and spike strips (at high wanted levels)
+        public const float BossFirstAt = 20f, BossEvery = 60f; // seconds at five stars before the first boss, and between bosses
+        public const int BossHp = 3, BossReward = 100;
+        public const int SpikesFromStars = 3;
+        public const float SpikesEvery = 13f;
+
+        // Car abilities (one per garage car, always on)
+        public const float SedanEscapeSeconds = 3.5f;        // sedan: loses a star faster
+        public const float DriftHold = .8f, DriftBoostSeconds = 1.3f; // sport: a drift this long gives a burst of nitro
+        public const float ShockwaveCharge = 40f, ShockwaveRadius = 16f; // turbo: every 40 s, blasts nearby police
+        public const int ShockwaveMinCops = 3;
+
+        // Style moves
+        public const float StyleDriftDistance = 8f;          // drifting this close to a police car
+        public const float ThreadDistance = 5f;              // two police cars this close, one on each side
+
         // Garage upgrades: price of the next level
         public static readonly int[] UpgradePrice = { 60, 140, 260 };
         public const int MaxUpgrade = 3, MaxArmor = 2;

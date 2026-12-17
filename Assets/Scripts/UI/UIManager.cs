@@ -15,7 +15,7 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy;
+        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy;
         public event Action<string> OnSelectCar;
         public event Action<int> OnUpgrade;
 
@@ -69,6 +69,14 @@ namespace Chase
         Text goalText;
         const float EscapeWidth = 360f;
 
+        // style multiplier under the coins, rain streaks, rank line, ability line, the extra game-over line
+        Text styleText, rankText, abilityText, overExtraText;
+        const int RainCount = 46;
+        readonly List<(RectTransform rt, float x, float phase, float speed)> rain = new List<(RectTransform, float, float, float)>();
+        RectTransform rainLayer;
+        bool raining;
+        static readonly Color StyleColor = Prims.Hex("#c77dff");
+
         public void Build()
         {
             // Russo One (SIL Open Font License, see Resources/Fonts/RussoOne-OFL.txt); the system font is the fallback
@@ -105,7 +113,9 @@ namespace Chase
             overStats = Label(over.transform, "", 50, Ink, c, new Vector2(0, 205), new Vector2(1400, 80));
             newBestText = L(Label(over.transform, "", 46, Gold, c, new Vector2(0, 140), new Vector2(1000, 70)), "newbest");
             newBestText.fontStyle = Heavy;
-            topRunsText = Label(over.transform, "", 34, Muted, c, new Vector2(0, 75), new Vector2(1400, 60));
+            topRunsText = Label(over.transform, "", 34, Muted, c, new Vector2(0, 84), new Vector2(1400, 60));
+            overExtraText = Label(over.transform, "", 34, Gold, c, new Vector2(0, 30), new Vector2(1600, 50));
+            overExtraText.fontStyle = Heavy;
             reviveBtn = Btn(over.transform, "continue", c, new Vector2(0, -60), new Vector2(780, 140), Gold, Dark, () => OnRevive?.Invoke());
             Btn(over.transform, "newrun", c, new Vector2(-200, -230), new Vector2(380, 120), CardHi, Ink, () => OnAgain?.Invoke());
             Btn(over.transform, "toGarage", c, new Vector2(200, -230), new Vector2(380, 120), CardHi, Ink, () => OnGarage?.Invoke());
@@ -168,13 +178,15 @@ namespace Chase
             var bankPill = Box(leftCol, rounded, Pill, left, new Vector2(150, 175), new Vector2(280, 90), 45);
             bankText = Label(bankPill, "", 38, Gold, c, Vector2.zero, new Vector2(280, 90));
 
-            var missions = Box(leftCol, rounded, Pill, left, new Vector2(0, -95), new Vector2(780, 390), 36);
+            rankText = Label(leftCol, "", 28, Muted, left, new Vector2(0, 110), new Vector2(800, 40));
+            rankText.fontStyle = Heavy;
+            var missions = Box(leftCol, rounded, Pill, left, new Vector2(0, -150), new Vector2(780, 470), 36);
             var mh = L(Label(missions, "", 32, Muted, new Vector2(.5f, 1f), new Vector2(0, -24), new Vector2(700, 50)), "missions");
             mh.fontStyle = Heavy;
             missionList = NewRect("Mission list", missions);
             missionList.offsetMax = new Vector2(0, -80);
 
-            msgText = Label(leftCol, "", 36, Red, left, new Vector2(0, -330), new Vector2(800, 60));
+            msgText = Label(leftCol, "", 36, Red, left, new Vector2(0, -425), new Vector2(800, 60));
 
             // sound switch, bottom left
             var bl = new Vector2(0f, 0f);
@@ -190,8 +202,9 @@ namespace Chase
             gh.fontStyle = Heavy;
             carGrid = NewRect("Cars", rightCol, false);
             Place(carGrid, right, new Vector2(0, 275), new Vector2(820, 300));
-            var uh = L(Label(rightCol, "", 30, Muted, right, new Vector2(0, 92), new Vector2(800, 50)), "upgrades");
-            uh.fontStyle = Heavy;
+            // the selected car's ability, above its upgrades
+            abilityText = Label(rightCol, "", 28, Muted, right, new Vector2(0, 92), new Vector2(820, 50));
+            abilityText.fontStyle = Heavy;
             upgradeRow = NewRect("Upgrades", rightCol, false);
             Place(upgradeRow, right, new Vector2(0, -40), new Vector2(820, 210));
             Btn(rightCol, "drive", right, new Vector2(0, -300), new Vector2(560, 140), Gold, Dark, () => OnStart?.Invoke(), 64);
@@ -293,6 +306,20 @@ namespace Chase
             goalText.fontStyle = Heavy;
             goalPill.gameObject.SetActive(false);
 
+            styleText = Label(hud.transform, "", 46, StyleColor, tr, new Vector2(-250, -140), new Vector2(230, 64));
+            styleText.fontStyle = Heavy;
+            AddShadow(styleText, 4);
+
+            rainLayer = NewRect("Rain", hud.transform);
+            for (int i = 0; i < RainCount; i++)
+            {
+                var drop = Box(rainLayer, null, new Color(.8f, .88f, 1f, .28f), new Vector2(.5f, .5f), Vector2.zero,
+                               new Vector2(3f, UnityEngine.Random.Range(50f, 95f)), 0);
+                drop.localRotation = Quaternion.Euler(0f, 0f, -16f);
+                rain.Add((drop, UnityEngine.Random.Range(-1100f, 1100f), UnityEngine.Random.value, UnityEngine.Random.Range(1.4f, 2.2f)));
+            }
+            rainLayer.gameObject.SetActive(false);
+
             // time and coins
             var timePill = Box(hud.transform, rounded, Pill, tr, new Vector2(-30, -38), new Vector2(200, 94), 47);
             timeText = Label(timePill, "0:00", 50, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(200, 94));
@@ -329,6 +356,14 @@ namespace Chase
                     l.img.color = new Color(1f, 1f, 1f, linesOn * .55f * Mathf.Sin(t * Mathf.PI));
                 }
             }
+            if (raining)
+            {
+                foreach (var (rt, x, phase, speed) in rain)
+                {
+                    float t = (phase + Time.unscaledTime * speed) % 1f; // top of the screen to the bottom
+                    rt.anchoredPosition = new Vector2(x - t * 160f, Mathf.Lerp(620f, -620f, t));
+                }
+            }
             foreach (var p in pops)
             {
                 if (p.age > 2f) continue;
@@ -360,6 +395,9 @@ namespace Chase
             bankText.text = Loc.T("coins", save.coins);
             msgText.text = message;
             soundText.text = Loc.T(save.muted ? "soundOff" : "soundOn");
+            int rank = Ranks.RankOf(save.xp);
+            rankText.text = Loc.T("rank", rank, Ranks.NameOf(rank)) + "     " + Loc.T("rankXp", save.xp, Ranks.XpFor(rank + 1));
+            abilityText.text = Loc.T("ability", Loc.T("ab_" + save.car));
 
             // cars
             Clear(carGrid);
@@ -368,7 +406,8 @@ namespace Chase
                 var car = Cars.All[i];
                 bool own = save.owned.Contains(car.Id), selected = save.car == car.Id;
                 var stats = Cars.Stats(car, save.UpgradesFor(car.Id));
-                string line2 = !own ? Loc.T("coins", car.Price) : selected ? Loc.T("selected") : Loc.T("carline", stats.Speed.ToString("0"), stats.Hearts);
+                bool locked = !own && rank < Ranks.CarRank(car.Id);
+                string line2 = locked ? Loc.T("lockedRank", Ranks.CarRank(car.Id)) : !own ? Loc.T("coins", car.Price) : selected ? Loc.T("selected") : Loc.T("carline", stats.Speed.ToString("0"), stats.Hearts);
                 int col = i % 2;
                 var pos = new Vector2(col == 0 ? -205 : 205, i < 2 ? 75 : -75);
                 var b = Btn(carGrid, "", new Vector2(.5f, .5f), pos, new Vector2(390, 140), selected ? CardHi : Card, Ink,
@@ -449,9 +488,48 @@ namespace Chase
                 var reward = Box(row, rounded, done ? Dim : new Color(1f, .77f, .2f, .18f), far, new Vector2(-14, 0), new Vector2(104, 52), 26);
                 Label(reward, "+" + Missions.Rewards[i], 30, Gold, new Vector2(.5f, .5f), Vector2.zero, new Vector2(104, 52)).fontStyle = Heavy;
             }
+
+            // today's challenge: one row with its own PLAY button
+            {
+                var challenge = Daily.For(DateTime.Now);
+                bool done = save.dailyDone && save.dailyDay == Daily.Key(DateTime.Now);
+                var row = Box(missionList, rounded, done ? new Color(.3f, 1f, .6f, .12f) : new Color(1f, .77f, .2f, .1f),
+                              new Vector2(.5f, 1f), new Vector2(0, -10 - 3 * 92 - 8), new Vector2(730, 96), 24);
+                var edge = new Vector2(0, .5f);
+                // rebuilt every time the menu opens, so these labels take their text directly (L() would keep dead labels)
+                var head = Label(row, Loc.T("daily"), 24, Gold, edge, new Vector2(24, 22), new Vector2(460, 34), TextAnchor.MiddleLeft);
+                head.fontStyle = Heavy;
+                Label(row, GameManager.DailyText(challenge), 30, done ? Muted : Ink, edge, new Vector2(24, -16), new Vector2(480, 44),
+                      TextAnchor.MiddleLeft);
+                var far = new Vector2(1, .5f);
+                if (done)
+                    Label(row, Loc.T("dailyDone"), 32, Green, far, new Vector2(-24, 0), new Vector2(170, 60), TextAnchor.MiddleRight).fontStyle = Heavy;
+                else
+                {
+                    var play = Btn(row, "", far, new Vector2(-14, 0), new Vector2(190, 72), Gold, Dark, () => OnDaily?.Invoke(), 34, false);
+                    Label(play.transform, Loc.T("dailyPlay"), 34, Dark, new Vector2(.5f, .5f), Vector2.zero, new Vector2(190, 72)).fontStyle = Heavy;
+                }
+            }
         }
 
         public void ShowHud() => Show(hud);
+
+        /// <summary>The style multiplier under the coins; hidden at x1. 'left' (0 to 1) fades it as it runs out.</summary>
+        public void SetStyle(int multiplier, float left)
+        {
+            styleText.gameObject.SetActive(multiplier > 1);
+            if (multiplier <= 1) return;
+            styleText.text = "x" + multiplier;
+            var c = StyleColor;
+            c.a = .35f + .65f * Mathf.Clamp01(left);
+            styleText.color = c;
+        }
+
+        public void SetRain(bool on)
+        {
+            raining = on;
+            rainLayer.gameObject.SetActive(on);
+        }
 
         public void ShowTutorial(bool on) => tutorial.SetActive(on);
 
@@ -567,9 +645,10 @@ namespace Chase
             }
         }
 
-        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, List<int> topRuns, int place)
+        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, List<int> topRuns, int place, string extra = "")
         {
             Show(over);
+            overExtraText.text = extra;
             overStats.text = Loc.T("overstats", seconds, coins, best);
             newBestText.gameObject.SetActive(newBest);
             reviveBtn.gameObject.SetActive(canRevive);
