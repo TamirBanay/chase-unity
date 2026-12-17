@@ -1,0 +1,69 @@
+Assets/Scripts/Cars/CarModel.cs
+  s_f65a1eedb9a4e2::t_6ec6ba51bcc09b 5,42,51-52,55,57
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_a7ea539e7bd184 17-21,35,59-72
+Assets/Scripts/Cars/PoliceCar.cs
+  s_f65a1eedb9a4e2::t_1b78eb9d02bece 19-20,29-44,49-51,62,104-106
+Assets/Scripts/Core/Daily.cs
+  s_f65a1eedb9a4e2::t_82cff43004cd90 1-49
+Assets/Scripts/Core/Daily.cs.meta
+  s_f65a1eedb9a4e2::t_c6b914c584253e 1-2
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_b7cb8bedc25742 56-76
+Assets/Scripts/Core/Heat.cs
+  s_f65a1eedb9a4e2::t_bfe6f2bb7b75e3 23-25,54,58
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_8027e2930487ac 69-106
+Assets/Scripts/Core/Ranks.cs
+  s_f65a1eedb9a4e2::t_707e974bb34fa8 1-49
+Assets/Scripts/Core/Ranks.cs.meta
+  s_f65a1eedb9a4e2::t_3b3f1be267f62a 1-2
+Assets/Scripts/Core/SaveData.cs
+  s_f65a1eedb9a4e2::t_14c3ffa23b7237 33-39
+Assets/Scripts/Core/Style.cs
+  s_f65a1eedb9a4e2::t_03d4e5061e8ccd 1-41
+Assets/Scripts/Core/Style.cs.meta
+  s_f65a1eedb9a4e2::t_4be9b7878c9140 1-2
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_67d0acfb6128ca 35-37,40-44,94-95,111,181,203-205,209,214-222,225-233,246-249,261-266,271-275,281,307-315,359,378,400-544,557-561,657-665,669,725,741-742,758-759,761,765-781,788-791,793,795-807,815-817,820-821,868-869,873-895,900,911,914,924,943-944
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_1d16c6109b37ad 18,72-79,116-118,181-183,189,205-207,309-322,359-366,398-400,409-410,491-512,517-533,648,651
+Assets/Scripts/World/Spikes.cs
+  s_f65a1eedb9a4e2::t_a7285b9ef8efb1 1-70
+Assets/Scripts/World/Spikes.cs.meta
+  s_f65a1eedb9a4e2::t_316338fd1204d3 1-2
+Assets/Scripts/World/Traffic.cs
+  s_f65a1eedb9a4e2::t_96d3cacf61e957 1-112
+Assets/Scripts/World/Traffic.cs.meta
+  s_f65a1eedb9a4e2::t_fc06f469738dbc 1-2
+Assets/Scripts/World/Weather.cs
+  s_f65a1eedb9a4e2::t_4df4934916647b 1-124
+Assets/Scripts/World/Weather.cs.meta
+  s_f65a1eedb9a4e2::t_9b6979497f1701 1-2
+README.md
+  s_f65a1eedb9a4e2::t_3f7be7010b7568 33-39,60,73-75
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_56a6ca0b69ee76 13-15
+Tests/Chase.Tests/HeatTests.cs
+  s_f65a1eedb9a4e2::t_2b2b803d92bcaf 98-106
+Tests/Chase.Tests/StyleRanksDailyTests.cs
+  s_f65a1eedb9a4e2::t_6d31879802841c 1-128
+docs/08-traffic-abilities-ranks.md
+  s_f65a1eedb9a4e2::t_9301e302079de1 1-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "97e7fd1dd5a9c5fd9976a1627f7345f3ac55b114",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
