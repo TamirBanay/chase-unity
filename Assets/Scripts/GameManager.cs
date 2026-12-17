@@ -467,8 +467,10 @@ namespace Chase
 
         void Hurt(int damage)
         {
+            // a single hit never ends the run from full health, even a SWAT van's
+            if (player.hearts >= player.Stats.Hearts) damage = Mathf.Min(damage, player.hearts - 1);
             player.hearts -= damage;
-            player.invulnerable = 1.3f;
+            player.invulnerable = Cfg.HitGraceSeconds;
             cam.Shake(1f);
             cam.Punch(1f);
             Debris.Sparks(CityGrid.ToWorld(player.pos), 22);

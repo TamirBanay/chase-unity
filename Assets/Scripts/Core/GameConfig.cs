@@ -48,6 +48,7 @@ namespace Chase
 
         // Heists and repairs (heat and escaping live in Core/Heat.cs, unit-tested)
         public const int HeistBase = 30, HeistPerStar = 10;  // loot = base + per star at the moment you grab it
+        public const float HitGraceSeconds = 2f;             // after a hit the car blinks and can't be hit again
         public const int RepairPrice = 25;                   // run coins for one life at the workshop
         public const float DamagedSpeed = .85f;              // top speed with one life left, relative to full health
         public const float DamagedTurn = .8f;                // steering with one life left
