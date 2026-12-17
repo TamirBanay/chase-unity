@@ -43,7 +43,7 @@ namespace Chase
                     Set(.85f, "#cfd8e6", "#8c9bb0", "#7d8595", "#3f4048", "#8a95a6", 40f, 135f);
                     break;
                 case WeatherKind.Night:
-                    Set(.5f, "#8aa0dc", "#3d4d72", "#2f3a54", "#1c1e27", "#1a2233", 55f, 150f);
+                    Set(.6f, "#8aa0dc", "#4a5b85", "#3a4766", "#22252f", "#1a2233", 55f, 150f);
                     break;
                 default:
                     if (sun) { sun.intensity = sunIntensity; sun.color = sunColor; }
