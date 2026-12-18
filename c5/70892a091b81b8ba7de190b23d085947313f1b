@@ -1,0 +1,25 @@
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_f76d6d9f66aef7 45-46
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_62b934907aa529 129-130
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_f8f0519f6c5ef6 380-384,392,394
+docs/10-ramps-charge-hints.md
+  s_f65a1eedb9a4e2::t_997e2152118886 9,11,53-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "c570892a091b81b8ba7de190b23d085947313f1b",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
