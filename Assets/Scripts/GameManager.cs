@@ -22,6 +22,9 @@ namespace Chase
         CityBuilder city;
         UIManager ui;
         IAdsService ads;
+        IPurchasesService shop;
+        readonly RemoveAdsOffer removeAdsOffer = new RemoveAdsOffer();
+        bool offerOpen; // the Remove ads offer is on screen, between an interstitial and the next run
 
         static readonly Color PopGold = Prims.Hex("#ffc533"), PopRed = Prims.Hex("#ff4d57"), PopBlue = Prims.Hex("#38d6ff");
 
@@ -158,6 +161,19 @@ namespace Chase
             ads = fakeAds;
 #endif
 
+#if UNITY_EDITOR
+            shop = gameObject.AddComponent<FakePurchases>();
+#elif UNITY_ANDROID
+            shop = gameObject.AddComponent<GooglePlayPurchases>();
+#else
+            shop = new NoPurchases(); // iOS: later, with an Apple developer account
+#endif
+            shop.OnRemoveAds += RemoveAdsOwned;
+            shop.OnNote += key => { if (state == State.Menu) ui.MenuNote(key, key == "restored"); };
+            ui.OnBuyRemoveAds += () => shop.BuyRemoveAds();
+            ui.OnRestore += () => shop.Restore();
+            ui.OnOfferLater += CloseOffer;
+
             ToMenu();
         }
 
@@ -178,6 +194,7 @@ namespace Chase
                     break;
                 case State.Menu:
                     ui.SetPrivacyButton(ads.PrivacyOptionsRequired);
+                    ui.SetShop(shop.Ready, save.noAds, shop.RemoveAdsPrice);
                     if (startKey) StartRun();
                     break;
                 case State.Over:
@@ -1163,10 +1180,40 @@ namespace Chase
             if (pacing.InterstitialDue(save.noAds) && ads.InterstitialReady)
             {
                 state = State.Ad;
-                ads.ShowInterstitial(() => { pacing.InterstitialShown(); Begin(lastDaily); });
+                ads.ShowInterstitial(() => { pacing.InterstitialShown(); AfterInterstitial(); });
                 return;
             }
             Begin(lastDaily);
+        }
+
+        /// <summary>After an interstitial: once per session, offer Remove ads before the next run starts.</summary>
+        void AfterInterstitial()
+        {
+            if (removeAdsOffer.ShouldOffer(save.noAds, shop.Ready))
+            {
+                removeAdsOffer.Offered();
+                offerOpen = true;
+                state = State.Ad;
+                ui.ShowOffer(shop.RemoveAdsPrice);
+                return;
+            }
+            Begin(lastDaily);
+        }
+
+        void CloseOffer()
+        {
+            if (!offerOpen) return;
+            offerOpen = false;
+            Begin(lastDaily);
+        }
+
+        /// <summary>Remove ads is owned (bought now, or found on the account): no more interstitials, saved at once.</summary>
+        void RemoveAdsOwned()
+        {
+            bool isNew = !save.noAds;
+            if (isNew) { save.noAds = true; save.Save(); }
+            if (offerOpen) CloseOffer(); // bought from the offer: on with the run
+            else if (isNew && state == State.Menu) ui.MenuNote("adsRemoved", true);
         }
 
         void Revive()
