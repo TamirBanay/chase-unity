@@ -1,0 +1,23 @@
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_796fb5d0b87762 114
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_245b76bd752d17 139
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_daac8254897217 18,239-240
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "6c43aeb82229c0ea8e1e8bbbfe473743e100ab95",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
