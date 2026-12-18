@@ -12,6 +12,17 @@ namespace Chase.Tests
         }
 
         [Fact]
+        public void SlowerGrowthTakesLongerForAStar()
+        {
+            var h = new Heat();
+            for (int i = 0; i < 300; i++) h.Tick(.1f, Near, false, false, .5f); // 30 s at half speed
+            Assert.Equal(1, h.Stars);
+            Assert.Equal(15f, h.PressureSeconds, 0);
+            for (int i = 0; i < 110; i++) h.Tick(.1f, Near, false, false, .5f); // 41 s in all
+            Assert.Equal(2, h.Stars);
+        }
+
+        [Fact]
         public void StartsAtOneStar()
         {
             var h = new Heat();

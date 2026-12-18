@@ -5,7 +5,7 @@ namespace Chase
 {
     /// <summary>
     /// Police spike strips laid across the road ahead. Driving over one costs a life and most of your speed
-    /// (a shield protects you). Police cars that run over one crash. A strip that took your tyres is gone.
+    /// (the ram power-up protects you). Police cars that run over one crash. A strip that took your tyres is gone.
     /// </summary>
     public class Spikes : MonoBehaviour
     {

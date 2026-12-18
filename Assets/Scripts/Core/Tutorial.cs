@@ -14,7 +14,7 @@ namespace Chase
     public class Tutorial
     {
         /// <summary>Bump this when the tutorial changes, so players who saw an older one see it once more.</summary>
-        public const int Version = 2;
+        public const int Version = 3;
 
         public const float SteerMinSeconds = 2f;   // the steer stage lasts at least this long...
         public const float SteerMaxSeconds = 10f;  // ...and at most this long, even if the player never steered both ways

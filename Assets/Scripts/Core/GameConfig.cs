@@ -9,6 +9,7 @@ namespace Chase
         public const float Road = 4f;              // half the road width: blocks are inset by this much
         public const float CarRadius = 1.1f;       // cars collide with buildings as circles
         public const float PlayerAccel = 24f;
+        public const float PavementSpeed = .8f;      // top speed on the pavement or a park, as a share of the road's
         public const float CopAccel = 26f;
         public const float CopCrashSpeed = 15f;    // a cop hitting a wall faster than this explodes
         public const float CopHitDistance = 2.2f;  // cop vs cop
@@ -31,14 +32,18 @@ namespace Chase
         public const int MaxSwat = 3;
         public const int HelicopterFromStars = 4;    // the helicopter arrives at this wanted level and leaves two stars lower
         public const float SpottedCopBoost = 1.15f;  // police speed while the helicopter's light is on you
-        public const int RoadblockFromStars = 3;
+        public const int RoadblockFromStars = 2;
         public const float RoadblockEvery = 11f;
 
         // Power-ups
         public const int PowerUpsOnMap = 2;
         public const float PowerUpPickupDistance = 2.8f;
         public const float NitroSeconds = 4f, NitroSpeed = 1.45f;
-        public const float ShieldSeconds = 6f;
+        public const float ChargeSlow = .45f;     // top speed while charging the ram (both sides held)
+        public const float BurstSpeed = 1.7f;     // top speed during a charged burst
+        public const float RampChance = .6f;      // share of roadblocks that get a ramp in front
+        public const float HintSeconds = 6f;      // how long a first-time hint card stays up
+        public const float RamSeconds = 6f;        // the ram power-up (see GameManager.Rammed)
         public const float MagnetSeconds = 8f, MagnetRange = 24f;
 
         // Style points

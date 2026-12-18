@@ -38,6 +38,7 @@ namespace Chase
         public bool dailyDone;
 
         public bool tutorialDone;
+        public List<string> hintsSeen = new List<string>(); // first-time hint cards already shown (see GameManager.Hint)
         public int tutorialSeen; // the Tutorial.Version last finished or skipped; a newer tutorial shows once more
         public bool muted;
         public bool noAds; // bought "Remove ads": no interstitials (rewarded ads stay optional)
@@ -78,6 +79,7 @@ namespace Chase
                 data.missionProgress ??= new List<int>();
                 data.missionDone ??= new List<bool>();
                 data.topRuns ??= new List<int>();
+                data.hintsSeen ??= new List<string>();
                 return data;
             }
             catch

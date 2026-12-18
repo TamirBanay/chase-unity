@@ -62,7 +62,7 @@ namespace Chase
                 toRemove.Clear();
                 foreach (var k in cells.Keys)
                     if (Mathf.Abs(k.x - c.x) > radius + 1 || Mathf.Abs(k.y - c.y) > radius + 1) toRemove.Add(k);
-                foreach (var k in toRemove) { Prims.Recycle(cells[k]); cells.Remove(k); buildings.Remove(k); }
+                foreach (var k in toRemove) { Prims.Recycle(cells[k]); cells.Remove(k); buildings.Remove(k); CityGrid.ClearFootprint(k); }
 
                 // queue the missing cells, nearest first
                 missing.Clear();
@@ -170,7 +170,12 @@ namespace Chase
 
             float h = CityGrid.Hash(i, j), h2 = CityGrid.Hash(j * 7 + 3, i * 13 + 1);
             if (CityGrid.IsPark(i, j)) BuildPark(root, i, j, s);
-            else BuildBuilding(root, new Vector2Int(i, j), s, h, h2);
+            else
+            {
+                var key = new Vector2Int(i, j);
+                BuildBuilding(root, key, s, h, h2);
+                RecordFootprint(key);
+            }
             return root.gameObject;
         }
 
@@ -270,6 +275,27 @@ namespace Chase
             }
             buildings[key] = (pivot, height);
             return true;
+        }
+
+        /// <summary>
+        /// Tells CityGrid how much of the block the building really covers, so the player can drive on the
+        /// pavement beside it. Never more than the block, so a wall is never further out than it used to be.
+        /// </summary>
+        void RecordFootprint(Vector2Int key)
+        {
+            if (!buildings.TryGetValue(key, out var b)) return;
+            bool any = false;
+            var box = new Bounds();
+            foreach (var r in b.pivot.GetComponentsInChildren<Renderer>())
+            {
+                if (r.bounds.max.y < .5f) continue; // flat paint on the ground is not a wall
+                if (!any) { box = r.bounds; any = true; } else box.Encapsulate(r.bounds);
+            }
+            const float C = Cfg.Cell, R = Cfg.Road;
+            float x0 = key.x * C + R, z0 = key.y * C + R, x1 = key.x * C + C - R, z1 = key.y * C + C - R;
+            if (!any) { CityGrid.SetFootprint(key, Rect.MinMaxRect(x0, z0, x1, z1)); return; }
+            CityGrid.SetFootprint(key, Rect.MinMaxRect(Mathf.Max(x0, box.min.x), Mathf.Max(z0, box.min.z),
+                                                       Mathf.Min(x1, box.max.x), Mathf.Min(z1, box.max.z)));
         }
 
         /// <summary>A flat or thin piece that should not cast a shadow (paint, pavement, windows).</summary>

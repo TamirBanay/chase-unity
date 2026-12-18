@@ -43,10 +43,11 @@ namespace Chase
         /// <param name="nearestCop">distance to the nearest moving police car</param>
         /// <param name="spotted">the helicopter's light is on the player</param>
         /// <param name="carrying">the player carries heist loot</param>
+        /// <param name="growth">how fast heat climbs by itself, 1 = normal (the gentle start slows it, see Core/Ramp.cs)</param>
         /// <returns>true if the player lost a star this tick</returns>
-        public bool Tick(float dt, float nearestCop, bool spotted, bool carrying)
+        public bool Tick(float dt, float nearestCop, bool spotted, bool carrying, float growth = 1f)
         {
-            Value += dt / SecondsPerStar * (carrying ? CarryingRate : 1f);
+            Value += dt / SecondsPerStar * (carrying ? CarryingRate : 1f) * growth;
 
             bool clear = nearestCop > EscapeDistance && !spotted && Stars > 1;
             if (!clear)

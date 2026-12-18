@@ -1,0 +1,39 @@
+# Feature: ramps, the charged ram, and first-time hints
+
+Tamir asked for a way past a roadblock that takes an action, not a free pass, and chose two of four ideas:
+ramps (3) and a charged ram (4). He also asked that the game explain them, and the rules for hits.
+
+## 📋 Rules
+| Feature | Rule | Tuning |
+|---|---|---|
+| Ramp | 60 % of roadblocks get a yellow ramp 10 m before the junction. Hit it at 19 or faster, within 25° of the road, and the car jumps for 0.95 s (3.2 m high). In the air nothing hits it, and landing pays 15 coins and a style move. Slower or at an angle, and you roll over it into the block. | `Core/Jump.cs`, `Cfg.RampChance` |
+| Charged ram | Hold both sides of the screen (Space on a keyboard). The car brakes to 45 % of its top speed and doesn't steer while an orange meter fills in 1.1 s. Let go when it reads LET GO! and the car bursts for 0.8 s at 170 % speed, wrecking anything it touches: police, SWAT, roadblocks, traffic; the interceptor loses a hit point. Letting go early wastes the charge. After a burst it recharges for 5 s. | `Core/Charge.cs`, `Cfg.ChargeSlow`, `Cfg.BurstSpeed` |
+| Hints | A card at the bottom, once per player, the first time they meet: a roadblock (with or without a ramp), a missed ramp, SWAT, a hit from the side or rear, the ram power-up, or a charge let go too early. It stays 6 s and waits while the tutorial card is up. | `GameManager.Hint`, `SaveData.hintsSeen` |
+| Tutorial | The police step now says: head-on wrecks police; side or rear hits cost a life and coins; hold both sides and let go to smash. | `Loc tutText_Police` |
+
+The risk in the charge is the braking: the police behind you catch up while you charge.
+The ramp needs a straight, fast line, which is hard with police on your tail.
+
+## 🧪 QA
+- Unit tests: charge fill, burst, early release, recharge, reset; jump speed and angle, the arc, and that a minimum-speed jump clears a roadblock. 78 tests pass.
+- Scripted play check in a scratch copy of the project (Unity 6000.0.85f2):
+  - Ramp at speed 25: the car jumped and landed 18 m past the roadblock with no damage; the block was untouched.
+  - Ramp at speed 10: no jump.
+  - Holding Space for 1.4 s filled the meter and braked the car; letting go started a 0.8 s burst.
+  - SWAT head-on without a burst: 2 lives lost. With a burst: SWAT wrecked, no damage.
+  - The roadblock + ramp hint card showed once.
+- Screenshot: `docs/media/charge.png` (the meter reads LET GO!, a ramp before the roadblock ahead).
+- Not checked yet: a burst into a roadblock by touch on a real phone, and how the jump feels.
+
+## Faster police and drivable pavement (tester feedback on 0.2.2)
+
+- The warm-up made the start too empty (two minutes with barely a police car, so no roadblock or ramp).
+  Now: first police car after 3 s, two allowed from the start, warm-up 45 s (was 120), police at 85% speed
+  at the start (was 75%), the wanted level climbs at 70% of its pace (was 40%). Core/Ramp.cs.
+- Roadblocks come from 2 stars (was 3), and the first roadblock of every run always has a ramp.
+- Pavement: the player can drive on the pavement and in parks at 80% of top speed (Cfg.PavementSpeed),
+  with a small bump and camera shake going up the kerb. Walls are now the building's real footprint
+  (CityBuilder.RecordFootprint, from its renderers, never past the block), so the wide pavement beside a
+  narrow building is open ground. Police still keep to the road (CityGrid.Collide with kerb: true).
+- Play check: first police after 3.0 s, 2 police at 12 s; driving at a block side the car stopped at the
+  building wall, 2.4 m further in than before; on the pavement the speed settled at 23.6 (80% of 29.5).
