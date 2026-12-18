@@ -1,24 +1,28 @@
 namespace Chase
 {
-    public enum TutorialStage { Steer, Rob, Deposit, Police, Done }
+    public enum TutorialStage { Steer, Rob, Deposit, Police, Charge, Escape, Done }
 
     /// <summary>
     /// The first-run tutorial: three short stages, each teaching one thing, then a short police warning.
     /// 1. Steer: tap the left and right side of the screen.
     /// 2. Rob: follow the gold arrow and drive through the gold beam.
     /// 3. Deposit: follow the green arrow and drive through the green beam to bank the loot.
-    /// Then: the police arrive (red arrows), and the run goes on as normal.
+    /// Then: the police arrive (red arrows) and a card explains hits (head-on wrecks them, side and rear cost you).
+    /// 4. Charge: hold both sides until the bar is full and let go (or wait ChargeMaxSeconds).
+    /// Last, a card on the ways out: ramps and gaps in roadblocks, the pavement, and the smoke screen.
     /// The police stay away until the first deposit, so the player gets a first win before the chase starts.
     /// Plain C# with no Unity types, so it is unit-tested (Tests/Chase.Tests).
     /// </summary>
     public class Tutorial
     {
         /// <summary>Bump this when the tutorial changes, so players who saw an older one see it once more.</summary>
-        public const int Version = 3;
+        public const int Version = 4; // 4: added the charge step and the ways-out card
 
         public const float SteerMinSeconds = 2f;   // the steer stage lasts at least this long...
         public const float SteerMaxSeconds = 10f;  // ...and at most this long, even if the player never steered both ways
-        public const float PoliceSeconds = 5f;     // how long the police warning stays up
+        public const float PoliceSeconds = 6f;     // how long the police warning stays up
+        public const float ChargeMaxSeconds = 15f; // the charge step moves on after this even without a burst
+        public const float EscapeSeconds = 9f;     // how long the ways-out card stays up
 
         public TutorialStage Stage { get; private set; } = TutorialStage.Done;
 
@@ -30,10 +34,10 @@ namespace Chase
         /// <summary>No police spawn, and the wanted level holds still, until the first deposit.</summary>
         public bool HoldsPolice => Stage < TutorialStage.Police;
 
-        /// <summary>1, 2 or 3 for the three stages; 0 when no numbered stage is showing.</summary>
-        public int Number => Stage <= TutorialStage.Deposit ? (int)Stage + 1 : 0;
+        /// <summary>1 to 4 for the four steps; 0 for the cards in between.</summary>
+        public int Number => Stage <= TutorialStage.Deposit ? (int)Stage + 1 : Stage == TutorialStage.Charge ? 4 : 0;
 
-        public const int Stages = 3;
+        public const int Stages = 4;
 
         bool steeredLeft, steeredRight;
 
@@ -65,6 +69,14 @@ namespace Chase
                     return false;
                 case TutorialStage.Police:
                     if (StageTime < PoliceSeconds) return false;
+                    Go(TutorialStage.Charge);
+                    return true;
+                case TutorialStage.Charge:
+                    if (StageTime < ChargeMaxSeconds) return false;
+                    Go(TutorialStage.Escape);
+                    return true;
+                case TutorialStage.Escape:
+                    if (StageTime < EscapeSeconds) return false;
                     Go(TutorialStage.Done);
                     return true;
                 default:
@@ -88,6 +100,15 @@ namespace Chase
         {
             if (Stage > TutorialStage.Deposit) return false;
             Go(TutorialStage.Police);
+            return true;
+        }
+
+        /// <summary>The player let go of a full charge.</summary>
+        /// <returns>true if this moved the tutorial on</returns>
+        public bool Burst()
+        {
+            if (Stage != TutorialStage.Charge) return false;
+            Go(TutorialStage.Escape);
             return true;
         }
 

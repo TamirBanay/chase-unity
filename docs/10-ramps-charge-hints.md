@@ -57,3 +57,14 @@ walls (15) on their own, so at 4 stars only 4 or 5 were chasing out of a cap of 
   gap in the middle (`Cfg.RoadblockGapOffset`), and their own hint card ("ROADBLOCK WITH A GAP").
 - Play check: through the gap on the centre line and 0.8 m off it, no damage and no car touched; 2.6 m off,
   the car hits the roadblock. Over 200 roadblocks, 110 had a ramp and 90 a gap.
+
+## Smoke screen and the longer tutorial
+
+| What | How it works | Where |
+|---|---|---|
+| Smoke screen | When 4 or more police are within 25 m, a SMOKE button pulses at the bottom right (E on a keyboard). Tapping it lays smoke behind the car for 3 s. A police car in the smoke loses you for 2 s: it slows to 55 % and drives straight on, so smoke before a junction plus a turn shakes them off. It wrecks nothing and doesn't lower the wanted level. 20 s to recharge. A tap on the button doesn't steer. | `Core/Smoke.cs`, `World/SmokeTrail.cs`, `PoliceCar.confused` |
+| Tutorial | Version 4, so testers see it once more. After the deposit: a card on hits (head-on wrecks police; side or rear costs a life and coins), step 4/4 "SMASH" (hold both sides, let go when full; moves on after a burst or 15 s), then a "WAYS OUT" card (ramp or gap, pavement, smoke). | `Core/Tutorial.cs` |
+
+Play check: the tutorial went deposit -> hits card -> step 4 -> (Space held 1.4 s and released) -> ways-out
+card -> done, and saved version 4. Five police right behind: the button showed, a press started the smoke, up
+to 3 of the 5 police were lost in it at once, then the button stayed hidden while recharging.

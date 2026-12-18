@@ -36,6 +36,11 @@ namespace Chase
         Spikes spikes;
         Ramps ramps;
         readonly Charge charge = new Charge(); // hold both sides, let go: a burst that smashes (see Core/Charge.cs)
+        SmokeTrail smokeTrail;
+        readonly Smoke smoke = new Smoke();    // the smoke screen, when the police crowd you (see Core/Smoke.cs)
+        int copsNear;                          // moving police within Smoke.Range, counted each frame
+        bool smokePressed;
+        float puffTimer;
         float hintTimer;                       // seconds left on the first-time hint card
         bool rampPlaced;                       // the run's first roadblock always gets a ramp, so every player meets one
         readonly Style style = new Style();
@@ -114,6 +119,7 @@ namespace Chase
             traffic = new GameObject("Traffic").AddComponent<Traffic>();
             spikes = new GameObject("Spikes").AddComponent<Spikes>();
             ramps = new GameObject("Ramps").AddComponent<Ramps>();
+            smokeTrail = new GameObject("Smoke").AddComponent<SmokeTrail>();
 
             player = new GameObject("Player").AddComponent<PlayerCar>();
             InitPlayer();
@@ -140,6 +146,7 @@ namespace Chase
             ui.OnUpgrade += Upgrade;
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnSkipTutorial += SkipTutorial;
+            ui.OnSmoke += () => smokePressed = true;
             ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
 
 #if CHASE_ADMOB && !UNITY_EDITOR
@@ -231,7 +238,7 @@ namespace Chase
                 if (b.Heavy) { if (b.kind == CopKind.Boss) BossHit(b); } else Crash(b, true);
             }
 
-            float nearest = 999f;
+            float nearest = 999f; int near = 0;
             bool copLeft = false, copRight = false;
             foreach (var cop in cops)
             {
@@ -240,6 +247,8 @@ namespace Chase
                 if (!cop.parked)
                 {
                     nearest = Mathf.Min(nearest, d);
+                    if (d < Smoke.Range) near++;
+                    if (smokeTrail.Inside(cop.pos)) cop.confused = Smoke.ConfuseSeconds;
                     if (d < Cfg.ThreadDistance)
                     {
                         var to = cop.pos - player.pos;
@@ -292,6 +301,8 @@ namespace Chase
             }
             if (state != State.Playing) return;
 
+            copsNear = near;
+            TickSmoke(dt);
             if (!tutorial.HoldsPolice && heat.Tick(dt, nearest, spotted, objectives.Carrying, Ramp.HeatRate(Warmup))) LostThem();
             TickObjectives(dt);
             if (state != State.Playing) return;
@@ -654,7 +665,7 @@ namespace Chase
             if (!tutorial.Active) { ui.ShowTutorial(false); return; }
             string key = tutorial.Stage.ToString();
             ui.ShowTutorialStep(tutorial.Number, Tutorial.Stages, Loc.T("tut_" + key), Loc.T("tutText_" + key),
-                                tutorial.Stage == TutorialStage.Steer);
+                                tutorial.Stage == TutorialStage.Steer || tutorial.Stage == TutorialStage.Charge);
         }
 
         /// <summary>The first deposit: a win to remember, then the chase starts from one star.</summary>
@@ -706,7 +717,9 @@ namespace Chase
                 foreach (var t in ts.touches)
                 {
                     if (!t.press.isPressed) continue;
-                    if (t.position.ReadValue().x < Screen.width * .5f) left = true; else right = true; // left or right half of the screen
+                    var at = t.position.ReadValue();
+                    if (ui.OverSmoke(at)) continue; // a tap on the SMOKE button doesn't steer
+                    if (at.x < Screen.width * .5f) left = true; else right = true; // left or right half of the screen
                 }
             }
             bothHeld = left && right;
@@ -727,6 +740,7 @@ namespace Chase
                     cam.Punch(.5f);
                     ui.Flash(PowerUps.RamColor, .25f);
                     ui.BigPop(Loc.T("smash"), PowerUps.RamColor);
+                    if (tutorial.Burst()) ShowTutorialStep();
                     break;
                 case ChargeEvent.Fizzle:
                     if (charge.Released > .35f) Hint("chargeEarly"); // let go well before full (not a quick two-thumb overlap)
@@ -777,6 +791,32 @@ namespace Chase
         {
             if (hintTimer <= 0f) return;
             if ((hintTimer -= dt) <= 0f) HideHint();
+        }
+
+        /// <summary>The smoke screen: offered when the police crowd you; tap it, then turn inside the smoke.</summary>
+        void TickSmoke(float dt)
+        {
+            smoke.Tick(dt);
+            smokeTrail.Tick(dt);
+            var kb = Keyboard.current;
+            if (kb != null && kb.eKey.wasPressedThisFrame) smokePressed = true;
+            bool offered = smoke.Offered(copsNear) && !player.Airborne;
+            if (offered) Hint("smoke");
+            if (smokePressed && offered && smoke.Use(copsNear))
+            {
+                puffTimer = 0f;
+                ui.BigPop(Loc.T("smokeGo"), UIManager.SmokeColor);
+                Sfx.Play(Sound.PowerUp, .8f);
+                Haptics.Play(Haptic.Medium);
+                offered = false;
+            }
+            smokePressed = false;
+            if (smoke.Emitting && (puffTimer -= dt) <= 0f)
+            {
+                puffTimer = .1f;
+                smokeTrail.Drop(player.pos - player.Dir * 2.5f);
+            }
+            ui.ShowSmoke(offered);
         }
 
         void HideHint()
@@ -944,6 +984,10 @@ namespace Chase
             spikes.Clear();
             ramps.Clear();
             charge.Reset();
+            smokeTrail.Clear();
+            smoke.Reset();
+            copsNear = 0; smokePressed = false;
+            ui.ShowSmoke(false);
             ui.UpdateCharge(0f, false, 0f, 0f);
             HideHint();
             if (heli) { Prims.Recycle(heli.gameObject); heli = null; }

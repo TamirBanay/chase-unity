@@ -15,7 +15,9 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial;
+        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke;
+        public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
+        RectTransform smokeBtn; // the SMOKE button, bottom right: shows only when the police crowd you
         public event Action<string> OnSelectCar;
         public event Action<int> OnUpgrade;
 
@@ -365,6 +367,10 @@ namespace Chase
             AddShadow(chargeText, 3);
             chargeBar.gameObject.SetActive(false);
 
+            smokeBtn = (RectTransform)Btn(hud.transform, "smoke", new Vector2(1f, 0f), new Vector2(-70, 190), new Vector2(280, 150),
+                                          SmokeColor, Dark, () => OnSmoke?.Invoke(), 50).transform;
+            smokeBtn.gameObject.SetActive(false);
+
             // wanted level: five diamonds
             var wanted = Box(hud.transform, rounded, Pill, tc, new Vector2(0, -38), new Vector2(470, 94), 47);
             var wl = L(Label(wanted, "", 30, Muted, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(150, 60), TextAnchor.MiddleLeft), "wanted");
@@ -652,6 +658,16 @@ namespace Chase
             tutorialStep.text = step > 0 ? Loc.T("tutStep", step, total, title) : title;
             tutorialText.text = text ?? "";
         }
+
+        public void ShowSmoke(bool on)
+        {
+            if (smokeBtn.gameObject.activeSelf != on) smokeBtn.gameObject.SetActive(on);
+            if (on) smokeBtn.localScale = Vector3.one * (1f + .06f * Mathf.Sin(Time.unscaledTime * 9f)); // a gentle pulse
+        }
+
+        /// <summary>Is this screen point on the SMOKE button (so the tap doesn't also steer)?</summary>
+        public bool OverSmoke(Vector2 screen) =>
+            smokeBtn && smokeBtn.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(smokeBtn, screen, null);
 
         /// <summary>A first-time hint card; null title hides it.</summary>
         public void ShowHint(string title, string text)

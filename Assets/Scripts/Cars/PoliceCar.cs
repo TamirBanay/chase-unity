@@ -12,6 +12,7 @@ namespace Chase
     {
         public Vector2 pos;
         public float heading, speed, maxSpeed, turn;
+        public float confused;  // seconds left lost in the smoke screen: slows down and drives straight on
         public bool dead, parked;
         public CopKind kind;
         public bool closeCall;   // came near the player without touching (for the near-miss bonus)
@@ -70,7 +71,13 @@ namespace Chase
 
             // Straight at you only when it is close on the same road (or right on top of you). Aiming straight
             // across a corner sent most police into a building on their own, so few ever reached you.
-            if (dist < 6f || (dist < 32f && sameRoad))
+            if (confused > 0f)
+            {
+                confused -= dt;
+                aim = pos + Dir * 10f; // can't see you: straight on through the smoke
+                hasTarget = false;
+            }
+            else if (dist < 6f || (dist < 32f && sameRoad))
             {
                 aim = player.pos + player.Dir * player.speed * .25f; // aim a little ahead of the player
                 hasTarget = false;
@@ -98,6 +105,7 @@ namespace Chase
             float wantSpeed = Mathf.Abs(da) > .5f ? top * .5f : top; // brake for corners
             // following the roads: slow down into each junction so the turn there doesn't end in a building
             if (hasTarget) wantSpeed = Mathf.Min(wantSpeed, 12f + (target - pos).magnitude);
+            if (confused > 0f) wantSpeed = Mathf.Min(wantSpeed, top * .55f);
             speed = Mathf.MoveTowards(speed, wantSpeed, Cfg.CopAccel * dt);
             pos += Dir * speed * dt;
 
