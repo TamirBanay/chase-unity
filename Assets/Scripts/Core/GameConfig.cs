@@ -11,7 +11,8 @@ namespace Chase
         public const float PlayerAccel = 24f;
         public const float PavementSpeed = .8f;      // top speed on the pavement or a park, as a share of the road's
         public const float CopAccel = 26f;
-        public const float CopCrashSpeed = 15f;    // a cop hitting a wall faster than this explodes
+        public const float CopTrafficSlowdown = .35f; // a police car that hits a civilian car keeps this share of its speed
+        public const float CopCrashSpeed = 17f;    // a cop hitting a wall faster than this explodes (was 15: too many crashed on their own)
         public const float CopHitDistance = 2.2f;  // cop vs cop
         public const float PlayerHitDistance = 2.4f;
         public const float CoinPickupDistance = 2.4f;
@@ -20,7 +21,7 @@ namespace Chase
 
         // Difficulty over time: more police, arriving faster, the longer you survive.
         public const int CopsAtStart = 5;            // police allowed on the map at the start of a run
-        public const float SecondsPerExtraCop = 5f;  // one more police car allowed every this many seconds
+        public const float SecondsPerExtraCop = 4f;  // one more police car allowed every this many seconds (was 5)
         public const int MaxCops = 32;               // never more than this at once
         public const float SpawnEveryAtStart = 1.6f;  // seconds between new police cars at the start
         public const float SpawnEveryMin = .25f;    // ...shrinking to this
@@ -41,7 +42,8 @@ namespace Chase
         public const float NitroSeconds = 4f, NitroSpeed = 1.45f;
         public const float ChargeSlow = .45f;     // top speed while charging the ram (both sides held)
         public const float BurstSpeed = 1.7f;     // top speed during a charged burst
-        public const float RampChance = .6f;      // share of roadblocks that get a ramp in front
+        public const float RampChance = .6f;      // share of roadblocks that get a ramp in front; the rest have a gap
+        public const float RoadblockGapOffset = 3.4f; // a gap roadblock's two cars sit this far each side of the centre line
         public const float HintSeconds = 6f;      // how long a first-time hint card stays up
         public const float RamSeconds = 6f;        // the ram power-up (see GameManager.Rammed)
         public const float MagnetSeconds = 8f, MagnetRange = 24f;
@@ -70,7 +72,7 @@ namespace Chase
         public const float SpikesEvery = 13f;
 
         // Car abilities (one per garage car, always on)
-        public const float SedanEscapeSeconds = 3.5f;        // sedan: loses a star faster
+        public const float SedanEscapeSeconds = 6f;          // sedan: loses a star faster (was 3.5, with 5 for the others)
         public const float DriftHold = .8f, DriftBoostSeconds = 1.3f; // sport: a drift this long gives a burst of nitro
         public const float ShockwaveCharge = 40f, ShockwaveRadius = 16f; // turbo: every 40 s, blasts nearby police
         public const int ShockwaveMinCops = 3;

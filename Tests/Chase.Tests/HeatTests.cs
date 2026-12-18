@@ -70,7 +70,7 @@ namespace Chase.Tests
             var h = new Heat();
             h.AddStar(); h.AddStar(); // 3 stars
             bool lost = false;
-            for (int i = 0; i < 60 && !lost; i++) lost = h.Tick(.1f, Far, false, false);
+            for (int i = 0; i < (int)(Heat.EscapeSeconds * 10f) + 10 && !lost; i++) lost = h.Tick(.1f, Far, false, false);
             Assert.True(lost);
             Assert.Equal(2, h.Stars);
             Assert.Equal(0f, h.Escape);

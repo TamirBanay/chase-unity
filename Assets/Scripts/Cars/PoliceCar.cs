@@ -12,6 +12,7 @@ namespace Chase
     {
         public Vector2 pos;
         public float heading, speed, maxSpeed, turn;
+        public float confused;  // seconds left lost in the smoke screen: slows down and drives straight on
         public bool dead, parked;
         public CopKind kind;
         public bool closeCall;   // came near the player without touching (for the near-miss bonus)
@@ -24,6 +25,8 @@ namespace Chase
         CarParts parts;
         float flashTimer;
         bool flash;
+        Renderer halo; // at night: the sirens' red/blue light on the road under the car, so police are easy to see
+        static readonly Color HaloRed = new Color(.75f, .1f, .16f), HaloBlue = new Color(.14f, .32f, .95f);
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
         public float Radius => kind == CopKind.Bike ? .7f : kind == CopKind.Swat ? 1.5f : kind == CopKind.Boss ? 1.7f : Cfg.CarRadius;
@@ -52,6 +55,7 @@ namespace Chase
             speed = parked ? 0f : 12f;
             parts = CarModel.Build(transform, Color.white, true, k);
             flashTimer = Random.value * .16f;
+            halo = null;
             Apply();
         }
 
@@ -68,7 +72,15 @@ namespace Chase
             float dist = toPlayer.magnitude;
             bool sameRoad = Mathf.Abs(toPlayer.x) < R * .8f || Mathf.Abs(toPlayer.y) < R * .8f;
 
-            if (dist < 11f || (dist < 32f && sameRoad))
+            // Straight at you only when it is close on the same road (or right on top of you). Aiming straight
+            // across a corner sent most police into a building on their own, so few ever reached you.
+            if (confused > 0f)
+            {
+                confused -= dt;
+                aim = pos + Dir * 10f; // can't see you: straight on through the smoke
+                hasTarget = false;
+            }
+            else if (dist < 6f || (dist < 32f && sameRoad))
             {
                 aim = player.pos + player.Dir * player.speed * .25f; // aim a little ahead of the player
                 hasTarget = false;
@@ -94,6 +106,9 @@ namespace Chase
             heading += Mathf.Clamp(da * 2f, -1f, 1f) * turn * dt;
             float top = maxSpeed * boost;
             float wantSpeed = Mathf.Abs(da) > .5f ? top * .5f : top; // brake for corners
+            // following the roads: slow down into each junction so the turn there doesn't end in a building
+            if (hasTarget) wantSpeed = Mathf.Min(wantSpeed, 12f + (target - pos).magnitude);
+            if (confused > 0f) wantSpeed = Mathf.Min(wantSpeed, top * .55f);
             speed = Mathf.MoveTowards(speed, wantSpeed, Cfg.CopAccel * dt);
             pos += Dir * speed * dt;
 
@@ -102,8 +117,9 @@ namespace Chase
             {
                 float into = -Vector2.Dot(Dir, n);
                 float crashSpeed = (kind == CopKind.Bike ? Cfg.CopCrashSpeed * .75f : Cfg.CopCrashSpeed) * Weather.CopCrashFactor;
-                if (kind == CopKind.Boss && into > .5f && speed > crashSpeed) crashed = HitBoss();
-                else if (kind != CopKind.Swat && kind != CopKind.Boss && into > .5f && speed > crashSpeed) crashed = true;
+                // only a near head-on hit wrecks it (was into > .5): scraping a corner slows it down instead
+                if (kind == CopKind.Boss && into > .7f && speed > crashSpeed) crashed = HitBoss();
+                else if (kind != CopKind.Swat && kind != CopKind.Boss && into > .7f && speed > crashSpeed) crashed = true;
                 else if (into > 0f) speed *= 1f - .6f * into;
             }
 
@@ -119,6 +135,15 @@ namespace Chase
             flash = !flash;
             parts.red.sharedMaterial = CarModel.LightMat(CarModel.RedOn, CarModel.RedOff, flash);
             parts.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, !flash);
+            bool night = Weather.Current == WeatherKind.Night;
+            if (night && !halo)
+                halo = Prims.GlowBox(parts.model, new Vector3(0f, .04f, 0f), new Vector3(6.5f, .01f, 6.5f), HaloRed, 1.2f,
+                                     PrimitiveType.Cylinder).GetComponent<Renderer>();
+            if (halo)
+            {
+                halo.gameObject.SetActive(night);
+                halo.sharedMaterial = Prims.Glow(flash ? HaloRed : HaloBlue, 1.2f);
+            }
         }
 
         void Apply()

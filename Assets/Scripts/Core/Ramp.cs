@@ -56,7 +56,10 @@ namespace Chase
         /// Heists still raise it.
         /// </summary>
         public static float Pressure(float pressureSeconds, float chaseSeconds) =>
-            Math.Max(0f, pressureSeconds - Math.Max(0f, Math.Min(chaseSeconds, WarmupSeconds)));
+            Math.Max(0f, pressureSeconds - WarmupShare * Math.Max(0f, Math.Min(chaseSeconds, WarmupSeconds)));
+
+        /// <summary>How much of the warm-up's time is left out of the pressure (all of it left the middle game too quiet).</summary>
+        public const float WarmupShare = .5f;
 
         static float Clamp01(float t) => Math.Max(0f, Math.Min(1f, t));
         static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t);

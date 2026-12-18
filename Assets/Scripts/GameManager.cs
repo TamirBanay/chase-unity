@@ -36,6 +36,11 @@ namespace Chase
         Spikes spikes;
         Ramps ramps;
         readonly Charge charge = new Charge(); // hold both sides, let go: a burst that smashes (see Core/Charge.cs)
+        SmokeTrail smokeTrail;
+        readonly Smoke smoke = new Smoke();    // the smoke screen, when the police crowd you (see Core/Smoke.cs)
+        int copsNear;                          // moving police within Smoke.Range, counted each frame
+        bool smokePressed;
+        float puffTimer;
         float hintTimer;                       // seconds left on the first-time hint card
         bool rampPlaced;                       // the run's first roadblock always gets a ramp, so every player meets one
         readonly Style style = new Style();
@@ -114,6 +119,7 @@ namespace Chase
             traffic = new GameObject("Traffic").AddComponent<Traffic>();
             spikes = new GameObject("Spikes").AddComponent<Spikes>();
             ramps = new GameObject("Ramps").AddComponent<Ramps>();
+            smokeTrail = new GameObject("Smoke").AddComponent<SmokeTrail>();
 
             player = new GameObject("Player").AddComponent<PlayerCar>();
             InitPlayer();
@@ -130,6 +136,7 @@ namespace Chase
             ui.Build();
             ui.OnStart += StartRun;
             ui.OnDaily += StartDaily;
+            ui.OnTutorial += () => { save.tutorialSeen = 0; StartRun(); }; // the menu's TUTORIAL button: a run that starts with it
             ui.OnAgain += AgainAfterOver;
             ui.OnGarage += () => { pacing.RunFinished(); ToMenu(); };
             ui.OnRevive += Revive;
@@ -140,6 +147,7 @@ namespace Chase
             ui.OnUpgrade += Upgrade;
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnSkipTutorial += SkipTutorial;
+            ui.OnSmoke += () => smokePressed = true;
             ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
 
 #if CHASE_ADMOB && !UNITY_EDITOR
@@ -231,7 +239,7 @@ namespace Chase
                 if (b.Heavy) { if (b.kind == CopKind.Boss) BossHit(b); } else Crash(b, true);
             }
 
-            float nearest = 999f;
+            float nearest = 999f; int near = 0;
             bool copLeft = false, copRight = false;
             foreach (var cop in cops)
             {
@@ -240,6 +248,8 @@ namespace Chase
                 if (!cop.parked)
                 {
                     nearest = Mathf.Min(nearest, d);
+                    if (d < Smoke.Range) near++;
+                    if (smokeTrail.Inside(cop.pos)) cop.confused = Smoke.ConfuseSeconds;
                     if (d < Cfg.ThreadDistance)
                     {
                         var to = cop.pos - player.pos;
@@ -292,6 +302,8 @@ namespace Chase
             }
             if (state != State.Playing) return;
 
+            copsNear = near;
+            TickSmoke(dt);
             if (!tutorial.HoldsPolice && heat.Tick(dt, nearest, spotted, objectives.Carrying, Ramp.HeatRate(Warmup))) LostThem();
             TickObjectives(dt);
             if (state != State.Playing) return;
@@ -377,7 +389,11 @@ namespace Chase
             if (Vector2.Dot(junction - player.pos, axis) < 32f) junction += axis * Cfg.Cell;
             var block = junction + axis * 7.5f;
             float facing = Mathf.Atan2(side.y, side.x);
-            foreach (float o in new[] { -2.6f, 0f, 2.6f })
+            // Every roadblock has a way through besides the charged ram: a ramp in front, or a gap in the middle
+            // (two cars at the road's edges, a car's width to spare each side of the centre line).
+            bool ramp = !rampPlaced || Random.value < Cfg.RampChance;
+            rampPlaced |= ramp;
+            foreach (float o in ramp ? new[] { -2.6f, 0f, 2.6f } : new[] { -Cfg.RoadblockGapOffset, Cfg.RoadblockGapOffset })
             {
                 var cop = new GameObject("Roadblock").AddComponent<PoliceCar>();
                 cop.Init(block + side * o, facing + Random.Range(-.12f, .12f), 0f, 0f, CopKind.Car, true);
@@ -385,11 +401,9 @@ namespace Chase
             }
             ui.Popup(Loc.T("roadblock"), PopRed);
             Sfx.Play(Sound.Alert, .6f);
-            // some roadblocks get a ramp in front: hit it straight and fast to jump the block (see Core/Jump.cs)
-            bool ramp = !rampPlaced || Random.value < Cfg.RampChance;
-            rampPlaced |= ramp;
+            // the ramp: hit it straight and fast to jump the block (see Core/Jump.cs)
             if (ramp) ramps.Place(junction - axis * 10f + side * Vector2.Dot(snap - junction, side), axis);
-            Hint(ramp ? "roadblockRamp" : "roadblock");
+            Hint(ramp ? "roadblockRamp" : "roadblockGap");
             return true;
         }
 
@@ -462,8 +476,10 @@ namespace Chase
                 {
                     if (cop.dead || cop.parked || Vector2.Distance(cop.pos, at) > Traffic.Radius + cop.Radius) continue;
                     traffic.Wreck(car, at - cop.pos);
+                    // the police car shoves the civilian car aside and loses speed; it used to be wrecked too,
+                    // and traffic took out more police than the player did, so few ever reached you
                     if (cop.kind == CopKind.Boss) BossHit(cop);
-                    else if (!cop.Heavy) Crash(cop, true);
+                    else cop.speed *= Cfg.CopTrafficSlowdown;
                 }
             }
         }
@@ -650,7 +666,7 @@ namespace Chase
             if (!tutorial.Active) { ui.ShowTutorial(false); return; }
             string key = tutorial.Stage.ToString();
             ui.ShowTutorialStep(tutorial.Number, Tutorial.Stages, Loc.T("tut_" + key), Loc.T("tutText_" + key),
-                                tutorial.Stage == TutorialStage.Steer);
+                                tutorial.Stage == TutorialStage.Steer || tutorial.Stage == TutorialStage.Charge);
         }
 
         /// <summary>The first deposit: a win to remember, then the chase starts from one star.</summary>
@@ -702,7 +718,9 @@ namespace Chase
                 foreach (var t in ts.touches)
                 {
                     if (!t.press.isPressed) continue;
-                    if (t.position.ReadValue().x < Screen.width * .5f) left = true; else right = true; // left or right half of the screen
+                    var at = t.position.ReadValue();
+                    if (ui.OverSmoke(at)) continue; // a tap on the SMOKE button doesn't steer
+                    if (at.x < Screen.width * .5f) left = true; else right = true; // left or right half of the screen
                 }
             }
             bothHeld = left && right;
@@ -723,6 +741,7 @@ namespace Chase
                     cam.Punch(.5f);
                     ui.Flash(PowerUps.RamColor, .25f);
                     ui.BigPop(Loc.T("smash"), PowerUps.RamColor);
+                    if (tutorial.Burst()) ShowTutorialStep();
                     break;
                 case ChargeEvent.Fizzle:
                     if (charge.Released > .35f) Hint("chargeEarly"); // let go well before full (not a quick two-thumb overlap)
@@ -775,6 +794,32 @@ namespace Chase
             if ((hintTimer -= dt) <= 0f) HideHint();
         }
 
+        /// <summary>The smoke screen: offered when the police crowd you; tap it, then turn inside the smoke.</summary>
+        void TickSmoke(float dt)
+        {
+            smoke.Tick(dt);
+            smokeTrail.Tick(dt);
+            var kb = Keyboard.current;
+            if (kb != null && kb.eKey.wasPressedThisFrame) smokePressed = true;
+            bool offered = smoke.Offered(copsNear) && !player.Airborne;
+            if (offered) Hint("smoke");
+            if (smokePressed && offered && smoke.Use(copsNear))
+            {
+                puffTimer = 0f;
+                ui.BigPop(Loc.T("smokeGo"), UIManager.SmokeColor);
+                Sfx.Play(Sound.PowerUp, .8f);
+                Haptics.Play(Haptic.Medium);
+                offered = false;
+            }
+            smokePressed = false;
+            if (smoke.Emitting && (puffTimer -= dt) <= 0f)
+            {
+                puffTimer = .1f;
+                smokeTrail.Drop(player.pos - player.Dir * 2.5f);
+            }
+            ui.ShowSmoke(offered);
+        }
+
         void HideHint()
         {
             hintTimer = 0f;
@@ -783,11 +828,11 @@ namespace Chase
 
         void SpawnCop(int stars)
         {
-            var p = CityGrid.RandomRoadPoint(player.pos, 52f, 70f);
+            var p = CityGrid.RandomRoadPoint(player.pos, 45f, 62f); // just off screen, so they reach you sooner
             var cop = new GameObject("Police").AddComponent<PoliceCar>();
             float facing = Mathf.Atan2(player.pos.y - p.y, player.pos.x - p.x);
             // a little faster than the starter car, so driving in a straight line is never enough
-            float speed = 25f * (1f + .06f * stars), turn = 2.3f + .15f * stars;
+            float speed = 25f * (1f + .08f * stars), turn = 2.3f + .15f * stars;
 
             int swat = 0;
             foreach (var c in cops) if (c.kind == CopKind.Swat && !c.dead) swat++;
@@ -940,6 +985,10 @@ namespace Chase
             spikes.Clear();
             ramps.Clear();
             charge.Reset();
+            smokeTrail.Clear();
+            smoke.Reset();
+            copsNear = 0; smokePressed = false;
+            ui.ShowSmoke(false);
             ui.UpdateCharge(0f, false, 0f, 0f);
             HideHint();
             if (heli) { Prims.Recycle(heli.gameObject); heli = null; }

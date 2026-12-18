@@ -17,6 +17,7 @@
     <Compile Include="../../Assets/Scripts/Core/Ramp.cs" Link="Game/Ramp.cs" />
     <Compile Include="../../Assets/Scripts/Core/Bump.cs" Link="Game/Bump.cs" />
     <Compile Include="../../Assets/Scripts/Core/Charge.cs" Link="Game/Charge.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Smoke.cs" Link="Game/Smoke.cs" />
     <Compile Include="../../Assets/Scripts/Core/Jump.cs" Link="Game/Jump.cs" />
   </ItemGroup>
   <ItemGroup>

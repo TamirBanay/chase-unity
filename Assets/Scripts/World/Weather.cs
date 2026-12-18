@@ -24,7 +24,7 @@ namespace Chase
         static Color sunColor, sky, equator, ground, fog;
         static float fogStart, fogEnd;
         static Light headlight;
-        static GameObject beams;
+        static GameObject beams; // the night headlights, parented to the player's car
 
         public static WeatherKind Roll()
         {
@@ -43,7 +43,7 @@ namespace Chase
                     Set(.85f, "#cfd8e6", "#8c9bb0", "#7d8595", "#3f4048", "#8a95a6", 40f, 135f);
                     break;
                 case WeatherKind.Night:
-                    Set(.5f, "#8aa0dc", "#3d4d72", "#2f3a54", "#1c1e27", "#1a2233", 55f, 150f);
+                    Set(.6f, "#8aa0dc", "#4a5b85", "#3a4766", "#22252f", "#1a2233", 55f, 150f);
                     break;
                 default:
                     if (sun) { sun.intensity = sunIntensity; sun.color = sunColor; }
@@ -84,39 +84,32 @@ namespace Chase
             RenderSettings.fogEndDistance = end;
         }
 
-        /// <summary>A spot light in front of the player's car, on at night.</summary>
+        /// <summary>
+        /// At night: a soft spot light that lights the road ahead and two small lamps on the front of the car.
+        /// A real light, so the road itself is lit.
+        /// </summary>
         static void Headlights(Transform player, bool on)
         {
-            if (!headlight && on && player)
-            {
-                var go = new GameObject("Headlights");
-                go.transform.SetParent(player, false);
-                go.transform.localPosition = new Vector3(0f, 2.2f, 1.2f);
-                go.transform.localRotation = Quaternion.Euler(28f, 0f, 0f);
-                headlight = go.AddComponent<Light>();
-                headlight.type = LightType.Spot;
-                headlight.range = 34f;
-                headlight.spotAngle = 75f;
-                headlight.intensity = 9f;
-                headlight.color = Prims.Hex("#fff1c8");
-                headlight.shadows = LightShadows.None;
-            }
-            if (headlight) headlight.enabled = on;
-
-            // the spot light is faint on mobile settings, so two soft glowing beams on the road show the way too
             if (!beams && on && player)
             {
-                beams = new GameObject("Headlight beams");
+                beams = new GameObject("Headlights");
                 beams.transform.SetParent(player, false);
-                // each beam is three pieces, dimmer and wider further out, so it fades into the dark
-                string[] shades = { "#5a5238", "#403b2a", "#2a271d" };
-                foreach (float x in new[] { -1f, 1f })
-                    for (int k = 0; k < 3; k++)
-                    {
-                        float z = 2.6f + k * 2.6f, w = .7f + k * .35f;
-                        Prims.GlowBox(beams.transform, new Vector3(x * (.55f + k * .3f), .05f, z), new Vector3(w, .02f, 2.6f), Prims.Hex(shades[k]), 1f);
-                    }
-                Prims.GlowBox(beams.transform, new Vector3(0f, .04f, 0f), new Vector3(3.4f, .02f, 3.4f), Prims.Hex("#4a5a80"), .9f, PrimitiveType.Cylinder);
+
+                var spot = new GameObject("Beam");
+                spot.transform.SetParent(beams.transform, false);
+                spot.transform.localPosition = new Vector3(0f, 2.4f, 2.2f); // in front of the car, so it lights the road, not the roof
+                spot.transform.localRotation = Quaternion.Euler(24f, 0f, 0f);
+                headlight = spot.AddComponent<Light>();
+                headlight.type = LightType.Spot;
+                headlight.range = 26f;
+                headlight.spotAngle = 62f;
+                headlight.innerSpotAngle = 18f; // a wide soft edge instead of a hard cone
+                headlight.intensity = 30f;
+                headlight.color = Prims.Hex("#ffe9b8");
+                headlight.shadows = LightShadows.None;
+
+                foreach (float x in new[] { -.42f, .42f })
+                    Prims.GlowBox(beams.transform, new Vector3(x, .55f, 1.95f), new Vector3(.28f, .14f, .08f), Prims.Hex("#fff4d6"), 3f);
             }
             if (beams) beams.SetActive(on);
         }

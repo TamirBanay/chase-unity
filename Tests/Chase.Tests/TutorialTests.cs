@@ -56,7 +56,7 @@ namespace Chase.Tests
         }
 
         [Fact]
-        public void RobThenDepositThenPoliceThenDone()
+        public void RobThenDepositThenPoliceThenChargeThenWaysOutThenDone()
         {
             var t = Started();
             Run(t, Tutorial.SteerMaxSeconds + .1f);
@@ -71,8 +71,27 @@ namespace Chase.Tests
             Assert.True(t.Active);
 
             Run(t, Tutorial.PoliceSeconds + .1f);
+            Assert.Equal(TutorialStage.Charge, t.Stage);
+            Assert.Equal(4, t.Number);
+            Assert.True(t.Burst());
+            Assert.Equal(TutorialStage.Escape, t.Stage);
+            Assert.Equal(0, t.Number);
+            Assert.False(t.Burst());
+
+            Run(t, Tutorial.EscapeSeconds + .1f);
             Assert.Equal(TutorialStage.Done, t.Stage);
             Assert.False(t.Active);
+        }
+
+        [Fact]
+        public void TheChargeStepMovesOnByItself()
+        {
+            var t = Started();
+            t.Grabbed(); t.Delivered();
+            Run(t, Tutorial.PoliceSeconds + .1f);
+            Assert.Equal(TutorialStage.Charge, t.Stage);
+            Run(t, Tutorial.ChargeMaxSeconds + .1f);
+            Assert.Equal(TutorialStage.Escape, t.Stage);
         }
 
         [Fact]

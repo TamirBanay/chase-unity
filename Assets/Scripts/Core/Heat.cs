@@ -14,7 +14,7 @@ namespace Chase
         public const int MaxStars = 5;
         public const float CarryingRate = 2f;     // heat grows this much faster while carrying loot
         public const float EscapeDistance = 40f;  // no moving police car within this distance...
-        public const float EscapeSeconds = 5f;    // ...for this long loses a star
+        public const float EscapeSeconds = 8f;    // ...for this long loses a star (was 5: the heat dropped too easily)
         public const float EscapeDrain = 2f;      // the escape bar empties this much faster than it fills
 
         /// <summary>Heat in stars above the first: 0 is one star. Not capped, so pressure keeps rising at five stars.</summary>
