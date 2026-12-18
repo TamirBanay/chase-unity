@@ -54,7 +54,15 @@ namespace Chase
         int Stars => heat.Stars;
 
         /// <summary>How many police may chase you now: grows with the heat (see Core/Heat.cs), so heists bring more and escaping fewer.</summary>
-        int MaxCopsNow => Mathf.Min(Cfg.MaxCops, Cfg.CopsAtStart + Mathf.FloorToInt(heat.PressureSeconds / Cfg.SecondsPerExtraCop));
+        int MaxCopsNow => Ramp.MaxCops(Mathf.Min(Cfg.MaxCops, Cfg.CopsAtStart + Mathf.FloorToInt(heat.PressureSeconds / Cfg.SecondsPerExtraCop)), Warmup);
+
+        /// <summary>
+        /// How far through the gentle start the run is, 0 to 1 (see Core/Ramp.cs). The five-star daily skips it.
+        /// It counts from when the police start: the run's start, or the first deposit on a tutorial run.
+        /// </summary>
+        float Warmup => dailyRun && daily.Rule == DailyRule.FiveStars ? 1f : Ramp.Progress(elapsed - chaseStart);
+
+        float chaseStart; // run time when the police were let loose
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoStart()
@@ -185,13 +193,13 @@ namespace Chase
 
             if (!tutorial.HoldsPolice) SpawnPolice(dt, stars); // no police until the tutorial's first deposit
 
-            float boost = 1f;
+            float boost = Ramp.CopSpeed(Warmup);
             if (heli)
             {
                 heli.Tick(dt, player);
                 if (heli.Spotting && !spotted) { ui.Popup(Loc.T("spotted"), PopRed); Sfx.Play(Sound.Alert, .7f); }
                 spotted = heli.Spotting;
-                if (spotted) boost = Cfg.SpottedCopBoost;
+                if (spotted) boost *= Cfg.SpottedCopBoost;
             }
 
             foreach (var cop in cops)
@@ -301,7 +309,7 @@ namespace Chase
             if (spawnTimer <= 0f && moving < MaxCopsNow)
             {
                 SpawnCop(stars);
-                spawnTimer = Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - heat.PressureSeconds * Cfg.SpawnSpeedUp);
+                spawnTimer = Ramp.SpawnEvery(Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - heat.PressureSeconds * Cfg.SpawnSpeedUp), Warmup);
             }
 
             if (stars >= Cfg.RoadblockFromStars && (roadblockTimer -= dt) <= 0f)
@@ -617,6 +625,7 @@ namespace Chase
         void TutorialFirstWin()
         {
             heat.Reset(); // the tutorial's heist star goes, so the first chase starts gently
+            chaseStart = elapsed; // and the gentle start counts from here
             objectives.Near = false;
             MarkTutorialSeen();
             ui.Popup(Loc.T("tutFirstWin"), PopGold);
@@ -630,7 +639,7 @@ namespace Chase
             bool wasHolding = tutorial.HoldsPolice;
             tutorial.Skip();
             objectives.Near = false;
-            if (wasHolding) objectives.ShowHeistNow();
+            if (wasHolding) { objectives.ShowHeistNow(); chaseStart = elapsed; }
             labelArrows = false;
             ui.LabelArrows = false;
             ui.ShowTutorial(false);
@@ -828,7 +837,7 @@ namespace Chase
             Time.timeScale = 1f;
             ClearWorld();
             InitPlayer();
-            elapsed = 0f; runCoins = 0; banked = 0; spawnTimer = 2.5f; revived = false;
+            elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; revived = false;
             roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset();
             spikesTimer = Cfg.SpikesEvery; bossTimer = Cfg.BossFirstAt; styleCooldown = 0f;
             shockCharge = 0f; shockReady = false;
