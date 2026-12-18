@@ -9,6 +9,7 @@ namespace Chase
         public const float Road = 4f;              // half the road width: blocks are inset by this much
         public const float CarRadius = 1.1f;       // cars collide with buildings as circles
         public const float PlayerAccel = 24f;
+        public const float PavementSpeed = .8f;      // top speed on the pavement or a park, as a share of the road's
         public const float CopAccel = 26f;
         public const float CopCrashSpeed = 15f;    // a cop hitting a wall faster than this explodes
         public const float CopHitDistance = 2.2f;  // cop vs cop
@@ -31,7 +32,7 @@ namespace Chase
         public const int MaxSwat = 3;
         public const int HelicopterFromStars = 4;    // the helicopter arrives at this wanted level and leaves two stars lower
         public const float SpottedCopBoost = 1.15f;  // police speed while the helicopter's light is on you
-        public const int RoadblockFromStars = 3;
+        public const int RoadblockFromStars = 2;
         public const float RoadblockEvery = 11f;
 
         // Power-ups

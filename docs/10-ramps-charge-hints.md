@@ -24,3 +24,16 @@ The ramp needs a straight, fast line, which is hard with police on your tail.
   - The roadblock + ramp hint card showed once.
 - Screenshot: `docs/media/charge.png` (the meter reads LET GO!, a ramp before the roadblock ahead).
 - Not checked yet: a burst into a roadblock by touch on a real phone, and how the jump feels.
+
+## Faster police and drivable pavement (tester feedback on 0.2.2)
+
+- The warm-up made the start too empty (two minutes with barely a police car, so no roadblock or ramp).
+  Now: first police car after 3 s, two allowed from the start, warm-up 45 s (was 120), police at 85% speed
+  at the start (was 75%), the wanted level climbs at 70% of its pace (was 40%). Core/Ramp.cs.
+- Roadblocks come from 2 stars (was 3), and the first roadblock of every run always has a ramp.
+- Pavement: the player can drive on the pavement and in parks at 80% of top speed (Cfg.PavementSpeed),
+  with a small bump and camera shake going up the kerb. Walls are now the building's real footprint
+  (CityBuilder.RecordFootprint, from its renderers, never past the block), so the wide pavement beside a
+  narrow building is open ground. Police still keep to the road (CityGrid.Collide with kerb: true).
+- Play check: first police after 3.0 s, 2 police at 12 s; driving at a block side the car stopped at the
+  building wall, 2.4 m further in than before; on the pavement the speed settled at 23.6 (80% of 29.5).

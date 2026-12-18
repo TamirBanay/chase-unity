@@ -21,6 +21,9 @@ namespace Chase
         public bool Smashing => ram > 0f || burst > 0f;
         /// <summary>True on the frame the car lands after a jump.</summary>
         public bool LandedNow { get; private set; }
+        public bool KerbNow { get; private set; }  // just bumped up onto the pavement (GameManager shakes the camera)
+        bool onPavement;
+        float lift;                                // the car's height above the road: the pavement is 0.2 up
         public CarStats Stats { get; private set; }
 
         /// <summary>Seconds the player has been steering hard at speed (a drift).</summary>
@@ -73,7 +76,7 @@ namespace Chase
         /// <param name="charging">both sides held: the car brakes while the charged ram fills</param>
         public void Tick(float dt, float steer, bool charging = false)
         {
-            LandedNow = false;
+            LandedNow = false; KerbNow = false;
             if (Airborne)
             {
                 // in the air: straight on at the take-off speed, no steering, nothing to hit
@@ -103,6 +106,10 @@ namespace Chase
             }
             heading -= steer * turn * dt * Mathf.Min(1f, speed / 14f + .3f);
             float top = Stats.Speed * Mathf.Lerp(1f, Cfg.DamagedSpeed, wear) * (nitro > 0f ? Cfg.NitroSpeed : 1f);
+            bool pave = CityGrid.OnPavement(pos);
+            if (pave) top *= Cfg.PavementSpeed;      // the pavement is drivable, but slower than the road
+            if (pave && !onPavement && speed > 8f) KerbNow = true;
+            onPavement = pave;
             if (charging) top *= Cfg.ChargeSlow;     // braking to build the charge
             if (burst > 0f) top *= Cfg.BurstSpeed;   // the charged burst
             float slowDown = charging ? 45f : 20f;
@@ -116,7 +123,7 @@ namespace Chase
             foreach (float off in Probes)
             {
                 var probe = pos + Dir * off;
-                if (!CityGrid.Collide(ref probe, ProbeRadius, heading, out var n)) continue;
+                if (!CityGrid.Collide(ref probe, ProbeRadius, heading, out var n, kerb: false)) continue;
                 pos = probe - Dir * off;
                 wall += n;
             }
@@ -167,6 +174,9 @@ namespace Chase
             var p = CityGrid.ToWorld(pos);
             var r = CityGrid.Rotation(heading);
             float scale = 1f;
+            lift = Mathf.MoveTowards(lift, onPavement && !Airborne ? .2f : 0f, 2.5f * Time.deltaTime);
+            p.y += lift;
+            if (KerbNow) r *= Quaternion.Euler(-6f, 0f, 0f); // a little nose-up jolt on the kerb
             if (shadow) shadow.gameObject.SetActive(Airborne);
             if (Airborne)
             {

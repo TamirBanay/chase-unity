@@ -37,6 +37,7 @@ namespace Chase
         Ramps ramps;
         readonly Charge charge = new Charge(); // hold both sides, let go: a burst that smashes (see Core/Charge.cs)
         float hintTimer;                       // seconds left on the first-time hint card
+        bool rampPlaced;                       // the run's first roadblock always gets a ramp, so every player meets one
         readonly Style style = new Style();
         Helicopter heli;
         bool spotted;
@@ -201,6 +202,7 @@ namespace Chase
             TickCharge(dt, bothHeld);
             player.Tick(dt, charge.Charging ? 0f : steer, charge.Charging);
             TickRamps();
+            if (player.KerbNow) cam.Shake(.12f);
             TickHint(dt);
             if (player.DriftBoostNow) { ui.Popup(Loc.T("drift"), PowerUps.NitroColor); Sfx.Play(Sound.Nitro, .7f); }
 
@@ -384,7 +386,8 @@ namespace Chase
             ui.Popup(Loc.T("roadblock"), PopRed);
             Sfx.Play(Sound.Alert, .6f);
             // some roadblocks get a ramp in front: hit it straight and fast to jump the block (see Core/Jump.cs)
-            bool ramp = Random.value < Cfg.RampChance;
+            bool ramp = !rampPlaced || Random.value < Cfg.RampChance;
+            rampPlaced |= ramp;
             if (ramp) ramps.Place(junction - axis * 10f + side * Vector2.Dot(snap - junction, side), axis);
             Hint(ramp ? "roadblockRamp" : "roadblock");
             return true;
@@ -983,7 +986,7 @@ namespace Chase
             ClearWorld();
             InitPlayer();
             elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; revived = false;
-            roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset();
+            roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset(); rampPlaced = false;
             spikesTimer = Cfg.SpikesEvery; bossTimer = Cfg.BossFirstAt; styleCooldown = 0f;
             shockCharge = 0f; shockReady = false;
             runCrashes = runHeists = runEscapes = runBosses = xpGranted = 0;

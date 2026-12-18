@@ -17,8 +17,31 @@ namespace Chase
 
         public static bool IsPark(int i, int j) => Hash(i, j) < .14f;
 
-        /// <summary>Pushes a circle out of any building it overlaps. Returns true and the wall normal if it hit.</summary>
-        public static bool Collide(ref Vector2 p, float r, float heading, out Vector2 normal)
+        /// <summary>How far the pavement reaches past the block edge into the road (CityBuilder draws it).</summary>
+        public const float Kerb = .6f;
+
+        // The ground each built building really covers, per cell (CityBuilder fills it as it builds the city).
+        // Many models are narrower than their block, so the pavement beside them is open ground.
+        static readonly System.Collections.Generic.Dictionary<Vector2Int, Rect> footprints =
+            new System.Collections.Generic.Dictionary<Vector2Int, Rect>();
+
+        public static void SetFootprint(Vector2Int cell, Rect r) => footprints[cell] = r;
+        public static void ClearFootprint(Vector2Int cell) => footprints.Remove(cell);
+
+        /// <summary>True on a block's pavement or a park's grass: the player can drive there, but slower.</summary>
+        public static bool OnPavement(Vector2 p)
+        {
+            const float C = Cfg.Cell, R = Cfg.Road;
+            float x = p.x - Mathf.Floor(p.x / C) * C, y = p.y - Mathf.Floor(p.y / C) * C;
+            return x > R - Kerb && x < C - R + Kerb && y > R - Kerb && y < C - R + Kerb;
+        }
+
+        /// <summary>
+        /// Pushes a circle out of any building it overlaps. Returns true and the wall normal if it hit.
+        /// kerb: true (the police) treats the whole block, pavement edge included, as a wall, so they keep to
+        /// the road; false (the player) only stops at the building itself, so the pavement is drivable.
+        /// </summary>
+        public static bool Collide(ref Vector2 p, float r, float heading, out Vector2 normal, bool kerb = true)
         {
             const float C = Cfg.Cell, R = Cfg.Road;
             normal = Vector2.zero;
@@ -30,6 +53,10 @@ namespace Chase
             {
                 if (IsPark(i, j)) continue;
                 float x0 = i * C + R, y0 = j * C + R, x1 = i * C + C - R, y1 = j * C + C - R;
+                if (!kerb && footprints.TryGetValue(new Vector2Int(i, j), out var f))
+                {
+                    x0 = f.xMin; y0 = f.yMin; x1 = f.xMax; y1 = f.yMax;
+                }
                 var closest = new Vector2(Mathf.Clamp(p.x, x0, x1), Mathf.Clamp(p.y, y0, y1));
                 var d = p - closest;
                 float dist = d.magnitude;
