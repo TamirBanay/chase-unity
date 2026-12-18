@@ -1,0 +1,33 @@
+Assets/Scripts/Core/AdRewards.cs
+  s_f65a1eedb9a4e2::t_d98c8e3e2a9abf 1-22
+Assets/Scripts/Core/AdRewards.cs.meta
+  s_f65a1eedb9a4e2::t_5dd43997f5230b 1-2
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_82011662a1a845 27-30
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_a55f39ec850a28 60-63,149,1058,1176-1207,1256-1257,1261
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_bcb38e5d6a6556 19,44-45,165-168,898-899,906-910
+Tests/Chase.Tests/AdRewardsTests.cs
+  s_f65a1eedb9a4e2::t_f84da4aace93c9 1-45
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_68e258cb65e309 12
+docs/11-remove-ads.md
+  s_f65a1eedb9a4e2::t_b614a3c0cd5db6 11-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "3d1679e338a21cf5ddd51ff1be5055d28e6f07d0",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
