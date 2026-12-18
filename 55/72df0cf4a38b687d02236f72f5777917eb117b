@@ -1,0 +1,33 @@
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_1478d6a34d441a 24-26,79,109-112,126,177-179
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_61e14a01d2b4ff 12,35
+Assets/Scripts/Core/Ramp.cs
+  s_f65a1eedb9a4e2::t_724681c4a5b211 13-14,19-22,24-25,36
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_8046405835df3f 40,205,389-390,989
+Assets/Scripts/World/CityBuilder.cs
+  s_f65a1eedb9a4e2::t_7b2f92d6500989 65,173-178,280-300
+Assets/Scripts/World/CityGrid.cs
+  s_f65a1eedb9a4e2::t_9540b212b73db7 20-44,56-59
+Tests/Chase.Tests/RampTests.cs
+  s_f65a1eedb9a4e2::t_6d33ed7027edd7 45,48-51,58,60-62,70,72
+docs/10-ramps-charge-hints.md
+  s_f65a1eedb9a4e2::t_b8dd9eb679ca05 27-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "5572df0cf4a38b687d02236f72f5777917eb117b",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
