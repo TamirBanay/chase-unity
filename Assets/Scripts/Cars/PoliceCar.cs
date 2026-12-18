@@ -68,7 +68,9 @@ namespace Chase
             float dist = toPlayer.magnitude;
             bool sameRoad = Mathf.Abs(toPlayer.x) < R * .8f || Mathf.Abs(toPlayer.y) < R * .8f;
 
-            if (dist < 11f || (dist < 32f && sameRoad))
+            // Straight at you only when it is close on the same road (or right on top of you). Aiming straight
+            // across a corner sent most police into a building on their own, so few ever reached you.
+            if (dist < 6f || (dist < 32f && sameRoad))
             {
                 aim = player.pos + player.Dir * player.speed * .25f; // aim a little ahead of the player
                 hasTarget = false;
@@ -94,6 +96,8 @@ namespace Chase
             heading += Mathf.Clamp(da * 2f, -1f, 1f) * turn * dt;
             float top = maxSpeed * boost;
             float wantSpeed = Mathf.Abs(da) > .5f ? top * .5f : top; // brake for corners
+            // following the roads: slow down into each junction so the turn there doesn't end in a building
+            if (hasTarget) wantSpeed = Mathf.Min(wantSpeed, 12f + (target - pos).magnitude);
             speed = Mathf.MoveTowards(speed, wantSpeed, Cfg.CopAccel * dt);
             pos += Dir * speed * dt;
 
@@ -102,8 +106,9 @@ namespace Chase
             {
                 float into = -Vector2.Dot(Dir, n);
                 float crashSpeed = (kind == CopKind.Bike ? Cfg.CopCrashSpeed * .75f : Cfg.CopCrashSpeed) * Weather.CopCrashFactor;
-                if (kind == CopKind.Boss && into > .5f && speed > crashSpeed) crashed = HitBoss();
-                else if (kind != CopKind.Swat && kind != CopKind.Boss && into > .5f && speed > crashSpeed) crashed = true;
+                // only a near head-on hit wrecks it (was into > .5): scraping a corner slows it down instead
+                if (kind == CopKind.Boss && into > .7f && speed > crashSpeed) crashed = HitBoss();
+                else if (kind != CopKind.Swat && kind != CopKind.Boss && into > .7f && speed > crashSpeed) crashed = true;
                 else if (into > 0f) speed *= 1f - .6f * into;
             }
 

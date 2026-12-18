@@ -16,8 +16,8 @@ namespace Chase.Tests
         [Fact]
         public void PoliceAreSlowerThanTheStarterCarAtFirst()
         {
-            // a police car at one star tops out at 25 * 1.06 = 26.5; the sedan does 25
-            Assert.True(26.5f * Ramp.CopSpeed(0f) < 25f);
+            // a police car at one star tops out at 25 * 1.08 = 27; the sedan does 25
+            Assert.True(27f * Ramp.CopSpeed(0f) < 25f);
             Assert.Equal(1f, Ramp.CopSpeed(1f));
         }
 
@@ -63,16 +63,17 @@ namespace Chase.Tests
         }
 
         [Fact]
-        public void TheWarmupsOwnTimeDoesNotCountTowardThePolice()
+        public void HalfOfTheWarmupsTimeCountsTowardThePolice()
         {
-            // with no heists, heat pressure never runs ahead of the clock, so the warm-up ends with no extra police
-            Assert.Equal(0f, Ramp.Pressure(Ramp.WarmupSeconds, Ramp.WarmupSeconds));
-            Assert.Equal(0f, Ramp.Pressure(30f, 40f));
-            // a heist (20 s of pressure) still counts
-            Assert.Equal(20f, Ramp.Pressure(60f, 40f), 3);
+            float half = Ramp.WarmupShare * Ramp.WarmupSeconds;
+            // during the warm-up only half its time adds pressure
+            Assert.Equal(Ramp.WarmupSeconds - half, Ramp.Pressure(Ramp.WarmupSeconds, Ramp.WarmupSeconds), 3);
+            Assert.Equal(40f - Ramp.WarmupShare * 40f, Ramp.Pressure(40f, 40f), 3);
+            // a heist (20 s of pressure) counts in full
+            Assert.Equal(20f + 40f - Ramp.WarmupShare * 40f, Ramp.Pressure(60f, 40f), 3);
             // after the warm-up the pressure grows second for second again
-            Assert.Equal(40f, Ramp.Pressure(Ramp.WarmupSeconds + 40f, Ramp.WarmupSeconds + 40f), 3);
-            Assert.Equal(15f, Ramp.Pressure(Ramp.WarmupSeconds + 15f, 999f), 3);
+            Assert.Equal(Ramp.WarmupSeconds + 40f - half, Ramp.Pressure(Ramp.WarmupSeconds + 40f, Ramp.WarmupSeconds + 40f), 3);
+            Assert.Equal(0f, Ramp.Pressure(0f, 999f));
         }
 
         [Fact]

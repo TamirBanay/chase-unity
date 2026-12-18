@@ -462,8 +462,10 @@ namespace Chase
                 {
                     if (cop.dead || cop.parked || Vector2.Distance(cop.pos, at) > Traffic.Radius + cop.Radius) continue;
                     traffic.Wreck(car, at - cop.pos);
+                    // the police car shoves the civilian car aside and loses speed; it used to be wrecked too,
+                    // and traffic took out more police than the player did, so few ever reached you
                     if (cop.kind == CopKind.Boss) BossHit(cop);
-                    else if (!cop.Heavy) Crash(cop, true);
+                    else cop.speed *= Cfg.CopTrafficSlowdown;
                 }
             }
         }
@@ -783,11 +785,11 @@ namespace Chase
 
         void SpawnCop(int stars)
         {
-            var p = CityGrid.RandomRoadPoint(player.pos, 52f, 70f);
+            var p = CityGrid.RandomRoadPoint(player.pos, 45f, 62f); // just off screen, so they reach you sooner
             var cop = new GameObject("Police").AddComponent<PoliceCar>();
             float facing = Mathf.Atan2(player.pos.y - p.y, player.pos.x - p.x);
             // a little faster than the starter car, so driving in a straight line is never enough
-            float speed = 25f * (1f + .06f * stars), turn = 2.3f + .15f * stars;
+            float speed = 25f * (1f + .08f * stars), turn = 2.3f + .15f * stars;
 
             int swat = 0;
             foreach (var c in cops) if (c.kind == CopKind.Swat && !c.dead) swat++;

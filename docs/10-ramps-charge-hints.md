@@ -37,3 +37,16 @@ The ramp needs a straight, fast line, which is hard with police on your tail.
   narrow building is open ground. Police still keep to the road (CityGrid.Collide with kerb: true).
 - Play check: first police after 3.0 s, 2 police at 12 s; driving at a block side the car stopped at the
   building wall, 2.4 m further in than before; on the pavement the speed settled at 23.6 (80% of 29.5).
+
+## More police (tester feedback: reaching 4 stars was slow but never hard)
+
+A scripted 100 s drive counted the police and why they disappeared. Most were wrecked by traffic (18) and by
+walls (15) on their own, so at 4 stars only 4 or 5 were chasing out of a cap of 14.
+
+- Police that hit a civilian car shove it aside and slow to 35 % instead of crashing (`Cfg.CopTrafficSlowdown`).
+- Police brake into each junction when following the roads, aim straight at you only when close on the same
+  road, and crash only on a near head-on wall hit (`Cars/PoliceCar.cs`); `Cfg.CopCrashSpeed` 15 -> 17.
+- One more police car allowed every 4 s of pressure (was 5); half of the warm-up's time counts toward it.
+- Police spawn 45-62 m away (was 52-70) and gain 8 % top speed per star (was 6 %).
+- A star is lost after 8 s clear (was 5), 6 s in the sedan (was 3.5).
+- Same drive after the change: 10-11 police chasing at 4 stars, on average 1.5 within 30 m (was 0.4-0.85).
