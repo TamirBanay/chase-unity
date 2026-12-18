@@ -1,0 +1,21 @@
+Assets/Resources/BillingMode.json
+  s_f65a1eedb9a4e2::t_8932724e2956fe 1
+Assets/Resources/BillingMode.json.meta
+  s_f65a1eedb9a4e2::t_8af4e57adc05ac 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "6fd222462cc6d61db4db7d70e4da7b32f8edf0ac",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
