@@ -42,10 +42,12 @@ namespace Chase
         int runCrashes, runHeists, runEscapes, runBosses, xpGranted;
         bool dailyRun, lastDaily, dailyWon;
         Daily.Challenge daily;
-        float elapsed, spawnTimer, roadblockTimer, tutorialTime;
+        float elapsed, spawnTimer, roadblockTimer;
         int runCoins, banked;
         readonly CrashPay crashPay = new CrashPay();
-        bool revived, tutorial, steeredLeft, steeredRight;
+        bool revived;
+        readonly Tutorial tutorial = new Tutorial(); // first-run steps: drive, rob, deposit (see Core/Tutorial.cs)
+        bool labelArrows, shopHinted;                // the tutorial run puts words next to the arrows
         readonly AdPacing pacing = new AdPacing();
         int lastPlace, recorded;
 
@@ -118,6 +120,7 @@ namespace Chase
             ui.OnSelectCar += SelectCar;
             ui.OnUpgrade += Upgrade;
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
+            ui.OnSkipTutorial += SkipTutorial;
             ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
 
 #if CHASE_ADMOB && !UNITY_EDITOR
@@ -176,11 +179,11 @@ namespace Chase
             elapsed += dt;
             int stars = Stars;
             float steer = ReadSteer();
-            if (tutorial) TutorialStep(dt, steer);
+            if (tutorial.Active) TutorialTick(dt, steer);
             player.Tick(dt, steer);
             if (player.DriftBoostNow) { ui.Popup(Loc.T("drift"), PowerUps.NitroColor); Sfx.Play(Sound.Nitro, .7f); }
 
-            SpawnPolice(dt, stars);
+            if (!tutorial.HoldsPolice) SpawnPolice(dt, stars); // no police until the tutorial's first deposit
 
             float boost = 1f;
             if (heli)
@@ -255,7 +258,7 @@ namespace Chase
             }
             if (state != State.Playing) return;
 
-            if (heat.Tick(dt, nearest, spotted, objectives.Carrying)) LostThem();
+            if (!tutorial.HoldsPolice && heat.Tick(dt, nearest, spotted, objectives.Carrying)) LostThem();
             TickObjectives(dt);
             if (state != State.Playing) return;
             TickTraffic(dt);
@@ -372,6 +375,7 @@ namespace Chase
                     Sfx.Play(Sound.Alert, .7f);
                     Haptics.Play(Haptic.Medium);
                     cam.Shake(.3f);
+                    if (tutorial.Grabbed()) ShowTutorialStep();
                     break;
                 case HeistEvent.Delivered:
                     runCoins += objectives.Loot;
@@ -380,6 +384,7 @@ namespace Chase
                     Sfx.Play(Sound.Mission);
                     Haptics.Play(Haptic.Success);
                     Mission(MissionKind.Heist, 1);
+                    if (tutorial.Delivered()) TutorialFirstWin();
                     break;
             }
 
@@ -559,7 +564,11 @@ namespace Chase
                 string challenge = Loc.T("dailyResult", Daily.Progress(daily, Mathf.FloorToInt(elapsed), runHeists, runCrashes), daily.Target);
                 text = text.Length > 0 ? text + "   ·   " + challenge : challenge;
             }
-            if (player.hearts < player.Stats.Hearts) goals.Add((CityGrid.ToWorld(objectives.Shop), Objectives.ShopColor));
+            if (player.hearts < player.Stats.Hearts)
+            {
+                goals.Add((CityGrid.ToWorld(objectives.Shop), Objectives.ShopColor));
+                if (labelArrows && !shopHinted) { shopHinted = true; ui.Popup(Loc.T("tutShop"), Objectives.ShopColor); }
+            }
             ui.UpdateGoals(goals, cam.GetComponent<Camera>(), CityGrid.ToWorld(player.pos), text, objectives.GoalColor, heat.Escape);
         }
 
@@ -585,18 +594,54 @@ namespace Chase
             Haptics.Play(Haptic.Success);
         }
 
-        void TutorialStep(float dt, float steer)
+        // ---------------- first-run tutorial ----------------
+
+        void TutorialTick(float dt, float steer)
         {
-            tutorialTime += dt;
-            if (steer < 0f) steeredLeft = true;
-            if (steer > 0f) steeredRight = true;
-            if ((steeredLeft && steeredRight && tutorialTime > 2f) || tutorialTime > 10f)
-            {
-                tutorial = false;
-                save.tutorialDone = true;
-                save.Save();
-                ui.ShowTutorial(false);
-            }
+            if (!tutorial.Tick(dt, steer)) return;
+            if (tutorial.Stage == TutorialStage.Rob) objectives.ShowHeistNow(); // the gold beam appears once they can steer
+            if (tutorial.Active) { ShowTutorialStep(); return; }
+            ui.ShowTutorial(false);
+            ui.Popup(Loc.T("tutDone"), PopBlue);
+        }
+
+        void ShowTutorialStep()
+        {
+            if (!tutorial.Active) { ui.ShowTutorial(false); return; }
+            string key = tutorial.Stage.ToString();
+            ui.ShowTutorialStep(tutorial.Number, Tutorial.Stages, Loc.T("tut_" + key), Loc.T("tutText_" + key),
+                                tutorial.Stage == TutorialStage.Steer);
+        }
+
+        /// <summary>The first deposit: a win to remember, then the chase starts from one star.</summary>
+        void TutorialFirstWin()
+        {
+            heat.Reset(); // the tutorial's heist star goes, so the first chase starts gently
+            objectives.Near = false;
+            MarkTutorialSeen();
+            ui.Popup(Loc.T("tutFirstWin"), PopGold);
+            Debris.Sparks(CityGrid.ToWorld(player.pos), 20);
+            ShowTutorialStep();
+        }
+
+        void SkipTutorial()
+        {
+            if (!tutorial.Active) return;
+            bool wasHolding = tutorial.HoldsPolice;
+            tutorial.Skip();
+            objectives.Near = false;
+            if (wasHolding) objectives.ShowHeistNow();
+            labelArrows = false;
+            ui.LabelArrows = false;
+            ui.ShowTutorial(false);
+            MarkTutorialSeen();
+        }
+
+        void MarkTutorialSeen()
+        {
+            save.tutorialDone = true;
+            save.tutorialSeen = Tutorial.Version;
+            save.Save();
         }
 
         float ReadSteer()
@@ -791,12 +836,15 @@ namespace Chase
             style.Reset();
             heat.Reset();
             heat.EscapeTime = player.Def.Id == "sedan" ? Cfg.SedanEscapeSeconds : Heat.EscapeSeconds;
-            objectives.Begin(player.pos);
+            // the tutorial runs once per Tutorial.Version (so testers who saw the old hint see the new one), never on a daily
+            bool firstRun = !isDaily && save.tutorialSeen < Tutorial.Version;
+            objectives.Near = firstRun;
+            objectives.Begin(player.pos, firstRun);
 
             EnsureDaily();
             dailyRun = lastDaily = isDaily;
             dailyWon = false;
-            var weather = save.tutorialDone ? Weather.Roll() : WeatherKind.Clear;
+            var weather = firstRun ? WeatherKind.Clear : Weather.Roll();
             if (dailyRun)
             {
                 weather = daily.Rule == DailyRule.NightShift ? WeatherKind.Night : daily.Rule == DailyRule.Storm ? WeatherKind.Rain : WeatherKind.Clear;
@@ -805,12 +853,13 @@ namespace Chase
             }
             Weather.Apply(weather, player.transform);
             ui.SetRain(weather == WeatherKind.Rain);
-            tutorial = !save.tutorialDone; tutorialTime = 0f; steeredLeft = steeredRight = false;
-            if (tutorial) spawnTimer = 6f; // give a first-time player a moment to learn the controls
+            if (firstRun) tutorial.Start(); else tutorial.Skip();
+            labelArrows = firstRun; shopHinted = false;
+            ui.LabelArrows = firstRun;
             Missions.EnsureToday(save);
             state = State.Playing;
             ui.ShowHud();
-            ui.ShowTutorial(tutorial);
+            ShowTutorialStep();
             ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
             if (dailyRun) ui.Popup(DailyText(daily), PopGold);
             else if (weather == WeatherKind.Rain) ui.Popup(Loc.T("rain"), PopBlue);

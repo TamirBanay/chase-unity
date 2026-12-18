@@ -13,6 +13,7 @@
     <Compile Include="../../Assets/Scripts/Core/Style.cs" Link="Game/Style.cs" />
     <Compile Include="../../Assets/Scripts/Core/Ranks.cs" Link="Game/Ranks.cs" />
     <Compile Include="../../Assets/Scripts/Core/Daily.cs" Link="Game/Daily.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Tutorial.cs" Link="Game/Tutorial.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
