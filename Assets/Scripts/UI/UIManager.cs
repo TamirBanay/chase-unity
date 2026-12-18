@@ -96,6 +96,11 @@ namespace Chase
 
         // first-run tutorial: the step card, and words next to the arrows and beams ("ROB", "DEPOSIT", "POLICE", "REPAIR")
         GameObject tutorialCard, tapHalves;
+        RectTransform chargeBar, chargeFill; // the charged-ram meter (hold both sides)
+        Image chargeFillImg;
+        Text chargeText;
+        GameObject hintCard;                 // first-time hint card at the bottom
+        Text hintTitle, hintText;
         Text tutorialStep, tutorialText;
         readonly List<Text> goalLabels = new List<Text>();
         Text policeLabel;
@@ -319,6 +324,16 @@ namespace Chase
             tutorial.transform.SetSiblingIndex(arrowLayer.GetSiblingIndex()); // just below the arrows
             tutorial.SetActive(false);
 
+            // first-time hints (a roadblock, SWAT, a hit from the side...): the same card, without the Skip button
+            var hc = Box(hud.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, 36), new Vector2(1180, 170), 36);
+            hintCard = hc.gameObject;
+            hintTitle = Label(hc, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(1100, 50), TextAnchor.MiddleLeft);
+            hintTitle.fontStyle = Heavy;
+            hintText = Label(hc, "", 34, Ink, new Vector2(0, .5f), new Vector2(40, -22), new Vector2(1100, 96), TextAnchor.MiddleLeft);
+            hintText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hc.SetSiblingIndex(arrowLayer.GetSiblingIndex());
+            hintCard.SetActive(false);
+
             Btn(hud.transform, "", tl, new Vector2(30, -30), new Vector2(110, 110), Pill, Ink, () => OnPause?.Invoke(), 48)
                 .GetComponentInChildren<Text>(true).text = "II";
 
@@ -340,6 +355,15 @@ namespace Chase
                 powerTexts[i].fontStyle = Heavy;
                 powerPills[i].gameObject.SetActive(false);
             }
+
+            // the charged ram's meter, bottom centre: shows while charging, bursting or recharging
+            chargeBar = Box(hud.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 232), new Vector2(460, 64), 32);
+            chargeFill = Box(chargeBar, rounded, PowerUps.RamColor, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(0, 44), 22);
+            chargeFillImg = chargeFill.GetComponent<Image>();
+            chargeText = Label(chargeBar, "", 30, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(440, 60));
+            chargeText.fontStyle = Heavy;
+            AddShadow(chargeText, 3);
+            chargeBar.gameObject.SetActive(false);
 
             // wanted level: five diamonds
             var wanted = Box(hud.transform, rounded, Pill, tc, new Vector2(0, -38), new Vector2(470, 94), 47);
@@ -627,6 +651,37 @@ namespace Chase
             tutorialCard.SetActive(text != null);
             tutorialStep.text = step > 0 ? Loc.T("tutStep", step, total, title) : title;
             tutorialText.text = text ?? "";
+        }
+
+        /// <summary>A first-time hint card; null title hides it.</summary>
+        public void ShowHint(string title, string text)
+        {
+            hintCard.SetActive(title != null);
+            if (title == null) return;
+            hintTitle.text = title;
+            hintText.text = text;
+        }
+
+        /// <summary>The charged ram's meter: filling while both sides are held, then the burst and the recharge.</summary>
+        public void UpdateCharge(float level, bool charging, float burstLeft, float cooldownLeft)
+        {
+            bool on = charging || burstLeft > 0f || cooldownLeft > 0f;
+            chargeBar.gameObject.SetActive(on);
+            if (!on) return;
+            float w;
+            if (charging || burstLeft > 0f)
+            {
+                w = burstLeft > 0f ? 1f : level;
+                chargeFillImg.color = level >= 1f && Mathf.FloorToInt(Time.unscaledTime * 8f) % 2 == 0 ? Ink : PowerUps.RamColor;
+                chargeText.text = Loc.T(burstLeft > 0f ? "smash" : level >= 1f ? "chargeGo" : "chargeHold");
+            }
+            else
+            {
+                w = 1f - cooldownLeft / (Charge.BurstSeconds + Charge.CooldownSeconds); // recharging
+                chargeFillImg.color = Dim;
+                chargeText.text = Loc.T("chargeWait");
+            }
+            chargeFill.sizeDelta = new Vector2(440f * Mathf.Clamp01(w), 44);
         }
 
         public void UpdateHud(int hp, int wanted, float seconds, int coins)

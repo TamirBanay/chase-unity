@@ -42,23 +42,24 @@ namespace Chase.Tests
         }
 
         [Fact]
-        public void PoliceComeOneAtATimeInAStaircaseWhateverTheHeat()
+        public void PoliceComeInAStaircaseWhateverTheHeat()
         {
             float step = Ramp.WarmupSeconds / (Ramp.CopsAtEnd - Ramp.CopsAtStart);
-            Assert.Equal(1, Ramp.MaxCops(30, Ramp.Progress(0f)));
-            Assert.Equal(1, Ramp.MaxCops(30, Ramp.Progress(step - 1f)));
-            Assert.Equal(2, Ramp.MaxCops(30, Ramp.Progress(step + 1f)));
-            Assert.Equal(3, Ramp.MaxCops(30, Ramp.Progress(2f * step + 1f)));
+            Assert.Equal(2, Ramp.MaxCops(30, Ramp.Progress(0f)));
+            Assert.Equal(2, Ramp.MaxCops(30, Ramp.Progress(step - 1f)));
+            Assert.Equal(3, Ramp.MaxCops(30, Ramp.Progress(step + 1f)));
+            Assert.Equal(4, Ramp.MaxCops(30, Ramp.Progress(2f * step + 1f)));
             Assert.Equal(4, Ramp.MaxCops(30, Ramp.Progress(Ramp.WarmupSeconds - 1f)));
             Assert.Equal(30, Ramp.MaxCops(30, Ramp.Progress(Ramp.WarmupSeconds)));
             Assert.Equal(3, Ramp.MaxCops(3, Ramp.Progress(Ramp.WarmupSeconds - 1f))); // never more than the normal rule
         }
 
         [Fact]
-        public void TheWarmupLastsAtLeastTwoMinutes()
+        public void PoliceShowUpQuickly()
         {
-            Assert.True(Ramp.WarmupSeconds >= 120f);
-            Assert.True(Ramp.FirstCopAfter >= 5f);
+            // 0.2.2's two-minute warm-up left a tester alone for two minutes
+            Assert.True(Ramp.WarmupSeconds <= 60f);
+            Assert.True(Ramp.FirstCopAfter <= 3f);
         }
 
         [Fact]
@@ -66,9 +67,9 @@ namespace Chase.Tests
         {
             // with no heists, heat pressure never runs ahead of the clock, so the warm-up ends with no extra police
             Assert.Equal(0f, Ramp.Pressure(Ramp.WarmupSeconds, Ramp.WarmupSeconds));
-            Assert.Equal(0f, Ramp.Pressure(30f, 60f));
+            Assert.Equal(0f, Ramp.Pressure(30f, 40f));
             // a heist (20 s of pressure) still counts
-            Assert.Equal(20f, Ramp.Pressure(80f, 60f), 3);
+            Assert.Equal(20f, Ramp.Pressure(60f, 40f), 3);
             // after the warm-up the pressure grows second for second again
             Assert.Equal(40f, Ramp.Pressure(Ramp.WarmupSeconds + 40f, Ramp.WarmupSeconds + 40f), 3);
             Assert.Equal(15f, Ramp.Pressure(Ramp.WarmupSeconds + 15f, 999f), 3);

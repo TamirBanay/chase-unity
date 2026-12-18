@@ -39,6 +39,8 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - A daily challenge, the same for everyone on a given day, with its own rule and a reward
 - Close calls, crash combos, and coins
 - Fight back: drive your nose into a police car to wreck it for a bonus; a police car that hits your side or tail costs a life and coins
+- Ways past a roadblock or a SWAT truck that take skill: ramps in front of some roadblocks (hit one straight and fast to jump the block), and a charged ram (hold both sides of the screen to brake and fill a meter, let go when it's full to burst through anything)
+- First-time hint cards that explain roadblocks, ramps, SWAT, side hits, and the ram the first time you meet them
 - A gentle first two minutes of each chase: police come one at a time (up to four) and the wanted level climbs more slowly
 - Power-ups: nitro, ram (a few seconds in which every police car you touch is wrecked and nothing hurts you), and magnet
 - A garage with four cars and upgrades for speed, handling, and armor
@@ -59,6 +61,7 @@ All scripts live in `Assets/Scripts`.
 | `GameManager.cs` | The brain: game states, spawning police and coins, collisions, scoring, missions, and saving. Creates itself in any scene. |
 | `Core/GameConfig.cs` | **Every number worth tuning**, and the list of garage cars. Start tweaking the game here. |
 | `Core/SaveData.cs` | Saves coins, best time, top runs, owned cars, upgrades, missions, and settings on the device. |
+| `Core/Charge.cs`, `Core/Jump.cs` | The charged ram (hold both sides, let go to burst) and ramp jumps. Unit-tested. |
 | `Core/Style.cs`, `Core/Ranks.cs`, `Core/Daily.cs` | The style multiplier, player ranks and XP, and the daily challenge. Unit-tested. |
 | `Core/Heat.cs` | The wanted level: heat from time and heists, losing a star by escaping, and the pressure the police spawning follows. Unit-tested. |
 | `Core/Tutorial.cs` | The first-run tutorial's steps: drive, rob, deposit, then the police warning. Unit-tested. Bump `Tutorial.Version` to show a changed tutorial once more to every player. |
@@ -75,6 +78,7 @@ All scripts live in `Assets/Scripts`.
 | `World/PowerUps.cs` | Places power-ups on the map and detects pickups. |
 | `World/Traffic.cs` | Civilian cars that drive in their lane and turn at junctions. |
 | `World/Spikes.cs` | Police spike strips across the road. |
+| `World/Ramps.cs` | Ramps in front of some roadblocks. |
 | `World/Weather.cs` | Clear, rain or night for each run: the light, the fog, and the grip. |
 | `World/Objectives.cs` | The heist target, the drop-off, and the workshop: glowing beams you drive through. |
 | `World/Effects.cs` | Skid marks, smoke, and fire. |

@@ -16,6 +16,8 @@
     <Compile Include="../../Assets/Scripts/Core/Tutorial.cs" Link="Game/Tutorial.cs" />
     <Compile Include="../../Assets/Scripts/Core/Ramp.cs" Link="Game/Ramp.cs" />
     <Compile Include="../../Assets/Scripts/Core/Bump.cs" Link="Game/Bump.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Charge.cs" Link="Game/Charge.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Jump.cs" Link="Game/Jump.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
