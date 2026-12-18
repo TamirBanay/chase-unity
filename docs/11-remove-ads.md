@@ -8,6 +8,18 @@
 - No subscription and no sign-up: the purchase lives on the player's Google account.
 - Later, with more players: coin packs or special cars (needs something worth spending on first).
 
+## Optional rewarded ads on the game-over screen
+- **CONTINUE · watch ad**: up to 2 per run (`AdRewards.MaxContinues`); the second is labelled LAST CONTINUE.
+  Same revive as before: 1 heart, a short shield, nearby cops cleared.
+- **x2 COINS · watch ad**: once per run, for a run that earned coins; adds the run's coins again
+  ("+N coins from the ad" under the stats).
+- Both side by side; one alone sits in the middle. They stay after Remove ads, because the player chooses them.
+- We decided against forcing an ad to keep playing (a lives/energy gate): it drives players away in a short-run
+  arcade game and would break the Remove ads promise.
+- `Core/AdRewards.cs`, unit-tested in `AdRewardsTests`.
+- Play check (editor, fake ads): both buttons after the first bust; x2 added 40 coins (9089 -> 9129) and hid its button;
+  first continue -> playing; next bust shows LAST CONTINUE; second continue -> playing; a third is refused.
+
 ## How it works
 - `Core/RemoveAds.cs` (pure C#, unit-tested in `RemoveAdsTests`): the product id `remove_ads`, ownership check,
   buy-button label, and `RemoveAdsOffer` (offer at most once per session, never to owners, only when the store is ready).

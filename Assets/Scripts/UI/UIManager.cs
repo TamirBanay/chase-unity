@@ -16,7 +16,7 @@ namespace Chase
     public class UIManager : MonoBehaviour
     {
         public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke, OnTutorial,
-                            OnBuyRemoveAds, OnRestore, OnOfferLater;
+                            OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins;
         public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
         RectTransform smokeBtn; // the SMOKE button, bottom right: shows only when the police crowd you
         public event Action<string> OnSelectCar;
@@ -41,7 +41,8 @@ namespace Chase
         readonly List<Image> hearts = new List<Image>(), stars = new List<Image>();
         readonly List<(Text text, string key)> labels = new List<(Text, string)>();
         RectTransform heartRow;
-        Button reviveBtn;
+        Button reviveBtn, doubleBtn;
+        Text reviveText;
         Rect lastSafe;
 
         // power-up timers under the lives
@@ -161,7 +162,10 @@ namespace Chase
             topRunsText = Label(over.transform, "", 34, Muted, c, new Vector2(0, 84), new Vector2(1400, 60));
             overExtraText = Label(over.transform, "", 34, Gold, c, new Vector2(0, 30), new Vector2(1600, 50));
             overExtraText.fontStyle = Heavy;
-            reviveBtn = Btn(over.transform, "continue", c, new Vector2(0, -60), new Vector2(780, 140), Gold, Dark, () => OnRevive?.Invoke());
+            // the optional rewarded ads, side by side (one alone sits in the middle; see ShowOver)
+            reviveBtn = Btn(over.transform, "", c, new Vector2(-215, -60), new Vector2(410, 140), Gold, Dark, () => OnRevive?.Invoke(), 40);
+            reviveText = reviveBtn.GetComponentInChildren<Text>();
+            doubleBtn = Btn(over.transform, "doubleCoins", c, new Vector2(215, -60), new Vector2(410, 140), Gold, Dark, () => OnDoubleCoins?.Invoke(), 40);
             Btn(over.transform, "newrun", c, new Vector2(-200, -230), new Vector2(380, 120), CardHi, Ink, () => OnAgain?.Invoke());
             Btn(over.transform, "toGarage", c, new Vector2(200, -230), new Vector2(380, 120), CardHi, Ink, () => OnGarage?.Invoke());
 
@@ -891,13 +895,19 @@ namespace Chase
             return "";
         }
 
-        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, List<int> topRuns, int place, string extra = "")
+        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, bool lastContinue, bool canDouble,
+                             List<int> topRuns, int place, string extra = "")
         {
             Show(over);
             overExtraText.text = extra;
             overStats.text = Loc.T("overstats", seconds, coins, best);
             newBestText.gameObject.SetActive(newBest);
             reviveBtn.gameObject.SetActive(canRevive);
+            doubleBtn.gameObject.SetActive(canDouble);
+            reviveText.text = Loc.T(lastContinue ? "lastContinue" : "continue");
+            bool both = canRevive && canDouble;
+            ((RectTransform)reviveBtn.transform).anchoredPosition = new Vector2(both ? -215 : 0, -60);
+            ((RectTransform)doubleBtn.transform).anchoredPosition = new Vector2(both ? 215 : 0, -60);
 
             var line = Loc.L("topRuns") + "    ";
             for (int i = 0; i < topRuns.Count; i++)
