@@ -15,7 +15,7 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke;
+        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke, OnTutorial;
         public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
         RectTransform smokeBtn; // the SMOKE button, bottom right: shows only when the police crowd you
         public event Action<string> OnSelectCar;
@@ -236,6 +236,8 @@ namespace Chase
             privacyBtn = Btn(menu.transform, "privacy", bl, new Vector2(330, 36), new Vector2(230, 84), CardHi, Ink, () => OnPrivacy?.Invoke(), 30)
                          .gameObject;
             privacyBtn.SetActive(false);
+            // play the tutorial again (a run that starts with it), for anyone who skipped it or wants a refresher
+            Btn(menu.transform, "replayTutorial", bl, new Vector2(580, 36), new Vector2(270, 84), CardHi, Ink, () => OnTutorial?.Invoke(), 30);
 
             // ---- right: cars, upgrades for the selected car, drive ----
             var right = c;

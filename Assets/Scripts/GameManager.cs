@@ -136,6 +136,7 @@ namespace Chase
             ui.Build();
             ui.OnStart += StartRun;
             ui.OnDaily += StartDaily;
+            ui.OnTutorial += () => { save.tutorialSeen = 0; StartRun(); }; // the menu's TUTORIAL button: a run that starts with it
             ui.OnAgain += AgainAfterOver;
             ui.OnGarage += () => { pacing.RunFinished(); ToMenu(); };
             ui.OnRevive += Revive;

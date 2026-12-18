@@ -111,6 +111,7 @@ namespace Chase
             ["soundOn"] = "SOUND ON",
             ["soundOff"] = "SOUND OFF",
             ["privacy"] = "PRIVACY",
+            ["replayTutorial"] = "TUTORIAL",
             ["tutStep"] = "STEP {0}/{1}  ·  {2}",
             ["tutSkip"] = "SKIP",
             ["tut_Steer"] = "DRIVE",
