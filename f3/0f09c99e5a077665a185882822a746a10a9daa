@@ -1,0 +1,19 @@
+Assets/Scripts/World/Weather.cs
+  s_f65a1eedb9a4e2::t_8c97df2386788e 27,87-90,93,95-102,104-108,111-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "f30f09c99e5a077665a185882822a746a10a9daa",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
