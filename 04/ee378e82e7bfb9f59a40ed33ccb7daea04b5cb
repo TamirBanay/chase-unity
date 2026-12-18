@@ -1,0 +1,43 @@
+Assets/Scripts/Cars/PoliceCar.cs
+  s_f65a1eedb9a4e2::t_5ca8570059b8ed 15,74-80,108
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_b5205f86c663a8 123-127,133-136
+Assets/Scripts/Core/Smoke.cs
+  s_f65a1eedb9a4e2::t_206e1f5b78bad2 1-47
+Assets/Scripts/Core/Smoke.cs.meta
+  s_f65a1eedb9a4e2::t_4da8753fd37b77 1-2
+Assets/Scripts/Core/Tutorial.cs
+  s_f65a1eedb9a4e2::t_956e5b9a0f08eb 3,10-12,19,23-25,37-38,40,72-79,106-114
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_a9f1c095d6a602 39-43,122,149,241,250-251,304-305,668,720-722,743,796-821,987-990
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_24ebc25e1b8d3f 18-20,370-373,662-671
+Assets/Scripts/World/SmokeTrail.cs
+  s_f65a1eedb9a4e2::t_9b1a4cc046571c 1-51
+Assets/Scripts/World/SmokeTrail.cs.meta
+  s_f65a1eedb9a4e2::t_d98977bbc55774 1-2
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_54b42d091fc297 20
+Tests/Chase.Tests/SmokeTests.cs
+  s_f65a1eedb9a4e2::t_89929bee7b0180 1-45
+Tests/Chase.Tests/TutorialTests.cs
+  s_f65a1eedb9a4e2::t_b0e0f5d856efcc 59,74-81,86-96
+docs/10-ramps-charge-hints.md
+  s_f65a1eedb9a4e2::t_defa0cec268642 60-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "04ee378e82e7bfb9f59a40ed33ccb7daea04b5cb",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
