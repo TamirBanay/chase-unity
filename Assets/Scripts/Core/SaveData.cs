@@ -38,6 +38,7 @@ namespace Chase
         public bool dailyDone;
 
         public bool tutorialDone;
+        public int tutorialSeen; // the Tutorial.Version last finished or skipped; a newer tutorial shows once more
         public bool muted;
         public bool noAds; // bought "Remove ads": no interstitials (rewarded ads stay optional)
         public string language = "";

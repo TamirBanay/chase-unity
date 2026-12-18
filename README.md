@@ -43,7 +43,7 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - Three daily missions with coin rewards, and a list of your top runs
 - Arrows at the screen edge pointing at off-screen police
 - Sound effects and music generated in code, and iPhone haptics
-- A first-run tutorial, a pause screen, and a sound toggle
+- A first-run tutorial in three short steps (drive, rob, deposit) with no police until the first deposit, labels on the arrows during that run, and a Skip button; then a pause screen and a sound toggle
 - Turning 3D car previews in the garage, crash sparks, camera punch, and nitro speed lines
 - Google AdMob ads: an optional rewarded ad to continue a run, and an ad break at most every third run (none in the first two)
 - Google's consent form where the law requires it, with a Privacy button in the menu
@@ -59,6 +59,7 @@ All scripts live in `Assets/Scripts`.
 | `Core/SaveData.cs` | Saves coins, best time, top runs, owned cars, upgrades, missions, and settings on the device. |
 | `Core/Style.cs`, `Core/Ranks.cs`, `Core/Daily.cs` | The style multiplier, player ranks and XP, and the daily challenge. Unit-tested. |
 | `Core/Heat.cs` | The wanted level: heat from time and heists, losing a star by escaping, and the pressure the police spawning follows. Unit-tested. |
+| `Core/Tutorial.cs` | The first-run tutorial's steps: drive, rob, deposit, then the police warning. Unit-tested. Bump `Tutorial.Version` to show a changed tutorial once more to every player. |
 | `Core/Missions.cs` | Picks three daily missions and tracks their progress. |
 | `Core/Loc.cs` | All on-screen text in one place. |
 | `Cars/PlayerCar.cs` | Driving: the car moves forward by itself and the player only steers. Also handles power-up timers. |

@@ -36,13 +36,25 @@ namespace Chase
         public Color GoalColor => stage == Stage.Carrying ? DropColor : HeistColor;
         public Vector2 Shop => shopPos;
 
-        public void Begin(Vector2 player)
+        /// <summary>The first-run tutorial: targets close by, so the first heist is a quick win.</summary>
+        public bool Near { get; set; }
+
+        /// <param name="holdFirst">wait for ShowHeistNow before placing the first heist (the tutorial teaches steering first)</param>
+        public void Begin(Vector2 player, bool holdFirst = false)
         {
             Clear();
             stage = Stage.Waiting;
-            wait = FirstHeistDelay;
+            wait = holdFirst ? float.MaxValue : FirstHeistDelay;
             PlaceShop(player);
         }
+
+        /// <summary>Places the next heist target on the next tick, if none is up yet.</summary>
+        public void ShowHeistNow()
+        {
+            if (stage == Stage.Waiting) wait = 0f;
+        }
+
+        Vector2 HeistSpot(Vector2 player) => Near ? CityGrid.RandomRoadPoint(player, 35f, 60f) : CityGrid.RandomRoadPoint(player, 90f, 140f);
 
         /// <param name="lootValue">what the loot is worth if grabbed this frame</param>
         public HeistEvent TickHeist(float dt, Vector2 player, int lootValue)
@@ -52,7 +64,7 @@ namespace Chase
             {
                 case Stage.Waiting:
                     if ((wait -= dt) > 0f) return HeistEvent.None;
-                    heistPos = CityGrid.RandomRoadPoint(player, 90f, 140f);
+                    heistPos = HeistSpot(player);
                     heistMark = Beam("Heist", heistPos, HeistColor);
                     stage = Stage.Target;
                     return HeistEvent.None;
@@ -61,14 +73,14 @@ namespace Chase
                     float d = Vector2.Distance(player, heistPos);
                     if (d > TooFar)
                     {
-                        heistPos = CityGrid.RandomRoadPoint(player, 90f, 140f);
+                        heistPos = HeistSpot(player);
                         heistMark.position = CityGrid.ToWorld(heistPos);
                         return HeistEvent.None;
                     }
                     if (d > Reach) return HeistEvent.None;
                     Remove(ref heistMark);
                     Loot = lootValue;
-                    dropPos = CityGrid.RandomRoadPoint(player, 140f, 200f);
+                    dropPos = Near ? CityGrid.RandomRoadPoint(player, 55f, 90f) : CityGrid.RandomRoadPoint(player, 140f, 200f);
                     dropMark = Beam("Drop-off", dropPos, DropColor);
                     stage = Stage.Carrying;
                     return HeistEvent.Grabbed;

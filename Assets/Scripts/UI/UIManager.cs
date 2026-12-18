@@ -15,7 +15,7 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy;
+        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial;
         public event Action<string> OnSelectCar;
         public event Action<int> OnUpgrade;
 
@@ -68,6 +68,15 @@ namespace Chase
         RectTransform goalPill, escapeBar, escapeFill;
         Text goalText;
         const float EscapeWidth = 360f;
+
+        // first-run tutorial: the step card, and words next to the arrows and beams ("ROB", "DEPOSIT", "POLICE", "REPAIR")
+        GameObject tutorialCard, tapHalves;
+        Text tutorialStep, tutorialText;
+        readonly List<Text> goalLabels = new List<Text>();
+        Text policeLabel;
+
+        /// <summary>Puts a word next to each goal arrow and the nearest police arrow, saying what it points at.</summary>
+        public bool LabelArrows { get; set; }
 
         // style multiplier under the coins, rain streaks, rank line, ability line, the extra game-over line
         Text styleText, rankText, abilityText, overExtraText;
@@ -244,11 +253,16 @@ namespace Chase
                 a.gameObject.SetActive(false);
             }
 
-            // first-run hint: tap the left or right half of the screen
+            // words next to the arrows (and above a goal beam that is on screen), while LabelArrows is on
+            for (int i = 0; i < MaxGoalArrows; i++) goalLabels.Add(ArrowLabel(Gold));
+            policeLabel = ArrowLabel(Red);
+
+            // first-run tutorial: a step card at the top, and (in the steering step) the two halves of the screen
             tutorial = NewRect("Tutorial", hud.transform).gameObject;
+            tapHalves = NewRect("Tap halves", tutorial.transform).gameObject;
             for (int side = 0; side < 2; side++)
             {
-                var half = NewRect(side == 0 ? "Left" : "Right", tutorial.transform);
+                var half = NewRect(side == 0 ? "Left" : "Right", tapHalves.transform);
                 half.anchorMin = new Vector2(side * .5f, 0f);
                 half.anchorMax = new Vector2(side * .5f + .5f, 1f);
                 half.offsetMin = new Vector2(24, 24); half.offsetMax = new Vector2(-24, -160);
@@ -260,6 +274,15 @@ namespace Chase
                 t.fontStyle = Heavy;
                 AddShadow(t, 4);
             }
+            // the card sits at the bottom, under the arrows (they are drawn on top of it), clear of the top bar and goal line
+            var card = Box(tutorial.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, 36), new Vector2(1180, 170), 36);
+            tutorialCard = card.gameObject;
+            tutorialStep = Label(card, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(900, 50), TextAnchor.MiddleLeft);
+            tutorialStep.fontStyle = Heavy;
+            tutorialText = Label(card, "", 34, Ink, new Vector2(0, .5f), new Vector2(40, -22), new Vector2(900, 96), TextAnchor.MiddleLeft);
+            tutorialText.horizontalOverflow = HorizontalWrapMode.Wrap; // up to two lines
+            Btn(card, "tutSkip", new Vector2(1f, .5f), new Vector2(-24, 0), new Vector2(190, 96), CardHi, Ink, () => OnSkipTutorial?.Invoke(), 38);
+            tutorial.transform.SetSiblingIndex(arrowLayer.GetSiblingIndex()); // just below the arrows
             tutorial.SetActive(false);
 
             Btn(hud.transform, "", tl, new Vector2(30, -30), new Vector2(110, 110), Pill, Ink, () => OnPause?.Invoke(), 48)
@@ -533,6 +556,19 @@ namespace Chase
 
         public void ShowTutorial(bool on) => tutorial.SetActive(on);
 
+        /// <summary>
+        /// Shows one tutorial step: step and total (0 hides the step line), its words, whether the tap-left/tap-right
+        /// halves show, and whether the Skip button and card show at all. Pass null text to hide the card.
+        /// </summary>
+        public void ShowTutorialStep(int step, int total, string title, string text, bool tapHalvesOn)
+        {
+            tutorial.SetActive(true);
+            tapHalves.SetActive(tapHalvesOn);
+            tutorialCard.SetActive(text != null);
+            tutorialStep.text = step > 0 ? Loc.T("tutStep", step, total, title) : title;
+            tutorialText.text = text ?? "";
+        }
+
         public void UpdateHud(int hp, int wanted, float seconds, int coins)
         {
             int shown = Mathf.Clamp(hp, 0, hearts.Count);
@@ -582,14 +618,23 @@ namespace Chase
                 if (goals == null || cam == null || i >= goals.Count) { img.gameObject.SetActive(false); continue; }
                 var vp = cam.WorldToViewportPoint(goals[i].pos);
                 bool onScreen = vp.z > 0f && vp.x > .04f && vp.x < .96f && vp.y > .04f && vp.y < .96f;
-                if (onScreen) { img.gameObject.SetActive(false); continue; }
+                if (onScreen)
+                {
+                    img.gameObject.SetActive(false);
+                    // the beam itself is on screen: the word goes just above where it stands on the road
+                    ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, new Vector2(vp.x, vp.y), new Vector2(0, 90));
+                    continue;
+                }
                 if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
                 EdgeArrow(img, vp, .24f); // at the top, kept clear of the top bar and the goal line, which they would hide behind
                 float pulse = 1f + .08f * Mathf.Sin(Time.unscaledTime * 6f);
                 img.rectTransform.localScale = Vector3.one * pulse;
                 img.color = goals[i].color;
                 img.gameObject.SetActive(true);
+                ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, img.rectTransform.anchorMin, Inward(img.rectTransform.anchorMin, 100f));
             }
+            for (int i = 0; i < goalLabels.Count; i++)
+                if (goals == null || cam == null || i >= goals.Count) goalLabels[i].gameObject.SetActive(false);
 
             goalPill.gameObject.SetActive(!string.IsNullOrEmpty(text));
             goalText.text = text;
@@ -643,6 +688,50 @@ namespace Chase
                 img.color = col;
                 img.gameObject.SetActive(true);
             }
+            if (arrowScratch.Count > 0)
+            {
+                var at = arrows[0].rectTransform.anchorMin;
+                ShowLabel(policeLabel, Loc.T("lblPolice"), Red, at, Inward(at, 80f));
+            }
+            else policeLabel.gameObject.SetActive(false);
+        }
+
+        Text ArrowLabel(Color color)
+        {
+            var t = Label(arrowLayer, "", 34, color, new Vector2(.5f, .5f), Vector2.zero, new Vector2(320, 50));
+            t.fontStyle = Heavy;
+            AddShadow(t, 3);
+            Outline(t.gameObject, new Color(0f, 0f, 0f, .7f), 2f);
+            t.gameObject.SetActive(false);
+            return t;
+        }
+
+        /// <summary>Shows a word at a screen point (0 to 1 on each axis), nudged by 'offset' canvas units, while LabelArrows is on.</summary>
+        void ShowLabel(Text label, string word, Color color, Vector2 at, Vector2 offset)
+        {
+            bool on = LabelArrows && !string.IsNullOrEmpty(word);
+            label.gameObject.SetActive(on);
+            if (!on) return;
+            var rt = label.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(Mathf.Clamp(at.x, .1f, .9f), Mathf.Clamp(at.y, .08f, .92f));
+            rt.anchoredPosition = offset;
+            label.text = word;
+            label.color = color;
+        }
+
+        /// <summary>An offset of 'distance' canvas units from a screen-edge point toward the middle of the screen.</summary>
+        static Vector2 Inward(Vector2 at, float distance)
+        {
+            var dir = new Vector2((.5f - at.x) * Screen.width, (.5f - at.y) * Screen.height);
+            return dir.sqrMagnitude < 1f ? Vector2.zero : dir.normalized * distance;
+        }
+
+        static string GoalWord(Color c)
+        {
+            if (c == Objectives.HeistColor) return Loc.T("lblHeist");
+            if (c == Objectives.DropColor) return Loc.T("lblDrop");
+            if (c == Objectives.ShopColor) return Loc.T("lblShop");
+            return "";
         }
 
         public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, List<int> topRuns, int place, string extra = "")

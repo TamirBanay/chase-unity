@@ -107,6 +107,23 @@ namespace Chase
             ["soundOn"] = "SOUND ON",
             ["soundOff"] = "SOUND OFF",
             ["privacy"] = "PRIVACY",
+            ["tutStep"] = "STEP {0}/{1}  ·  {2}",
+            ["tutSkip"] = "SKIP",
+            ["tut_Steer"] = "DRIVE",
+            ["tut_Rob"] = "ROB",
+            ["tut_Deposit"] = "DEPOSIT",
+            ["tut_Police"] = "HERE COME THE POLICE",
+            ["tutText_Steer"] = "Your car drives by itself. Tap left or right to turn.",
+            ["tutText_Rob"] = "Follow the GOLD arrow and drive into the gold beam to rob it.",
+            ["tutText_Deposit"] = "Got the loot! Follow the GREEN arrow to the drop-off to bank it.",
+            ["tutText_Police"] = "RED arrows show where the police are. Dodge them and make them crash!",
+            ["tutFirstWin"] = "FIRST HEIST DONE!",
+            ["tutDone"] = "YOU'RE ON YOUR OWN. GOOD LUCK!",
+            ["tutShop"] = "BLUE BEAM: REPAIRS YOUR CAR",
+            ["lblHeist"] = "ROB",
+            ["lblDrop"] = "DEPOSIT",
+            ["lblShop"] = "REPAIR",
+            ["lblPolice"] = "POLICE",
         };
 
         /// <summary>The text for a key, filled in and ready to put on screen.</summary>
