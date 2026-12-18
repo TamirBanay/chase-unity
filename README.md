@@ -38,7 +38,9 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - Player ranks from XP, which unlock the garage cars and pay a bonus
 - A daily challenge, the same for everyone on a given day, with its own rule and a reward
 - Close calls, crash combos, and coins
-- Power-ups: nitro, shield, and magnet
+- Fight back: drive your nose into a police car to wreck it for a bonus; a police car that hits your side or tail costs a life and coins
+- A gentle first two minutes of each chase: police come one at a time (up to four) and the wanted level climbs more slowly
+- Power-ups: nitro, ram (a few seconds in which every police car you touch is wrecked and nothing hurts you), and magnet
 - A garage with four cars and upgrades for speed, handling, and armor
 - Three daily missions with coin rewards, and a list of your top runs
 - Arrows at the screen edge pointing at off-screen police

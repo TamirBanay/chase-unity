@@ -11,7 +11,7 @@ namespace Chase
         public float speed;
         public int hearts;
         public float invulnerable;
-        public float nitro, shield, magnet; // seconds left on each power-up
+        public float nitro, ram, magnet; // seconds left on each power-up
         public CarStats Stats { get; private set; }
 
         /// <summary>Seconds the player has been steering hard at speed (a drift).</summary>
@@ -31,7 +31,7 @@ namespace Chase
         {
             Def = def;
             Stats = stats;
-            nitro = shield = magnet = 0f;
+            nitro = ram = magnet = 0f;
             drift = 0f;
             pos = Vector2.zero;
             heading = Mathf.PI / 2f;
@@ -42,8 +42,8 @@ namespace Chase
             model = CarModel.Build(transform, def.Color, false, CopKind.Car, def.Id).model;
             if (!ring)
             {
-                // a glowing ring under the car while a shield or magnet is on
-                ring = Prims.GlowBox(transform, new Vector3(0f, .05f, 0f), new Vector3(4.6f, .03f, 4.6f), PowerUps.ShieldColor, 1.6f,
+                // a glowing ring under the car while the ram or the magnet is on
+                ring = Prims.GlowBox(transform, new Vector3(0f, .05f, 0f), new Vector3(4.6f, .03f, 4.6f), PowerUps.RamColor, 1.6f,
                                      PrimitiveType.Cylinder).transform;
             }
             ring.gameObject.SetActive(false);
@@ -103,7 +103,7 @@ namespace Chase
                 }
             }
 
-            nitro -= dt; shield -= dt; magnet -= dt;
+            nitro -= dt; ram -= dt; magnet -= dt;
             Effects.Skid(pos, heading, Mathf.Abs(steer) > .5f && speed > 16f);
             if (nitro > 0f) { Effects.Exhaust(pos, heading); Effects.Exhaust(pos, heading); }
             if (hearts == 1 && (smokeTimer -= dt) <= 0f)
@@ -111,15 +111,15 @@ namespace Chase
                 smokeTimer = .12f; // last life: the engine smokes
                 Effects.Smoke(CityGrid.ToWorld(pos + Dir * 1f, 1.2f), true);
             }
-            bool ringOn = shield > 0f || magnet > 0f;
+            bool ringOn = ram > 0f || magnet > 0f;
             ring.gameObject.SetActive(ringOn);
             if (ringOn)
             {
-                var c = shield > 0f ? PowerUps.ShieldColor : PowerUps.MagnetColor;
-                float left = shield > 0f ? shield : magnet;
+                var c = ram > 0f ? PowerUps.RamColor : PowerUps.MagnetColor;
+                float left = ram > 0f ? ram : magnet;
                 ring.GetComponent<Renderer>().sharedMaterial = Prims.Glow(c, 1.6f);
                 bool blink = left < 1.5f && Mathf.FloorToInt(left * 8f) % 2 == 0; // blinks when about to run out
-                float size = (shield > 0f ? 4.6f : 3.6f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
+                float size = (ram > 0f ? 4.6f : 3.6f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
                 ring.localScale = blink ? Vector3.zero : new Vector3(size, .03f, size);
             }
 

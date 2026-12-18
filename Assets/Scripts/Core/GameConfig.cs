@@ -38,7 +38,7 @@ namespace Chase
         public const int PowerUpsOnMap = 2;
         public const float PowerUpPickupDistance = 2.8f;
         public const float NitroSeconds = 4f, NitroSpeed = 1.45f;
-        public const float ShieldSeconds = 6f;
+        public const float RamSeconds = 6f;        // the ram power-up (see GameManager.Rammed)
         public const float MagnetSeconds = 8f, MagnetRange = 24f;
 
         // Style points

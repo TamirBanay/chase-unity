@@ -54,13 +54,19 @@ namespace Chase
         int Stars => heat.Stars;
 
         /// <summary>How many police may chase you now: grows with the heat (see Core/Heat.cs), so heists bring more and escaping fewer.</summary>
-        int MaxCopsNow => Ramp.MaxCops(Mathf.Min(Cfg.MaxCops, Cfg.CopsAtStart + Mathf.FloorToInt(heat.PressureSeconds / Cfg.SecondsPerExtraCop)), Warmup);
+        int MaxCopsNow => Ramp.MaxCops(Mathf.Min(Cfg.MaxCops, Cfg.CopsAtStart + Mathf.FloorToInt(CopPressure / Cfg.SecondsPerExtraCop)), Warmup);
+
+        /// <summary>The five-star daily starts at full difficulty, with no gentle start.</summary>
+        bool NoWarmup => dailyRun && daily.Rule == DailyRule.FiveStars;
 
         /// <summary>
         /// How far through the gentle start the run is, 0 to 1 (see Core/Ramp.cs). The five-star daily skips it.
         /// It counts from when the police start: the run's start, or the first deposit on a tutorial run.
         /// </summary>
-        float Warmup => dailyRun && daily.Rule == DailyRule.FiveStars ? 1f : Ramp.Progress(elapsed - chaseStart);
+        float Warmup => NoWarmup ? 1f : Ramp.Progress(elapsed - chaseStart);
+
+        /// <summary>The heat pressure that sets how many police come and how often; the gentle start's own seconds don't count.</summary>
+        float CopPressure => NoWarmup ? heat.PressureSeconds : Ramp.Pressure(heat.PressureSeconds, elapsed - chaseStart);
 
         float chaseStart; // run time when the police were let loose
 
@@ -233,17 +239,27 @@ namespace Chase
                 }
                 if (d < Cfg.PlayerHitDistance + cop.Radius - Cfg.CarRadius)
                 {
-                    if (player.shield > 0f && cop.kind != CopKind.Boss) { Crash(cop, true); Haptics.Play(Haptic.Medium); continue; }
+                    if (player.ram > 0f) { Rammed(cop); continue; } // the ram power-up: every hit wrecks them, no damage
                     if (player.Def.Id == "van" && !cop.Heavy) { Crash(cop, true); Haptics.Play(Haptic.Medium); continue; } // battering ram
                     if (cop.kind == CopKind.Boss)
                     {
                         cop.speed = 0f; // bounces off; the interceptor only goes down by crashing
-                        if (player.invulnerable <= 0f && player.shield <= 0f) Hurt(cop.Damage);
+                        if (player.invulnerable <= 0f) Hurt(cop.Damage);
                         if (state != State.Playing) break;
                         continue;
                     }
+                    // fighting back (see Core/Bump.cs): your nose into a police car wrecks it and pays;
+                    // a police car into your side or tail still costs a life, and now coins too.
+                    // The armoured SWAT van is too heavy to wreck head-on, and a roadblock (parked cars) is
+                    // always met nose first, so both still hurt as before; the ram power-up gets through them.
+                    var bump = Bump.Classify(player.Dir.x, player.Dir.y, cop.pos.x - player.pos.x, cop.pos.y - player.pos.y);
+                    if (bump == BumpKind.HeadOn && !cop.parked && cop.kind != CopKind.Swat) { HeadOn(cop, false); continue; }
                     Crash(cop, false);
-                    if (player.invulnerable <= 0f) Hurt(cop.Damage);
+                    if (player.invulnerable <= 0f)
+                    {
+                        if (bump != BumpKind.HeadOn) SideHit(bump);
+                        Hurt(cop.Damage);
+                    }
                     if (state != State.Playing) break;
                 }
                 else if (d > 150f) cop.dead = true; // too far behind: quietly remove
@@ -266,7 +282,7 @@ namespace Chase
             }
             if (state != State.Playing) return;
 
-            if (!tutorial.HoldsPolice && heat.Tick(dt, nearest, spotted, objectives.Carrying)) LostThem();
+            if (!tutorial.HoldsPolice && heat.Tick(dt, nearest, spotted, objectives.Carrying, Ramp.HeatRate(Warmup))) LostThem();
             TickObjectives(dt);
             if (state != State.Playing) return;
             TickTraffic(dt);
@@ -287,7 +303,7 @@ namespace Chase
 
             UpdateCoins(dt);
             ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
-            ui.UpdatePowers(player.nitro, player.shield, player.magnet);
+            ui.UpdatePowers(player.nitro, player.ram, player.magnet);
             ui.SpeedLines(player.nitro > 0f ? 1f : 0f);
             ui.SetStyle(style.Multiplier, style.Left / Style.Window);
 
@@ -309,7 +325,7 @@ namespace Chase
             if (spawnTimer <= 0f && moving < MaxCopsNow)
             {
                 SpawnCop(stars);
-                spawnTimer = Ramp.SpawnEvery(Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - heat.PressureSeconds * Cfg.SpawnSpeedUp), Warmup);
+                spawnTimer = Ramp.SpawnEvery(Mathf.Max(Cfg.SpawnEveryMin, Cfg.SpawnEveryAtStart - CopPressure * Cfg.SpawnSpeedUp), Warmup);
             }
 
             if (stars >= Cfg.RoadblockFromStars && (roadblockTimer -= dt) <= 0f)
@@ -421,7 +437,7 @@ namespace Chase
                 {
                     car.bumped = true;
                     traffic.Wreck(car, at - player.pos);
-                    if (player.shield <= 0f && player.Def.Id != "van") player.speed *= Cfg.TrafficSlowdown;
+                    if (player.ram <= 0f && player.Def.Id != "van") player.speed *= Cfg.TrafficSlowdown;
                     cam.Shake(.3f);
                     Debris.Sparks(CityGrid.ToWorld(at));
                     Sfx.Play(Sound.Crash, .35f);
@@ -444,7 +460,7 @@ namespace Chase
             if (stars >= Cfg.SpikesFromStars && (spikesTimer -= dt) <= 0f)
                 spikesTimer = TrySpikes() ? Cfg.SpikesEvery : 1f;
 
-            if (spikes.Hit(player.pos, Cfg.CarRadius, true) && player.shield <= 0f)
+            if (spikes.Hit(player.pos, Cfg.CarRadius, true) && player.ram <= 0f)
             {
                 player.speed *= .35f;
                 if (player.invulnerable <= 0f)
@@ -519,7 +535,7 @@ namespace Chase
             if (!shockReady && (shockCharge += dt) >= Cfg.ShockwaveCharge)
             {
                 shockReady = true;
-                ui.Popup(Loc.T("shockReady"), PowerUps.ShieldColor);
+                ui.Popup(Loc.T("shockReady"), PowerUps.ShockColor);
             }
             if (!shockReady) return;
             int near = 0;
@@ -537,7 +553,7 @@ namespace Chase
             Debris.Burst(CityGrid.ToWorld(player.pos), 30);
             cam.Shake(.9f);
             cam.Punch(.8f);
-            ui.Popup(Loc.T("shockwave"), PowerUps.ShieldColor);
+            ui.Popup(Loc.T("shockwave"), PowerUps.ShockColor);
             Haptics.Play(Haptic.Heavy);
         }
 
@@ -585,7 +601,7 @@ namespace Chase
             switch (kind)
             {
                 case PowerKind.Nitro: player.nitro = Cfg.NitroSeconds; Sfx.Play(Sound.Nitro); ui.Popup(Loc.T("nitro"), PowerUps.NitroColor); break;
-                case PowerKind.Shield: player.shield = Cfg.ShieldSeconds; Sfx.Play(Sound.PowerUp); ui.Popup(Loc.T("shield"), PowerUps.ShieldColor); break;
+                case PowerKind.Ram: player.ram = Cfg.RamSeconds; Sfx.Play(Sound.PowerUp); ui.BigPop(Loc.T("ramGot"), PowerUps.RamColor); break;
                 default: player.magnet = Cfg.MagnetSeconds; Sfx.Play(Sound.PowerUp); ui.Popup(Loc.T("magnet"), PowerUps.MagnetColor); break;
             }
             if (kind == PowerKind.Nitro) cam.Shake(.25f);
@@ -727,6 +743,41 @@ namespace Chase
                 ui.Popup(combo > 1 ? Loc.T("combo", combo, pay) : Loc.T("crash", pay), combo > 1 ? PopRed : PopGold);
             if (near > .5f) Haptics.Play(Haptic.Light);
             Mission(MissionKind.Crash, 1);
+        }
+
+        /// <summary>
+        /// The player drove their nose into a police car (or rammed it with the ram power-up): it is wrecked
+        /// and pays a bonus on top of the crash combo (see Core/Bump.cs), with a gold flash and a big "+N".
+        /// </summary>
+        void HeadOn(PoliceCar cop, bool rammed)
+        {
+            if (cop.dead) return;
+            Crash(cop, false); // the wreck, the shake and the sound, without the ordinary crash pay
+            runCrashes++;
+            int pay = style.Apply(Bump.HeadOnReward + crashPay.Crash(0f, elapsed));
+            runCoins += pay;
+            if (!rammed) player.speed *= Bump.HeadOnSpeedKept; // the bump costs a little speed
+            cam.Punch(.6f);
+            ui.Flash(PopGold, .3f);
+            ui.BigPop(Loc.T(rammed ? "ram" : "headOn", pay), PopGold);
+            Haptics.Play(Haptic.Medium);
+            Mission(MissionKind.Crash, 1);
+        }
+
+        /// <summary>With the ram power-up on, anything you touch is rammed; the interceptor loses a hit point instead.</summary>
+        void Rammed(PoliceCar cop)
+        {
+            if (cop.kind == CopKind.Boss) { BossHit(cop); cop.speed = 0f; return; }
+            HeadOn(cop, true);
+        }
+
+        /// <summary>A police car hit the player's side or tail: it costs coins (the life is taken by Hurt), with a red flash and a big "-N".</summary>
+        void SideHit(BumpKind bump)
+        {
+            int lose = Bump.Penalty(runCoins - banked); // coins already banked (before a continue) stay banked
+            runCoins -= lose;
+            ui.Flash(PopRed, .45f);
+            ui.BigPop(Loc.T(bump == BumpKind.Rear ? "hitRear" : "hitSide", lose), PopRed);
         }
 
         void Hurt(int damage)
