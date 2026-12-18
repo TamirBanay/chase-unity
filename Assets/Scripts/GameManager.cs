@@ -377,7 +377,11 @@ namespace Chase
             if (Vector2.Dot(junction - player.pos, axis) < 32f) junction += axis * Cfg.Cell;
             var block = junction + axis * 7.5f;
             float facing = Mathf.Atan2(side.y, side.x);
-            foreach (float o in new[] { -2.6f, 0f, 2.6f })
+            // Every roadblock has a way through besides the charged ram: a ramp in front, or a gap in the middle
+            // (two cars at the road's edges, a car's width to spare each side of the centre line).
+            bool ramp = !rampPlaced || Random.value < Cfg.RampChance;
+            rampPlaced |= ramp;
+            foreach (float o in ramp ? new[] { -2.6f, 0f, 2.6f } : new[] { -Cfg.RoadblockGapOffset, Cfg.RoadblockGapOffset })
             {
                 var cop = new GameObject("Roadblock").AddComponent<PoliceCar>();
                 cop.Init(block + side * o, facing + Random.Range(-.12f, .12f), 0f, 0f, CopKind.Car, true);
@@ -385,11 +389,9 @@ namespace Chase
             }
             ui.Popup(Loc.T("roadblock"), PopRed);
             Sfx.Play(Sound.Alert, .6f);
-            // some roadblocks get a ramp in front: hit it straight and fast to jump the block (see Core/Jump.cs)
-            bool ramp = !rampPlaced || Random.value < Cfg.RampChance;
-            rampPlaced |= ramp;
+            // the ramp: hit it straight and fast to jump the block (see Core/Jump.cs)
             if (ramp) ramps.Place(junction - axis * 10f + side * Vector2.Dot(snap - junction, side), axis);
-            Hint(ramp ? "roadblockRamp" : "roadblock");
+            Hint(ramp ? "roadblockRamp" : "roadblockGap");
             return true;
         }
 

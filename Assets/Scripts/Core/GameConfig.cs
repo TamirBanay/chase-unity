@@ -42,7 +42,8 @@ namespace Chase
         public const float NitroSeconds = 4f, NitroSpeed = 1.45f;
         public const float ChargeSlow = .45f;     // top speed while charging the ram (both sides held)
         public const float BurstSpeed = 1.7f;     // top speed during a charged burst
-        public const float RampChance = .6f;      // share of roadblocks that get a ramp in front
+        public const float RampChance = .6f;      // share of roadblocks that get a ramp in front; the rest have a gap
+        public const float RoadblockGapOffset = 3.4f; // a gap roadblock's two cars sit this far each side of the centre line
         public const float HintSeconds = 6f;      // how long a first-time hint card stays up
         public const float RamSeconds = 6f;        // the ram power-up (see GameManager.Rammed)
         public const float MagnetSeconds = 8f, MagnetRange = 24f;

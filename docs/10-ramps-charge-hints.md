@@ -6,9 +6,9 @@ ramps (3) and a charged ram (4). He also asked that the game explain them, and t
 ## 📋 Rules
 | Feature | Rule | Tuning |
 |---|---|---|
-| Ramp | 60 % of roadblocks get a yellow ramp 10 m before the junction. Hit it at 19 or faster, within 25° of the road, and the car jumps for 0.95 s (3.2 m high). In the air nothing hits it, and landing pays 15 coins and a style move. Slower or at an angle, and you roll over it into the block. | `Core/Jump.cs`, `Cfg.RampChance` |
+| Ramp or gap | Every roadblock has a way through. 60 % get a yellow ramp (the first of a run always does); the rest are two cars at the road's edges (3.4 m each side of the centre line) with a gap in the middle to thread. A ramp roadblock gets a yellow ramp 10 m before the junction. Hit it at 19 or faster, within 25° of the road, and the car jumps for 0.95 s (3.2 m high). In the air nothing hits it, and landing pays 15 coins and a style move. Slower or at an angle, and you roll over it into the block. | `Core/Jump.cs`, `Cfg.RampChance` |
 | Charged ram | Hold both sides of the screen (Space on a keyboard). The car brakes to 45 % of its top speed and doesn't steer while an orange meter fills in 1.1 s. Let go when it reads LET GO! and the car bursts for 0.8 s at 170 % speed, wrecking anything it touches: police, SWAT, roadblocks, traffic; the interceptor loses a hit point. Letting go early wastes the charge. After a burst it recharges for 5 s. | `Core/Charge.cs`, `Cfg.ChargeSlow`, `Cfg.BurstSpeed` |
-| Hints | A card at the bottom, once per player, the first time they meet: a roadblock (with or without a ramp), a missed ramp, SWAT, a hit from the side or rear, the ram power-up, or a charge let go too early. It stays 6 s and waits while the tutorial card is up. | `GameManager.Hint`, `SaveData.hintsSeen` |
+| Hints | A card at the bottom, once per player, the first time they meet: a roadblock (with a ramp or a gap), a missed ramp, SWAT, a hit from the side or rear, the ram power-up, or a charge let go too early. It stays 6 s and waits while the tutorial card is up. | `GameManager.Hint`, `SaveData.hintsSeen` |
 | Tutorial | The police step now says: head-on wrecks police; side or rear hits cost a life and coins; hold both sides and let go to smash. | `Loc tutText_Police` |
 
 The risk in the charge is the braking: the police behind you catch up while you charge.
@@ -50,3 +50,10 @@ walls (15) on their own, so at 4 stars only 4 or 5 were chasing out of a cap of 
 - Police spawn 45-62 m away (was 52-70) and gain 8 % top speed per star (was 6 %).
 - A star is lost after 8 s clear (was 5), 6 s in the sedan (was 3.5).
 - Same drive after the change: 10-11 police chasing at 4 stars, on average 1.5 within 30 m (was 0.4-0.85).
+
+## A way through every roadblock
+
+- Tester feedback: every roadblock needs a ramp or a gap. Roadblocks without a ramp now have two cars with a
+  gap in the middle (`Cfg.RoadblockGapOffset`), and their own hint card ("ROADBLOCK WITH A GAP").
+- Play check: through the gap on the centre line and 0.8 m off it, no damage and no car touched; 2.6 m off,
+  the car hits the roadblock. Over 200 roadblocks, 110 had a ramp and 90 a gap.
