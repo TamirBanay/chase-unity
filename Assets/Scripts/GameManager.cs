@@ -22,6 +22,9 @@ namespace Chase
         CityBuilder city;
         UIManager ui;
         IAdsService ads;
+        IPurchasesService shop;
+        readonly RemoveAdsOffer removeAdsOffer = new RemoveAdsOffer();
+        bool offerOpen; // the Remove ads offer is on screen, between an interstitial and the next run
 
         static readonly Color PopGold = Prims.Hex("#ffc533"), PopRed = Prims.Hex("#ff4d57"), PopBlue = Prims.Hex("#38d6ff");
 
@@ -54,7 +57,10 @@ namespace Chase
         float elapsed, spawnTimer, roadblockTimer;
         int runCoins, banked;
         readonly CrashPay crashPay = new CrashPay();
-        bool revived;
+        int continues;      // continues used this run (rewarded ads, see AdRewards)
+        bool doubled;       // the double-coins ad was used this run
+        int doubleBonus;    // coins it added, shown on the game-over screen
+        bool overNewBest;
         readonly Tutorial tutorial = new Tutorial(); // first-run steps: drive, rob, deposit (see Core/Tutorial.cs)
         bool labelArrows, shopHinted;                // the tutorial run puts words next to the arrows
         readonly AdPacing pacing = new AdPacing();
@@ -140,6 +146,7 @@ namespace Chase
             ui.OnAgain += AgainAfterOver;
             ui.OnGarage += () => { pacing.RunFinished(); ToMenu(); };
             ui.OnRevive += Revive;
+            ui.OnDoubleCoins += DoubleCoins;
             ui.OnPause += Pause;
             ui.OnResume += Resume;
             ui.OnQuit += () => { BankCoins(); ToMenu(); };
@@ -157,6 +164,19 @@ namespace Chase
             fakeAds.ui = ui;
             ads = fakeAds;
 #endif
+
+#if UNITY_EDITOR
+            shop = gameObject.AddComponent<FakePurchases>();
+#elif UNITY_ANDROID
+            shop = gameObject.AddComponent<GooglePlayPurchases>();
+#else
+            shop = new NoPurchases(); // iOS: later, with an Apple developer account
+#endif
+            shop.OnRemoveAds += RemoveAdsOwned;
+            shop.OnNote += key => { if (state == State.Menu) ui.MenuNote(key, key == "restored"); };
+            ui.OnBuyRemoveAds += () => shop.BuyRemoveAds();
+            ui.OnRestore += () => shop.Restore();
+            ui.OnOfferLater += CloseOffer;
 
             ToMenu();
         }
@@ -178,6 +198,7 @@ namespace Chase
                     break;
                 case State.Menu:
                     ui.SetPrivacyButton(ads.PrivacyOptionsRequired);
+                    ui.SetShop(shop.Ready, save.noAds, shop.RemoveAdsPrice);
                     if (startKey) StartRun();
                     break;
                 case State.Over:
@@ -1034,7 +1055,7 @@ namespace Chase
             Time.timeScale = 1f;
             ClearWorld();
             InitPlayer();
-            elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; revived = false;
+            elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; continues = 0; doubled = false; doubleBonus = 0;
             roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset(); rampPlaced = false;
             spikesTimer = Cfg.SpikesEvery; bossTimer = Cfg.BossFirstAt; styleCooldown = 0f;
             shockCharge = 0f; shockReady = false;
@@ -1152,7 +1173,38 @@ namespace Chase
         {
             yield return new WaitForSecondsRealtime(.7f); // let the explosion play
             if (state != State.Over) yield break;
-            ui.ShowOver(seconds, runCoins, save.best, newBest, !revived && ads.RewardedReady, save.topRuns, lastPlace, overExtra);
+            overNewBest = newBest;
+            ShowOverScreen();
+        }
+
+        /// <summary>The game-over screen with the rewarded ads still on offer for this run.</summary>
+        void ShowOverScreen()
+        {
+            bool ready = ads.RewardedReady;
+            string extra = doubleBonus > 0 ? overExtra + "    " + Loc.T("coinsDoubled", doubleBonus) : overExtra;
+            ui.ShowOver(Mathf.FloorToInt(elapsed), runCoins + doubleBonus, save.best, overNewBest,
+                        AdRewards.CanContinue(continues, ready), AdRewards.IsLastContinue(continues),
+                        AdRewards.CanDouble(doubled, runCoins, ready), save.topRuns, lastPlace, extra);
+        }
+
+        /// <summary>"x2 COINS": a rewarded ad that adds the run's coins again, once per run.</summary>
+        void DoubleCoins()
+        {
+            if (state != State.Over || !AdRewards.CanDouble(doubled, runCoins, ads.RewardedReady)) return;
+            doubled = true;
+            state = State.Ad;
+            ads.ShowRewarded(watched =>
+            {
+                state = State.Over;
+                if (watched)
+                {
+                    doubleBonus = AdRewards.DoubleBonus(runCoins);
+                    save.coins += doubleBonus;
+                    save.Save();
+                    Sfx.Play(Sound.Mission);
+                }
+                ShowOverScreen();
+            });
         }
 
         /// <summary>"New run" on the game-over screen: an interstitial first when one is due (see AdPacing).</summary>
@@ -1163,20 +1215,50 @@ namespace Chase
             if (pacing.InterstitialDue(save.noAds) && ads.InterstitialReady)
             {
                 state = State.Ad;
-                ads.ShowInterstitial(() => { pacing.InterstitialShown(); Begin(lastDaily); });
+                ads.ShowInterstitial(() => { pacing.InterstitialShown(); AfterInterstitial(); });
                 return;
             }
             Begin(lastDaily);
         }
 
+        /// <summary>After an interstitial: once per session, offer Remove ads before the next run starts.</summary>
+        void AfterInterstitial()
+        {
+            if (removeAdsOffer.ShouldOffer(save.noAds, shop.Ready))
+            {
+                removeAdsOffer.Offered();
+                offerOpen = true;
+                state = State.Ad;
+                ui.ShowOffer(shop.RemoveAdsPrice);
+                return;
+            }
+            Begin(lastDaily);
+        }
+
+        void CloseOffer()
+        {
+            if (!offerOpen) return;
+            offerOpen = false;
+            Begin(lastDaily);
+        }
+
+        /// <summary>Remove ads is owned (bought now, or found on the account): no more interstitials, saved at once.</summary>
+        void RemoveAdsOwned()
+        {
+            bool isNew = !save.noAds;
+            if (isNew) { save.noAds = true; save.Save(); }
+            if (offerOpen) CloseOffer(); // bought from the offer: on with the run
+            else if (isNew && state == State.Menu) ui.MenuNote("adsRemoved", true);
+        }
+
         void Revive()
         {
-            if (revived || state != State.Over) return;
-            revived = true;
+            if (state != State.Over || !AdRewards.CanContinue(continues, ads.RewardedReady)) return;
+            continues++;
             state = State.Ad;
             ads.ShowRewarded(watched =>
             {
-                if (!watched) { state = State.Over; ui.ShowOver(Mathf.FloorToInt(elapsed), runCoins, save.best, false, false, save.topRuns, lastPlace, overExtra); return; }
+                if (!watched) { state = State.Over; ShowOverScreen(); return; } // no reward: the screen again, this continue used
                 if (lastPlace > 0) { save.topRuns.Remove(recorded); save.Save(); lastPlace = 0; }
                 for (int i = cops.Count - 1; i >= 0; i--)
                     if (Vector2.Distance(cops[i].pos, player.pos) < 60f) { Prims.Recycle(cops[i].gameObject); cops.RemoveAt(i); }

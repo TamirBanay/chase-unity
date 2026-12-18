@@ -15,7 +15,8 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke, OnTutorial;
+        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke, OnTutorial,
+                            OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins;
         public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
         RectTransform smokeBtn; // the SMOKE button, bottom right: shows only when the police crowd you
         public event Action<string> OnSelectCar;
@@ -31,13 +32,17 @@ namespace Chase
         Font font;
         Sprite rounded, circle, arrow;
         RectTransform safe, carGrid, missionList, upgradeRow, arrowLayer;
-        GameObject hud, menu, over, ad, pause, tutorial;
+        GameObject hud, menu, over, ad, pause, tutorial, offer;
+        GameObject removeAdsBtn, restoreBtn;
+        Text removeAdsText, offerBuyText, storeNote;
+        string shownPrice;
         GameObject privacyBtn;
         Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText, adTitle;
         readonly List<Image> hearts = new List<Image>(), stars = new List<Image>();
         readonly List<(Text text, string key)> labels = new List<(Text, string)>();
         RectTransform heartRow;
-        Button reviveBtn;
+        Button reviveBtn, doubleBtn;
+        Text reviveText;
         Rect lastSafe;
 
         // power-up timers under the lives
@@ -157,7 +162,10 @@ namespace Chase
             topRunsText = Label(over.transform, "", 34, Muted, c, new Vector2(0, 84), new Vector2(1400, 60));
             overExtraText = Label(over.transform, "", 34, Gold, c, new Vector2(0, 30), new Vector2(1600, 50));
             overExtraText.fontStyle = Heavy;
-            reviveBtn = Btn(over.transform, "continue", c, new Vector2(0, -60), new Vector2(780, 140), Gold, Dark, () => OnRevive?.Invoke());
+            // the optional rewarded ads, side by side (one alone sits in the middle; see ShowOver)
+            reviveBtn = Btn(over.transform, "", c, new Vector2(-215, -60), new Vector2(410, 140), Gold, Dark, () => OnRevive?.Invoke(), 40);
+            reviveText = reviveBtn.GetComponentInChildren<Text>();
+            doubleBtn = Btn(over.transform, "doubleCoins", c, new Vector2(215, -60), new Vector2(410, 140), Gold, Dark, () => OnDoubleCoins?.Invoke(), 40);
             Btn(over.transform, "newrun", c, new Vector2(-200, -230), new Vector2(380, 120), CardHi, Ink, () => OnAgain?.Invoke());
             Btn(over.transform, "toGarage", c, new Vector2(200, -230), new Vector2(380, 120), CardHi, Ink, () => OnGarage?.Invoke());
 
@@ -175,6 +183,16 @@ namespace Chase
             AddShadow(paused, 6);
             Btn(pause.transform, "resume", c, new Vector2(0, 30), new Vector2(560, 140), Gold, Dark, () => OnResume?.Invoke());
             Btn(pause.transform, "quit", c, new Vector2(0, -140), new Vector2(560, 120), CardHi, Ink, () => OnQuit?.Invoke());
+
+            // ---- Remove ads offer (after an interstitial, once per session) ----
+            offer = Screen_("Remove ads offer", true);
+            var offerTitle = L(Label(offer.transform, "", 120, Gold, c, new Vector2(0, 230), new Vector2(1400, 150)), "offerTitle");
+            offerTitle.fontStyle = Heavy;
+            AddShadow(offerTitle, 6);
+            L(Label(offer.transform, "", 44, Ink, c, new Vector2(0, 100), new Vector2(1500, 70)), "offerText");
+            offerBuyText = Btn(offer.transform, "", c, new Vector2(0, -60), new Vector2(720, 140), Gold, Dark, () => OnBuyRemoveAds?.Invoke(), 50)
+                           .GetComponentInChildren<Text>();
+            Btn(offer.transform, "offerLater", c, new Vector2(0, -220), new Vector2(420, 110), CardHi, Ink, () => OnOfferLater?.Invoke());
 
             Relabel();
         }
@@ -251,6 +269,15 @@ namespace Chase
             upgradeRow = NewRect("Upgrades", rightCol, false);
             Place(upgradeRow, right, new Vector2(0, -40), new Vector2(820, 210));
             Btn(rightCol, "drive", right, new Vector2(0, -300), new Vector2(560, 140), Gold, Dark, () => OnStart?.Invoke(), 64);
+            // the one in-app purchase, under DRIVE; both stay hidden until the store can sell (see SetShop)
+            var removeAds = Btn(rightCol, "", right, new Vector2(-200, -445), new Vector2(420, 84), CardHi, Gold, () => OnBuyRemoveAds?.Invoke(), 30);
+            removeAdsBtn = removeAds.gameObject;
+            removeAdsText = removeAds.GetComponentInChildren<Text>();
+            restoreBtn = Btn(rightCol, "restore", right, new Vector2(230, -445), new Vector2(400, 84), CardHi, Ink, () => OnRestore?.Invoke(), 28)
+                         .gameObject;
+            removeAdsBtn.SetActive(false);
+            restoreBtn.SetActive(false);
+            storeNote = Label(rightCol, "", 28, Gold, right, new Vector2(0, -515), new Vector2(820, 40));
         }
 
         void BuildHud()
@@ -509,6 +536,7 @@ namespace Chase
             bestText.text = Loc.T("best", save.best);
             bankText.text = Loc.T("coins", save.coins);
             msgText.text = message;
+            storeNote.text = "";
             soundText.text = Loc.T(save.muted ? "soundOff" : "soundOn");
             int rank = Ranks.RankOf(save.xp);
             rankText.text = Loc.T("rank", rank, Ranks.NameOf(rank)) + "     " + Loc.T("rankXp", save.xp, Ranks.XpFor(rank + 1));
@@ -867,13 +895,19 @@ namespace Chase
             return "";
         }
 
-        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, List<int> topRuns, int place, string extra = "")
+        public void ShowOver(int seconds, int coins, int best, bool newBest, bool canRevive, bool lastContinue, bool canDouble,
+                             List<int> topRuns, int place, string extra = "")
         {
             Show(over);
             overExtraText.text = extra;
             overStats.text = Loc.T("overstats", seconds, coins, best);
             newBestText.gameObject.SetActive(newBest);
             reviveBtn.gameObject.SetActive(canRevive);
+            doubleBtn.gameObject.SetActive(canDouble);
+            reviveText.text = Loc.T(lastContinue ? "lastContinue" : "continue");
+            bool both = canRevive && canDouble;
+            ((RectTransform)reviveBtn.transform).anchoredPosition = new Vector2(both ? -215 : 0, -60);
+            ((RectTransform)doubleBtn.transform).anchoredPosition = new Vector2(both ? 215 : 0, -60);
 
             var line = Loc.L("topRuns") + "    ";
             for (int i = 0; i < topRuns.Count; i++)
@@ -894,6 +928,32 @@ namespace Chase
             if (privacyBtn.activeSelf != on) privacyBtn.SetActive(on);
         }
 
+        /// <summary>The menu's Remove ads and Restore buttons: shown only when the store can sell; Remove ads hides once owned.</summary>
+        public void SetShop(bool ready, bool noAds, string price)
+        {
+            bool buy = ready && !noAds;
+            if (removeAdsBtn.activeSelf != buy) removeAdsBtn.SetActive(buy);
+            if (restoreBtn.activeSelf != ready) restoreBtn.SetActive(ready);
+            if (buy && shownPrice != price)
+            {
+                shownPrice = price;
+                removeAdsText.text = RemoveAds.BuyLabel(Loc.T("removeAds"), price);
+            }
+        }
+
+        /// <summary>A short store result under the store buttons. Good news in gold, problems in red.</summary>
+        public void MenuNote(string key, bool good)
+        {
+            storeNote.text = Loc.T(key);
+            storeNote.color = good ? Gold : Red;
+        }
+
+        public void ShowOffer(string price)
+        {
+            Show(offer);
+            offerBuyText.text = RemoveAds.BuyLabel(Loc.T("removeAds"), price);
+        }
+
         public void ShowPause()
         {
             Show(pause);
@@ -904,7 +964,7 @@ namespace Chase
 
         void Show(GameObject which)
         {
-            foreach (var s in new[] { hud, menu, over, ad, pause }) s.SetActive(s == which);
+            foreach (var s in new[] { hud, menu, over, ad, pause, offer }) s.SetActive(s == which);
             CarPreview.Active = which == menu;
         }
 
