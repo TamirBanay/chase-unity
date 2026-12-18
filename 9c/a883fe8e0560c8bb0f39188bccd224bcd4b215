@@ -1,0 +1,35 @@
+Assets/Scripts/Cars/PoliceCar.cs
+  s_f65a1eedb9a4e2::t_c73f307a9bdf99 71-73,99-100,109-111
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_5578574bdf64ed 14-15,24,74
+Assets/Scripts/Core/Heat.cs
+  s_f65a1eedb9a4e2::t_ea0368b938d754 17
+Assets/Scripts/Core/Ramp.cs
+  s_f65a1eedb9a4e2::t_bd47245f097be8 59-62
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_1e29645b3e9550 465-466,468,788,792
+Tests/Chase.Tests/HeatTests.cs
+  s_f65a1eedb9a4e2::t_29766aa135e040 73
+Tests/Chase.Tests/RampTests.cs
+  s_f65a1eedb9a4e2::t_e96df6dbd4302e 19-20,66,68-73,75-76
+docs/08-traffic-abilities-ranks.md
+  s_f65a1eedb9a4e2::t_ea2486dd2c7ac8 8-9
+docs/10-ramps-charge-hints.md
+  s_f65a1eedb9a4e2::t_a0e160ab367ddb 40-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "9ca883fe8e0560c8bb0f39188bccd224bcd4b215",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
