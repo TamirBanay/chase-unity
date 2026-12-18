@@ -1,0 +1,49 @@
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_b28c081c20a2e1 15-23,31,43,59-64,69-71,73-74,76-87,106-110,140-142,148,152-153,156,167-186
+Assets/Scripts/Core/Charge.cs
+  s_f65a1eedb9a4e2::t_76cf08f790d718 1-58
+Assets/Scripts/Core/Charge.cs.meta
+  s_f65a1eedb9a4e2::t_ac17a8644025bd 1-2
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_9e705088803f82 41-44
+Assets/Scripts/Core/Jump.cs
+  s_f65a1eedb9a4e2::t_14bb8c3c5e018f 1-27
+Assets/Scripts/Core/Jump.cs.meta
+  s_f65a1eedb9a4e2::t_b4ee8cf8f52a61 1-2
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_e3f36e372131dc 123-142
+Assets/Scripts/Core/SaveData.cs
+  s_f65a1eedb9a4e2::t_b6f887bbb94700 41,82
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_be0bacdc7adb9b 37-39,115,199,201-204,249-250,386-389,448,452,472,476,617,685-686,688,692-694,702,705-778,800,870,938-941
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_5d129454fffac0 99-103,327-336,359-367,656-686
+Assets/Scripts/World/Ramps.cs
+  s_f65a1eedb9a4e2::t_2dbafc4d2c61e1 1-78
+Assets/Scripts/World/Ramps.cs.meta
+  s_f65a1eedb9a4e2::t_a5109d2d8976bd 1-2
+README.md
+  s_f65a1eedb9a4e2::t_f19164ef2dfa74 42-43,64,81
+Tests/Chase.Tests/ChargeJumpTests.cs
+  s_f65a1eedb9a4e2::t_7fd26f014b9035 1-102
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_e8cbabf1ad1210 19-20
+docs/10-ramps-charge-hints.md
+  s_f65a1eedb9a4e2::t_83338a1bd5ed16 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "ff86f0c375c6887f0895aebe3c28b75f40264ba9",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
