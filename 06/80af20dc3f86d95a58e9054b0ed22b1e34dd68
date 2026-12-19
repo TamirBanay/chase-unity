@@ -1,0 +1,25 @@
+Assets/Scripts/Core/PowerBar.cs
+  s_f65a1eedb9a4e2::t_43bce7d0603e20 21-23
+README.md
+  s_f65a1eedb9a4e2::t_e7c00c75de2d05 42
+Tests/Chase.Tests/PowerBarTests.cs
+  s_f65a1eedb9a4e2::t_18e10e9ad6fa33 22-23,25,28,36,40,43,58
+docs/13-power-bar.md
+  s_f65a1eedb9a4e2::t_1612af523b249e 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "0680af20dc3f86d95a58e9054b0ed22b1e34dd68",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
