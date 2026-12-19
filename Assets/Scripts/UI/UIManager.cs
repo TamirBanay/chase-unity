@@ -34,7 +34,14 @@ namespace Chase
         RectTransform powerFill;
         Image powerFillImg;
         const float PowerBarWidth = 880f;
+        // the power buttons, bigger than before (they were 170x124: hard to hit with a thumb mid-chase)
+        const float PowerBtnW = 210f, PowerBtnH = 150f, PowerBtnGap = 222f, PowerBtnY = 24f;
         readonly RectTransform[] powerBtns = new RectTransform[PowerBar.Count];
+        // each button's touch area: wider than the button (no gaps between them) and down to the screen's edge
+        readonly RectTransform[] powerHits = new RectTransform[PowerBar.Count];
+        RectTransform powerBarRect;
+        // feedback: a press-in on a buy, a shake when the bar is too low (seconds since each)
+        readonly float[] powerPressAge = { 9f, 9f, 9f, 9f }, powerDenyAge = { 9f, 9f, 9f, 9f };
         readonly GameObject[] powerStars = new GameObject[PowerBar.Count];
         readonly Image[] powerImgs = new Image[PowerBar.Count];
         readonly Text[] powerNames = new Text[PowerBar.Count], powerCosts = new Text[PowerBar.Count];
@@ -250,7 +257,7 @@ namespace Chase
         const FontStyle Heavy = FontStyle.Normal;
 
         const float ColW = 840f;
-        const float CardY = 214f; // the tutorial and hint cards' bottom edge: just above the power bar
+        const float CardY = 240f; // the tutorial and hint cards' bottom edge: just above the power bar
         RectTransform leftCol, rightCol;
 
         /// <summary>Scales the two menu columns down when the screen is too narrow for both side by side.</summary>
@@ -456,7 +463,8 @@ namespace Chase
 
             // the power bar: bottom centre, between the thumbs, so steering at the screen's edges doesn't hit it
             powerStrip = NewRect("Power bar", hud.transform).gameObject;
-            var bar = Box(powerStrip.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 162), new Vector2(PowerBarWidth + 20f, 34), 17);
+            var bar = Box(powerStrip.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, PowerBtnY + PowerBtnH + 14f), new Vector2(PowerBarWidth + 20f, 34), 17);
+            powerBarRect = bar;
             powerFill = Box(bar, rounded, PowerGold, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(0, 20), 10);
             powerFillImg = powerFill.GetComponent<Image>();
             for (int i = 0; i < PowerBar.Count; i++)
@@ -469,17 +477,27 @@ namespace Chase
             {
                 int index = i;
                 var p = (PowerChoice)i;
-                var b = (RectTransform)Btn(powerStrip.transform, "", new Vector2(.5f, 0f), new Vector2((i - (PowerBar.Count - 1) * .5f) * 182f, 24), new Vector2(170, 124),
-                                           PowerColor(p), Dark, () => OnPower?.Invoke(index), 30, false).transform;
+                var button = Btn(powerStrip.transform, "", new Vector2(.5f, 0f), new Vector2((i - (PowerBar.Count - 1) * .5f) * PowerBtnGap, PowerBtnY),
+                                 new Vector2(PowerBtnW, PowerBtnH), PowerColor(p), Dark, () => { }, 30, false);
+                button.onClick.RemoveAllListeners(); // fires on touch-down instead (PressDown), not on release
+                button.gameObject.AddComponent<PressDown>().OnDown = () => OnPower?.Invoke(index);
+                var b = (RectTransform)button.transform;
                 powerBtns[i] = b;
+                // the touch area: the full slot between neighbours, from the screen's bottom edge to a little above
+                var hit = NewRect("Hit area", b, false);
+                Place(hit, new Vector2(.5f, 0f), new Vector2(0, -PowerBtnY), new Vector2(PowerBtnGap, PowerBtnH + PowerBtnY + 30f));
+                var hitImg = hit.gameObject.AddComponent<Image>();
+                hitImg.color = Color.clear;
+                hitImg.raycastTarget = true;
+                powerHits[i] = hit;
                 powerImgs[i] = b.GetComponent<Image>();
                 var fg = p == PowerChoice.Shadow ? Ink : Dark;
-                powerNames[i] = L(Label(b, "", 30, fg, new Vector2(.5f, .5f), new Vector2(0, 20), new Vector2(170, 50)), PowerNameKeys[i]);
+                powerNames[i] = L(Label(b, "", 34, fg, new Vector2(.5f, .5f), new Vector2(0, 26), new Vector2(PowerBtnW, 50)), PowerNameKeys[i]);
                 powerNames[i].fontStyle = Heavy;
                 // the car's signature power (see Core/CarPerks.cs): a gold dot in the corner
                 powerStars[i] = Box(b, circle, PowerGold, new Vector2(1f, 1f), new Vector2(-14, -14), new Vector2(26, 26), 0).gameObject;
                 powerStars[i].SetActive(false);
-                powerCosts[i] = Label(b, PowerBar.Cost(p).ToString("0"), 34, fg, new Vector2(.5f, .5f), new Vector2(0, -26), new Vector2(170, 50));
+                powerCosts[i] = Label(b, PowerBar.Cost(p).ToString("0"), 40, fg, new Vector2(.5f, .5f), new Vector2(0, -30), new Vector2(PowerBtnW, 56));
                 powerCosts[i].fontStyle = Heavy;
             }
             powerStrip.SetActive(false);
@@ -989,7 +1007,12 @@ namespace Chase
                 powerCosts[i].text = running ? Mathf.CeilToInt(runningLeft[i]).ToString() + "s" : PowerBar.Cost(p).ToString("0");
                 float scale = 1f + .25f * Mathf.Max(0f, 1f - powerPopAge[i] * 4f);
                 if (pulse[i] && canBuy[i]) scale *= 1f + .08f * Mathf.Sin(Time.unscaledTime * 9f);
+                // bought: pressed in, springing back; too low: a quick side-to-side shake
+                powerPressAge[i] += dt; powerDenyAge[i] += dt;
+                scale *= .86f + .14f * Mathf.Clamp01(powerPressAge[i] / .18f);
                 powerBtns[i].localScale = Vector3.one * scale;
+                float shake = powerDenyAge[i] < .3f ? Mathf.Sin(powerDenyAge[i] * 70f) * 14f * (1f - powerDenyAge[i] / .3f) : 0f;
+                powerBtns[i].anchoredPosition = new Vector2((i - (PowerBar.Count - 1) * .5f) * PowerBtnGap + shake, PowerBtnY);
             }
         }
 
@@ -1015,9 +1038,16 @@ namespace Chase
         public bool OverPowers(Vector2 screen)
         {
             if (!powerStrip || !powerStrip.activeInHierarchy) return false;
-            foreach (var b in powerBtns)
-                if (RectTransformUtility.RectangleContainsScreenPoint(b, screen, null)) return true;
-            return false;
+            // the whole strip: each button's wide touch area and the bar above them, so a near-miss doesn't steer
+            foreach (var h in powerHits)
+                if (RectTransformUtility.RectangleContainsScreenPoint(h, screen, null)) return true;
+            return RectTransformUtility.RectangleContainsScreenPoint(powerBarRect, screen, null);
+        }
+
+        /// <summary>Feedback on a power button: pressed in when bought, a shake when it can't be bought now.</summary>
+        public void PowerFeedback(int i, bool bought)
+        {
+            if (bought) powerPressAge[i] = 0f; else powerDenyAge[i] = 0f;
         }
 
         /// <summary>"BEST 1:23" under the time; it pulses gold when the record is near, and says NEW RECORD once it's beaten.</summary>
@@ -1106,7 +1136,11 @@ namespace Chase
                 img.rectTransform.localScale = Vector3.one * pulse;
                 img.color = goals[i].color;
                 img.gameObject.SetActive(true);
-                ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, img.rectTransform.anchorMin, Inward(img.rectTransform.anchorMin, 100f));
+                // two goal arrows side by side (say DEPOSIT and REPAIR): the second word goes further in, so they don't overlap
+                float inward = 100f;
+                if (i > 0 && goalArrows[0].gameObject.activeSelf
+                    && Vector2.Distance(goalArrows[0].rectTransform.anchorMin, img.rectTransform.anchorMin) < .12f) inward += 55f;
+                ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, img.rectTransform.anchorMin, Inward(img.rectTransform.anchorMin, inward));
             }
             for (int i = 0; i < goalLabels.Count; i++)
                 if (goals == null || cam == null || i >= goals.Count) goalLabels[i].gameObject.SetActive(false);
@@ -1124,7 +1158,7 @@ namespace Chase
         /// topLimit: how far up from the centre it may go (the bottom edge is always .43).
         /// </summary>
         const float PowerBandHalfWidth = .24f; // the power bar and buttons span the bottom middle of the screen...
-        const float PowerBandLimit = .25f;     // ...up to about a quarter of its height: arrows stay above that
+        const float PowerBandLimit = .23f;     // ...up to about a quarter of its height: arrows stay above that
                 void EdgeArrow(Image img, Vector3 vp, float topLimit)
         {
             float dx = vp.x - .5f, dy = vp.y - .5f;

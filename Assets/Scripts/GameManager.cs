@@ -958,12 +958,18 @@ namespace Chase
 
         void TryPower(PowerChoice p)
         {
-            if (!Usable(p)) return;
+            // every tap answers: a shake and a buzz when it can't be bought now, a press-in and a tap when it is
+            if (!Usable(p)) { ui.PowerFeedback((int)p, false); Haptics.Play(Haptic.Fail); return; }
             if (!powerBar.Buy(p))
             {
+                ui.PowerFeedback((int)p, false);
+                Haptics.Play(Haptic.Fail);
+                Sfx.Play(Sound.Click, .5f);
                 ui.Popup(Loc.T("pwNeed", Mathf.CeilToInt(PowerBar.Cost(p) - powerBar.Level)), PopRed);
                 return;
             }
+            ui.PowerFeedback((int)p, true);
+            Haptics.Play(Haptic.Medium);
             var color = UIManager.PowerColor(p);
             bool powerStep = tutorial.Stage == TutorialStage.Power; // 
             switch (p)
