@@ -56,8 +56,7 @@ namespace Chase
         readonly Style style = new Style();
         Helicopter heli;
         bool spotted;
-        float bossTimer, spikesTimer, shockCharge, styleCooldown;
-        bool shockReady;
+        float bossTimer, spikesTimer, styleCooldown;
         int runCrashes, runHeists, runEscapes, runBosses, xpGranted;
         bool dailyRun, lastDaily, dailyWon;
         Daily.Challenge daily;
@@ -293,7 +292,7 @@ namespace Chase
                 {
                     nearest = Mathf.Min(nearest, d);
                     if (d < Smoke.Range) near++;
-                    if (smokeTrail.Inside(cop.pos)) cop.confused = Smoke.ConfuseSeconds;
+                    if (smokeTrail.Inside(cop.pos)) cop.confused = CarPerks.ConfuseSeconds(player.Def.Id);
                     if (d < Cfg.ThreadDistance)
                     {
                         var to = cop.pos - player.pos;
@@ -358,7 +357,6 @@ namespace Chase
             TickSpikes(dt, stars);
             if (state != State.Playing) return;
             TickStyle(dt, nearest, copLeft && copRight);
-            TickShockwave(dt);
             TickDaily();
 
             for (int i = cops.Count - 1; i >= 0; i--)
@@ -614,32 +612,20 @@ namespace Chase
             Sfx.Play(Sound.NearMiss, .5f);
         }
 
-        /// <summary>Turbo Taxi's ability: every so often, a blast that wrecks the police around it.</summary>
-        void TickShockwave(float dt)
+        /// <summary>Turbo Taxi's SMASH (see Core/CarPerks.cs): a blast that wrecks every police car around it.</summary>
+        void Shockwave()
         {
-            if (player.Def.Id != "turbo") return;
-            if (!shockReady && (shockCharge += dt) >= Cfg.ShockwaveCharge)
-            {
-                shockReady = true;
-                ui.Popup(Loc.T("shockReady"), PowerUps.ShockColor);
-            }
-            if (!shockReady) return;
-            int near = 0;
-            foreach (var cop in cops)
-                if (!cop.dead && !cop.parked && Vector2.Distance(cop.pos, player.pos) < Cfg.ShockwaveRadius) near++;
-            if (near < Cfg.ShockwaveMinCops) return;
-
-            shockReady = false;
-            shockCharge = 0f;
             foreach (var cop in cops)
             {
                 if (cop.dead || Vector2.Distance(cop.pos, player.pos) >= Cfg.ShockwaveRadius) continue;
                 if (cop.kind == CopKind.Boss) BossHit(cop); else Crash(cop, true);
             }
             Debris.Burst(CityGrid.ToWorld(player.pos), 30);
+            Sfx.Play(Sound.Nitro);
             cam.Shake(.9f);
             cam.Punch(.8f);
-            ui.Popup(Loc.T("shockwave"), PowerUps.ShockColor);
+            ui.Flash(PowerUps.ShockColor, .3f);
+            ui.BigPop(Loc.T("shockwave"), PowerUps.ShockColor);
             Haptics.Play(Haptic.Heavy);
         }
 
@@ -936,7 +922,7 @@ namespace Chase
             switch (p)
             {
                 case PowerChoice.Boost:
-                    player.nitro = Mathf.Max(player.nitro, PowerBar.BoostSeconds);
+                    player.nitro = Mathf.Max(player.nitro, CarPerks.BoostSeconds(player.Def.Id));
                     Sfx.Play(Sound.Nitro);
                     cam.Shake(.25f);
                     ui.BigPop(Loc.T("pwBoostGo"), color);
@@ -948,7 +934,8 @@ namespace Chase
                     ui.BigPop(Loc.T("smokeGo"), color);
                     break;
                 case PowerChoice.Smash:
-                    player.burst = Charge.ButtonBurstSeconds; // long enough to reach a roadblock ahead
+                    if (CarPerks.SmashIsShockwave(player.Def.Id)) { Shockwave(); break; } // Turbo Taxi
+                    player.burst = CarPerks.SmashSeconds(player.Def.Id); // long enough to reach a roadblock ahead
                     Burst();
                     break;
                 default:
@@ -1225,11 +1212,12 @@ namespace Chase
             Time.timeScale = 1f;
             ClearWorld();
             InitPlayer();
-            run = new RunStats(); lastHit = ""; copSerial = 0;
+            run = new RunStats { car = save.car }; lastHit = ""; copSerial = 0;
+            ui.SetSignature(CarPerks.Signature(save.car), CarPerks.SmashIsShockwave(save.car));
             elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; continues = 0; doubled = false; doubleBonus = 0;
             roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset(); rampPlaced = false;
             spikesTimer = Cfg.SpikesEvery; bossTimer = Cfg.BossFirstAt; styleCooldown = 0f;
-            shockCharge = 0f; shockReady = false; recordShown = false;
+            recordShown = false;
             runCrashes = runHeists = runEscapes = runBosses = xpGranted = 0;
             style.Reset();
             heat.Reset();

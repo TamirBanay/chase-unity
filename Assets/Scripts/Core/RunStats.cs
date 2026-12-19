@@ -18,6 +18,7 @@ namespace Chase
         public int coins, heists, deposits, cells, peakCops;
         public float firstPowerAt = -1f;            // seconds into the run of the first power bought, -1 for none
         public int[] bought = new int[PowerBar.Count]; // powers bought, by PowerChoice
+        public string car = "";                     // the car driven (see Core/CarPerks.cs)
         public string death = "";                   // what ended the run: side, rear, roadblock, swat, boss, spikes
 
         public void Coins(int n) { if (n > 0) coins += n; }
@@ -41,9 +42,9 @@ namespace Chase
         public string Summary()
         {
             var c = CultureInfo.InvariantCulture;
-            return string.Format(c, "{0:0}s, {1} coins ({2:0.0}/min), {3} heists, {4} deposits, {9} cells, first power {5}, bought {6}, peak police {7}, ended by {8}",
+            return string.Format(c, "{10}: {0:0}s, {1} coins ({2:0.0}/min), {3} heists, {4} deposits, {9} cells, first power {5}, bought {6}, peak police {7}, ended by {8}",
                 seconds, coins, CoinsPerMinute, heists, deposits, firstPowerAt < 0f ? "none" : firstPowerAt.ToString("0", c) + "s",
-                string.Join("/", Array.ConvertAll(bought, b => b.ToString(c))), peakCops, death == "" ? "?" : death, cells);
+                string.Join("/", Array.ConvertAll(bought, b => b.ToString(c))), peakCops, death == "" ? "?" : death, cells, car == "" ? "?" : car);
         }
 
         // ---- the log of recent runs ----

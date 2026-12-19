@@ -35,6 +35,7 @@ namespace Chase
         Image powerFillImg;
         const float PowerBarWidth = 880f;
         readonly RectTransform[] powerBtns = new RectTransform[PowerBar.Count];
+        readonly GameObject[] powerStars = new GameObject[PowerBar.Count];
         readonly Image[] powerImgs = new Image[PowerBar.Count];
         readonly Text[] powerNames = new Text[PowerBar.Count], powerCosts = new Text[PowerBar.Count];
         readonly bool[] powerCouldBuy = new bool[PowerBar.Count];
@@ -453,6 +454,9 @@ namespace Chase
                 var fg = p == PowerChoice.Shadow ? Ink : Dark;
                 powerNames[i] = L(Label(b, "", 30, fg, new Vector2(.5f, .5f), new Vector2(0, 20), new Vector2(170, 50)), PowerNameKeys[i]);
                 powerNames[i].fontStyle = Heavy;
+                // the car's signature power (see Core/CarPerks.cs): a gold dot in the corner
+                powerStars[i] = Box(b, circle, PowerGold, new Vector2(1f, 1f), new Vector2(-14, -14), new Vector2(26, 26), 0).gameObject;
+                powerStars[i].SetActive(false);
                 powerCosts[i] = Label(b, PowerBar.Cost(p).ToString("0"), 34, fg, new Vector2(.5f, .5f), new Vector2(0, -26), new Vector2(170, 50));
                 powerCosts[i].fontStyle = Heavy;
             }
@@ -809,6 +813,17 @@ namespace Chase
         {
             tintImg.enabled = alpha > 0f;
             if (alpha > 0f) { color.a = alpha; tintImg.color = color; }
+        }
+
+        /// <summary>Marks the car's signature power on the bar, and names SMASH "SHOCK" for the taxi (Core/CarPerks.cs).</summary>
+        public void SetSignature(PowerChoice signature, bool smashIsShock)
+        {
+            for (int i = 0; i < PowerBar.Count; i++) if (powerStars[i]) powerStars[i].SetActive(i == (int)signature);
+            var smash = powerNames[(int)PowerChoice.Smash];
+            if (!smash) return;
+            string key = smashIsShock ? "pwShock" : "pwSmash";
+            for (int i = 0; i < labels.Count; i++) if (labels[i].Item1 == smash) labels[i] = (smash, key);
+            smash.text = Loc.T(key);
         }
 
         /// <summary>Is this screen point on one of the power buttons (so the tap doesn't also steer)?</summary>

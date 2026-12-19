@@ -10,6 +10,7 @@ Suggested by a review of the game after 0.2.7 and built in one branch (`improvem
 | Power cells instead of nitro and ram pick-ups | `World/PowerUps.cs`, `PowerBar.CellFill` | Nitro and ram did the same as BOOST and SMASH. A cell fills the bar by 15; magnets stay. |
 | Smarter police | `Core/PoliceTactics.cs`, `Cars/PoliceCar.cs` | From one star every third police car heads for the junction two blocks ahead of you; from two stars every fourth comes along the parallel street. |
 | Paints | `Core/Paints.cs`, garage | Five paints, 150 to 600 coins: something to spend coins on after the cars. Two taps to buy. |
+| A stronger power per car | `Core/CarPerks.cs` | Same four buttons and prices for every car; one is stronger in each (sedan SMOKE 3 s, sport BOOST 5 s, van SMASH 4 s). The taxi's shockwave moved from every 40 s to its SMASH button (SHOCK), by Tamir's choice. Run stats record the car. |
 | Daily leaderboard (not live yet) | `Services/LeaderboardService.cs` | Daily runs submit their score to an `ILeaderboard`. Today it is a no-op on devices and a logger in the editor. |
 
 ## Turning the leaderboard on (later, Tamir's steps first)

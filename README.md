@@ -31,7 +31,7 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - Police that grow with the wanted level, plus bikes, SWAT trucks, roadblocks, and a helicopter at four stars
 - Car damage: every lost life makes the car slower and harder to steer, and a blue workshop repairs it for coins
 - Traffic: ordinary cars in their lanes slow you down when you hit them, and police that hit them crash
-- An ability for every car: the sedan loses stars faster, the sport car gets a nitro burst after a drift, the van rams police without damage, and the Turbo Taxi sends out a shockwave
+- An ability and a stronger power-bar power for every car (gold dot on its button): the sedan loses stars faster and its SMOKE lasts longer; the sport car gets a nitro burst after a drift and a longer BOOST; the van rams police without damage and its SMASH lasts longer; the Turbo Taxi's SMASH button is SHOCK, a blast that wrecks every police car around it
 - A style multiplier (up to x4) for close calls, drifting next to a cop, and threading between two
 - At five stars, an armoured interceptor that takes three hits; from three stars, spike strips on the road ahead
 - Weather for each run: clear, rain (slippery roads, police crash more easily), or night (headlights)
