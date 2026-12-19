@@ -710,6 +710,7 @@ namespace Chase
             {
                 goals.Add((CityGrid.ToWorld(objectives.Shop), Objectives.ShopColor));
                 if (labelArrows && !shopHinted) { shopHinted = true; ui.Popup(Loc.T("tutShop"), Objectives.ShopColor); }
+                Hint("repair"); // once per player, after the tutorial: testers didn't know what the blue arrow was
             }
             ui.UpdateGoals(goals, cam.GetComponent<Camera>(), CityGrid.ToWorld(player.pos), text, objectives.GoalColor, heat.Escape);
         }

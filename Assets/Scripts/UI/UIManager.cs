@@ -414,7 +414,8 @@ namespace Chase
             tutorialStep = Label(card, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(900, 50), TextAnchor.MiddleLeft);
             tutorialStep.fontStyle = Heavy;
             tutorialText = Label(card, "", 34, Ink, new Vector2(0, .5f), new Vector2(40, -22), new Vector2(900, 96), TextAnchor.MiddleLeft);
-            tutorialText.horizontalOverflow = HorizontalWrapMode.Wrap; // up to two lines
+            tutorialText.horizontalOverflow = HorizontalWrapMode.Wrap; // up to two lines, shrinking a little for a long step
+            tutorialText.resizeTextForBestFit = true; tutorialText.resizeTextMinSize = 26; tutorialText.resizeTextMaxSize = 34;
             Btn(card, "tutSkip", new Vector2(1f, .5f), new Vector2(-24, 0), new Vector2(190, 96), CardHi, Ink, () => OnSkipTutorial?.Invoke(), 38);
             tutorial.transform.SetSiblingIndex(arrowLayer.GetSiblingIndex()); // just below the arrows
             tutorial.SetActive(false);
@@ -426,6 +427,7 @@ namespace Chase
             hintTitle.fontStyle = Heavy;
             hintText = Label(hc, "", 34, Ink, new Vector2(0, .5f), new Vector2(40, -22), new Vector2(1100, 96), TextAnchor.MiddleLeft);
             hintText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hintText.resizeTextForBestFit = true; hintText.resizeTextMinSize = 26; hintText.resizeTextMaxSize = 34;
             hc.SetSiblingIndex(arrowLayer.GetSiblingIndex());
             hintCard.SetActive(false);
 
