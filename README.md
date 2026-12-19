@@ -39,8 +39,9 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - A daily challenge, the same for everyone on a given day, with its own rule and a reward
 - Close calls, crash combos, and coins
 - Fight back: drive your nose into a police car to wreck it for a bonus; a police car that hits your side or tail costs a life and coins
-- Ways past a roadblock or a SWAT truck that take skill: ramps in front of some roadblocks (hit one straight and fast to jump the block), and a smashing burst: a SMASH button (bottom left) that shows when a roadblock or a SWAT truck is in your path, or a charged ram (hold both sides of the screen for half a second, let go to burst through anything)
-- A smoke screen: the SMOKE button (bottom right) is always there once the police are out, grey with a countdown while it recharges, and pulses when police are close; tap it, then turn inside the smoke to lose them
+- A power bar (bottom centre) that fills while you run from the police, faster at higher wanted levels and in jumps for wrecks, head-ons, close calls, jumps, heists and escapes, with a sound when it is full. Spend it on the power you choose; stronger ones cost more: BOOST 25, SMOKE 30 (lay smoke, then turn inside it), SMASH 40 (a burst through anything, roadblocks and SWAT too; it pulses when one is ahead), SLOW-MO 60 (the police and traffic crawl for 4 s), SHADOW 80 (5 s invisible: the police lose you and pass through you)
+- Ways past a roadblock or a SWAT truck that take skill: ramps in front of some roadblocks (hit one straight and fast to jump the block), SMASH from the power bar, or a charged ram (hold both sides of the screen for half a second, let go to burst through anything)
+- NEW RECORD: the moment a run passes your best time, a flash, a fanfare and "NEW RECORD!" (the best time shows under the clock, and pulses when you're close)
 - First-time hint cards that explain roadblocks, ramps, SWAT, side hits, and the ram the first time you meet them
 - A gentle first two minutes of each chase: police come one at a time (up to four) and the wanted level climbs more slowly
 - Power-ups: nitro, ram (a few seconds in which every police car you touch is wrecked and nothing hurts you), and magnet
@@ -48,7 +49,7 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - Three daily missions with coin rewards, and a list of your top runs
 - Arrows at the screen edge pointing at off-screen police
 - Sound effects and music generated in code, and iPhone haptics
-- A first-run tutorial in three short steps (drive, rob, deposit) with no police until the first deposit, labels on the arrows during that run, and a Skip button; then a pause screen and a sound toggle
+- A first-run tutorial in five short steps (drive, rob, deposit, the charged ram, the power bar) with no police until the first deposit, labels on the arrows during that run, and a Skip button; then a pause screen and a sound toggle
 - Turning 3D car previews in the garage, crash sparks, camera punch, and nitro speed lines
 - Google AdMob ads: an optional rewarded ad to continue a run, and an ad break at most every third run (none in the first two)
 - Google's consent form where the law requires it, with a Privacy button in the menu
@@ -62,6 +63,7 @@ All scripts live in `Assets/Scripts`.
 | `GameManager.cs` | The brain: game states, spawning police and coins, collisions, scoring, missions, and saving. Creates itself in any scene. |
 | `Core/GameConfig.cs` | **Every number worth tuning**, and the list of garage cars. Start tweaking the game here. |
 | `Core/SaveData.cs` | Saves coins, best time, top runs, owned cars, upgrades, missions, and settings on the device. |
+| `Core/PowerBar.cs` | The power bar: how it fills, and the powers' prices and lengths. Unit-tested. |
 | `Core/Charge.cs`, `Core/Jump.cs` | The charged ram (hold both sides, let go to burst) and ramp jumps. Unit-tested. |
 | `Core/Style.cs`, `Core/Ranks.cs`, `Core/Daily.cs` | The style multiplier, player ranks and XP, and the daily challenge. Unit-tested. |
 | `Core/Heat.cs` | The wanted level: heat from time and heists, losing a star by escaping, and the pressure the police spawning follows. Unit-tested. |

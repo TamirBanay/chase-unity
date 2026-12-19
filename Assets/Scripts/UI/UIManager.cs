@@ -15,16 +15,34 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke, OnSmash, OnTutorial,
+        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnTutorial,
                             OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins;
         public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
-        RectTransform smokeBtn; // the SMOKE button, bottom right: on screen once the police are out, grey while it recharges
-        Image smokeImg;
-        Text smokeLabel;
         static readonly Color SmokeWait = new Color(.36f, .39f, .44f);
-        RectTransform smashBtn; // the SMASH button, bottom left: shows while a roadblock or an armoured van is in your path
-        Image smashImg;
-        Text smashLabel;
+
+        /// <summary>A power from the power bar was tapped (its PowerChoice as an int).</summary>
+        public event Action<int> OnPower;
+
+        // the power bar, bottom centre (see Core/PowerBar.cs): the bar, and a button for each power with its price
+        public static readonly Color SlowMoColor = Prims.Hex("#57e3c2");
+        public static readonly Color ShadowColor = Prims.Hex("#7b6cf0");
+        public static readonly Color PowerGold = Prims.Hex("#ffc533");
+        /// <summary>Each power's colour, in PowerChoice order.</summary>
+        public static Color PowerColor(PowerChoice p) =>
+            p == PowerChoice.Boost ? PowerUps.NitroColor : p == PowerChoice.Smoke ? SmokeColor : p == PowerChoice.Smash ? PowerUps.RamColor
+          : p == PowerChoice.SlowMo ? SlowMoColor : ShadowColor;
+        static readonly string[] PowerNameKeys = { "pwBoost", "pwSmoke", "pwSmash", "pwSlowMo", "pwShadow" };
+        GameObject powerStrip;
+        RectTransform powerFill;
+        Image powerFillImg;
+        const float PowerBarWidth = 880f;
+        readonly RectTransform[] powerBtns = new RectTransform[PowerBar.Count];
+        readonly Image[] powerImgs = new Image[PowerBar.Count];
+        readonly Text[] powerNames = new Text[PowerBar.Count], powerCosts = new Text[PowerBar.Count];
+        readonly bool[] powerCouldBuy = new bool[PowerBar.Count];
+        readonly float[] powerPopAge = { 9f, 9f, 9f, 9f, 9f };
+        Image tintImg; // a light full-screen tint while slow-mo or shadow is on
+        Text hudBestText; // "BEST 1:23" under the time, then "NEW RECORD"
         public event Action<string> OnSelectCar;
         public event Action<int> OnUpgrade;
 
@@ -207,6 +225,7 @@ namespace Chase
         const FontStyle Heavy = FontStyle.Normal;
 
         const float ColW = 840f;
+        const float CardY = 214f; // the tutorial and hint cards' bottom edge: just above the power bar
         RectTransform leftCol, rightCol;
 
         /// <summary>Scales the two menu columns down when the screen is too narrow for both side by side.</summary>
@@ -300,6 +319,13 @@ namespace Chase
             flashImg.color = Color.clear;
             flashImg.enabled = false;
 
+            var tintRect = NewRect("Power tint", hud.transform);
+            tintRect.anchorMin = new Vector2(-1, -1); tintRect.anchorMax = new Vector2(2, 2);
+            tintRect.offsetMin = tintRect.offsetMax = Vector2.zero;
+            tintImg = tintRect.gameObject.AddComponent<Image>();
+            tintImg.raycastTarget = false;
+            tintImg.enabled = false;
+
             var lineLayer = NewRect("Speed lines", hud.transform);
             for (int i = 0; i < LineCount; i++)
             {
@@ -350,8 +376,8 @@ namespace Chase
                 t.fontStyle = Heavy;
                 AddShadow(t, 4);
             }
-            // the card sits at the bottom, under the arrows (they are drawn on top of it), clear of the top bar and goal line
-            var card = Box(tutorial.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, 36), new Vector2(1180, 170), 36);
+            // the card sits near the bottom, just above the power bar, under the arrows (they are drawn on top of it)
+            var card = Box(tutorial.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, CardY), new Vector2(1180, 170), 36);
             tutorialCard = card.gameObject;
             tutorialStep = Label(card, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(900, 50), TextAnchor.MiddleLeft);
             tutorialStep.fontStyle = Heavy;
@@ -362,7 +388,7 @@ namespace Chase
             tutorial.SetActive(false);
 
             // first-time hints (a roadblock, SWAT, a hit from the side...): the same card, without the Skip button
-            var hc = Box(hud.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, 36), new Vector2(1180, 170), 36);
+            var hc = Box(hud.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, CardY), new Vector2(1180, 170), 36);
             hintCard = hc.gameObject;
             hintTitle = Label(hc, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(1100, 50), TextAnchor.MiddleLeft);
             hintTitle.fontStyle = Heavy;
@@ -394,7 +420,7 @@ namespace Chase
             }
 
             // the charged ram's meter, bottom centre: shows while charging, bursting or recharging
-            chargeBar = Box(hud.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 232), new Vector2(460, 64), 32);
+            chargeBar = Box(hud.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 400), new Vector2(460, 64), 32);
             chargeFill = Box(chargeBar, rounded, PowerUps.RamColor, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(0, 44), 22);
             chargeFillImg = chargeFill.GetComponent<Image>();
             chargeText = Label(chargeBar, "", 30, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(440, 60));
@@ -402,17 +428,32 @@ namespace Chase
             AddShadow(chargeText, 3);
             chargeBar.gameObject.SetActive(false);
 
-            smokeBtn = (RectTransform)Btn(hud.transform, "smoke", new Vector2(1f, 0f), new Vector2(-70, 190), new Vector2(280, 150),
-                                          SmokeColor, Dark, () => OnSmoke?.Invoke(), 50).transform;
-            smokeImg = smokeBtn.GetComponent<Image>();
-            smokeLabel = smokeBtn.GetComponentInChildren<Text>();
-            smokeBtn.gameObject.SetActive(false);
-
-            smashBtn = (RectTransform)Btn(hud.transform, "smashBtn", new Vector2(0f, 0f), new Vector2(70, 190), new Vector2(280, 150),
-                                          PowerUps.RamColor, Dark, () => OnSmash?.Invoke(), 50).transform;
-            smashImg = smashBtn.GetComponent<Image>();
-            smashLabel = smashBtn.GetComponentInChildren<Text>();
-            smashBtn.gameObject.SetActive(false);
+            // the power bar: bottom centre, between the thumbs, so steering at the screen's edges doesn't hit it
+            powerStrip = NewRect("Power bar", hud.transform).gameObject;
+            var bar = Box(powerStrip.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 162), new Vector2(PowerBarWidth + 20f, 34), 17);
+            powerFill = Box(bar, rounded, PowerGold, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(0, 20), 10);
+            powerFillImg = powerFill.GetComponent<Image>();
+            for (int i = 0; i < PowerBar.Count; i++)
+            {
+                // a notch at each power's price, in its colour
+                var p = (PowerChoice)i;
+                Box(bar, null, PowerColor(p), new Vector2(0f, .5f), new Vector2(10f + PowerBarWidth * PowerBar.Cost(p) / PowerBar.Max - 2f, 0), new Vector2(4, 34), 0);
+            }
+            for (int i = 0; i < PowerBar.Count; i++)
+            {
+                int index = i;
+                var p = (PowerChoice)i;
+                var b = (RectTransform)Btn(powerStrip.transform, "", new Vector2(.5f, 0f), new Vector2((i - 2) * 182f, 24), new Vector2(170, 124),
+                                           PowerColor(p), Dark, () => OnPower?.Invoke(index), 30, false).transform;
+                powerBtns[i] = b;
+                powerImgs[i] = b.GetComponent<Image>();
+                var fg = p == PowerChoice.Shadow ? Ink : Dark;
+                powerNames[i] = L(Label(b, "", 30, fg, new Vector2(.5f, .5f), new Vector2(0, 20), new Vector2(170, 50)), PowerNameKeys[i]);
+                powerNames[i].fontStyle = Heavy;
+                powerCosts[i] = Label(b, PowerBar.Cost(p).ToString("0"), 34, fg, new Vector2(.5f, .5f), new Vector2(0, -26), new Vector2(170, 50));
+                powerCosts[i].fontStyle = Heavy;
+            }
+            powerStrip.SetActive(false);
 
             // wanted level: five diamonds
             var wanted = Box(hud.transform, rounded, Pill, tc, new Vector2(0, -38), new Vector2(470, 94), 47);
@@ -454,6 +495,9 @@ namespace Chase
             var timePill = Box(hud.transform, rounded, Pill, tr, new Vector2(-30, -38), new Vector2(200, 94), 47);
             timeText = Label(timePill, "0:00", 50, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(200, 94));
             timeText.fontStyle = Heavy;
+            hudBestText = Label(hud.transform, "", 28, Muted, tr, new Vector2(-30, -138), new Vector2(260, 40), TextAnchor.MiddleRight);
+            hudBestText.fontStyle = Heavy;
+            AddShadow(hudBestText, 3);
             var coinPill = Box(hud.transform, rounded, Pill, tr, new Vector2(-250, -38), new Vector2(230, 94), 47);
             Box(coinPill, circle, Gold, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(46, 46), 0);
             coinText = Label(coinPill, "0", 46, Gold, new Vector2(0, .5f), new Vector2(92, 0), new Vector2(130, 94), TextAnchor.MiddleLeft);
@@ -703,39 +747,73 @@ namespace Chase
             tutorialText.text = text ?? "";
         }
 
+        /// <summary>Shows or hides the power bar (it shows once the police are out).</summary>
+        public void ShowPowerBar(bool on)
+        {
+            if (powerStrip.activeSelf != on) powerStrip.SetActive(on);
+            if (!on) tintImg.enabled = false;
+        }
+
         /// <summary>
-        /// The SMOKE button: light and tappable when ready, grey with the seconds left while it recharges,
-        /// and pulsing when police are close behind (the moment it helps most).
+        /// The power bar each frame: how full it is (it blinks when full), and per power whether it can be bought,
+        /// the seconds left while it runs (0 when it doesn't), and whether its button should pulse (the moment it helps most).
+        /// A button that has just become affordable pops.
         /// </summary>
-        public void ShowSmoke(bool on, bool ready, bool pulse, float cooldownLeft)
+        public void UpdatePowerBar(float fraction, bool full, bool[] canBuy, float[] runningLeft, bool[] pulse)
         {
-            if (smokeBtn.gameObject.activeSelf != on) smokeBtn.gameObject.SetActive(on);
-            if (!on) return;
-            smokeImg.color = ready ? SmokeColor : SmokeWait;
-            smokeLabel.text = ready ? Loc.T("smoke") : Loc.T("smokeWait", Mathf.CeilToInt(cooldownLeft));
-            smokeLabel.color = ready ? Dark : Muted;
-            smokeBtn.localScale = Vector3.one * (pulse ? 1f + .08f * Mathf.Sin(Time.unscaledTime * 9f) : 1f);
+            if (!powerStrip.activeSelf) return;
+            powerFill.sizeDelta = new Vector2(PowerBarWidth * Mathf.Clamp01(fraction), 20);
+            powerFillImg.color = full && Mathf.FloorToInt(Time.unscaledTime * 6f) % 2 == 0 ? Ink : PowerGold;
+            float dt = Time.unscaledDeltaTime;
+            for (int i = 0; i < PowerBar.Count; i++)
+            {
+                var p = (PowerChoice)i;
+                bool running = runningLeft[i] > 0f;
+                bool lit = canBuy[i] || running;
+                if (canBuy[i] && !powerCouldBuy[i]) powerPopAge[i] = 0f;
+                powerCouldBuy[i] = canBuy[i];
+                powerPopAge[i] += dt;
+                var fg = p == PowerChoice.Shadow ? Ink : Dark;
+                powerImgs[i].color = lit ? PowerColor(p) : SmokeWait;
+                powerNames[i].color = lit ? fg : Muted;
+                powerCosts[i].color = lit ? fg : Muted;
+                powerCosts[i].text = running ? Mathf.CeilToInt(runningLeft[i]).ToString() + "s" : PowerBar.Cost(p).ToString("0");
+                float scale = 1f + .25f * Mathf.Max(0f, 1f - powerPopAge[i] * 4f);
+                if (pulse[i] && canBuy[i]) scale *= 1f + .08f * Mathf.Sin(Time.unscaledTime * 9f);
+                powerBtns[i].localScale = Vector3.one * scale;
+            }
         }
 
-        /// <summary>The SMASH button: orange and pulsing when ready, grey with the seconds left while it recharges.</summary>
-        public void ShowSmash(bool on, bool ready, bool smashing, float cooldownLeft)
+        /// <summary>A light tint over the whole screen while slow-mo or shadow is on; alpha 0 hides it.</summary>
+        public void SetTint(Color color, float alpha)
         {
-            if (smashBtn.gameObject.activeSelf != on) smashBtn.gameObject.SetActive(on);
-            if (!on) return;
-            bool lit = ready || smashing;
-            smashImg.color = lit ? PowerUps.RamColor : SmokeWait;
-            smashLabel.text = lit ? Loc.T("smashBtn") : Loc.T("smashWait", Mathf.CeilToInt(cooldownLeft));
-            smashLabel.color = lit ? Dark : Muted;
-            smashBtn.localScale = Vector3.one * (ready ? 1f + .08f * Mathf.Sin(Time.unscaledTime * 9f) : 1f);
+            tintImg.enabled = alpha > 0f;
+            if (alpha > 0f) { color.a = alpha; tintImg.color = color; }
         }
 
-        /// <summary>Is this screen point on the SMASH button (so the tap doesn't also steer)?</summary>
-        public bool OverSmash(Vector2 screen) =>
-            smashBtn && smashBtn.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(smashBtn, screen, null);
+        /// <summary>Is this screen point on one of the power buttons (so the tap doesn't also steer)?</summary>
+        public bool OverPowers(Vector2 screen)
+        {
+            if (!powerStrip || !powerStrip.activeInHierarchy) return false;
+            foreach (var b in powerBtns)
+                if (RectTransformUtility.RectangleContainsScreenPoint(b, screen, null)) return true;
+            return false;
+        }
 
-        /// <summary>Is this screen point on the SMOKE button (so the tap doesn't also steer)?</summary>
-        public bool OverSmoke(Vector2 screen) =>
-            smokeBtn && smokeBtn.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(smokeBtn, screen, null);
+        /// <summary>"BEST 1:23" under the time; it pulses gold when the record is near, and says NEW RECORD once it's beaten.</summary>
+        public void UpdateBest(int best, float seconds, bool beaten)
+        {
+            if (best <= 0) { hudBestText.text = ""; return; }
+            if (beaten)
+            {
+                hudBestText.text = Loc.T("recordHud");
+                hudBestText.color = Gold;
+                return;
+            }
+            hudBestText.text = Loc.T("bestHud", $"{best / 60}:{best % 60:00}");
+            bool close = best - seconds <= 10f;
+            hudBestText.color = close ? Color.Lerp(Muted, Gold, .5f + .5f * Mathf.Sin(Time.unscaledTime * 8f)) : Muted;
+        }
 
         /// <summary>A first-time hint card; null title hides it.</summary>
         public void ShowHint(string title, string text)

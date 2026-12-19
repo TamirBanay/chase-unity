@@ -73,10 +73,15 @@ namespace Chase.Tests
             Run(t, Tutorial.PoliceSeconds + .1f);
             Assert.Equal(TutorialStage.Charge, t.Stage);
             Assert.Equal(4, t.Number);
+            Assert.False(t.BoughtPower()); // not the power step yet
             Assert.True(t.Burst());
+            Assert.Equal(TutorialStage.Power, t.Stage);
+            Assert.Equal(5, t.Number);
+            Assert.False(t.Burst());
+            Assert.True(t.BoughtPower());
             Assert.Equal(TutorialStage.Escape, t.Stage);
             Assert.Equal(0, t.Number);
-            Assert.False(t.Burst());
+            Assert.False(t.BoughtPower());
 
             Run(t, Tutorial.EscapeSeconds + .1f);
             Assert.Equal(TutorialStage.Done, t.Stage);
@@ -91,7 +96,26 @@ namespace Chase.Tests
             Run(t, Tutorial.PoliceSeconds + .1f);
             Assert.Equal(TutorialStage.Charge, t.Stage);
             Run(t, Tutorial.ChargeMaxSeconds + .1f);
+            Assert.Equal(TutorialStage.Power, t.Stage);
+        }
+
+        [Fact]
+        public void ThePowerStepMovesOnByItself()
+        {
+            var t = Started();
+            t.Grabbed(); t.Delivered();
+            Run(t, Tutorial.PoliceSeconds + .1f);
+            t.Burst();
+            Assert.Equal(TutorialStage.Power, t.Stage);
+            Run(t, Tutorial.PowerMaxSeconds + .1f);
             Assert.Equal(TutorialStage.Escape, t.Stage);
+        }
+
+        [Fact]
+        public void HasFiveSteps()
+        {
+            Assert.Equal(5, Tutorial.Stages);
+            Assert.True(Tutorial.Version >= 6); // testers who saw the old tutorial see the power bar step once
         }
 
         [Fact]
