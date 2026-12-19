@@ -14,21 +14,28 @@ namespace Chase.Tests
         }
 
         [Fact]
-        public void StartsEmptyAndFillsOverTime()
+        public void StartsEmptyAndFillsOnlyFromCoins()
         {
             var b = new PowerBar();
             Assert.Equal(0f, b.Level);
             Assert.False(b.CanBuy(PowerChoice.Boost));
-            for (int i = 0; i < 130; i++) b.Tick(.1f, 1); // 13 s at one star
-            Assert.True(b.CanBuy(PowerChoice.Boost));
+            b.AddCoins(8);
+            Assert.False(b.CanBuy(PowerChoice.Boost)); // 8 coins: not yet
+            b.AddCoins(1);
+            Assert.True(b.CanBuy(PowerChoice.Boost));  // 9 coins buy a boost
             Assert.False(b.CanBuy(PowerChoice.Smash));
+            Assert.False(b.AddCoins(0));
+            Assert.Equal(9 * PowerBar.CoinFill, b.Level);
         }
 
         [Fact]
-        public void FillsFasterAtHigherWantedLevels()
+        public void ShadowTakesAboutTwentySevenCoins()
         {
-            Assert.True(PowerBar.Rate(3) > PowerBar.Rate(1));
-            Assert.Equal(PowerBar.Rate(1), PowerBar.Rate(0)); // never slower than at one star
+            var b = new PowerBar();
+            b.AddCoins(26);
+            Assert.False(b.CanBuy(PowerChoice.Shadow));
+            b.AddCoins(1);
+            Assert.True(b.CanBuy(PowerChoice.Shadow));
         }
 
         [Fact]
@@ -40,7 +47,7 @@ namespace Chase.Tests
             Assert.True(b.Full);
             Assert.Equal(PowerBar.Max, b.Level); // never over the top
             Assert.False(b.Add(5f));
-            Assert.False(b.Tick(1f, 5));
+            Assert.False(b.AddCoins(3));
         }
 
         [Fact]
@@ -48,12 +55,13 @@ namespace Chase.Tests
         {
             var b = new PowerBar();
             b.Add(PowerBar.Max);
-            Assert.True(b.Buy(PowerChoice.SlowMo));
-            Assert.Equal(PowerBar.Max - PowerBar.Cost(PowerChoice.SlowMo), b.Level);
-            Assert.False(b.Full);
-            Assert.False(b.Buy(PowerChoice.Shadow)); // 40 left: not enough for 80, and nothing is spent
-            Assert.Equal(PowerBar.Max - PowerBar.Cost(PowerChoice.SlowMo), b.Level);
             Assert.True(b.Buy(PowerChoice.Smash));
+            Assert.Equal(PowerBar.Max - PowerBar.Cost(PowerChoice.Smash), b.Level);
+            Assert.False(b.Full);
+            Assert.False(b.Buy(PowerChoice.Shadow)); // 60 left: not enough for 80, and nothing is spent
+            Assert.Equal(PowerBar.Max - PowerBar.Cost(PowerChoice.Smash), b.Level);
+            Assert.True(b.Buy(PowerChoice.Smoke));
+            Assert.True(b.Buy(PowerChoice.Smoke));
             Assert.Equal(0f, b.Level, 3);
         }
 
@@ -65,7 +73,7 @@ namespace Chase.Tests
             Assert.True(b.CanBuy(PowerChoice.Boost));
             Assert.True(b.CanBuy(PowerChoice.Smoke));
             Assert.True(b.CanBuy(PowerChoice.Smash));
-            Assert.False(b.CanBuy(PowerChoice.SlowMo));
+            Assert.False(b.CanBuy(PowerChoice.Shadow));
             b.Add(30f);
             b.FillTo(PowerBar.TutorialGift); // never takes anything away
             Assert.Equal(PowerBar.TutorialGift + 30f, b.Level);

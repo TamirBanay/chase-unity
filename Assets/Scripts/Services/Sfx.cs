@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Chase
 {
-    public enum Sound { Coin, Crash, Hurt, PowerUp, NearMiss, Click, Mission, Nitro, Alert, BarFull, Record, SlowMo, Shadow }
+    public enum Sound { Coin, Crash, Hurt, PowerUp, NearMiss, Click, Mission, Nitro, Alert, BarFull, Record, Shadow }
 
     /// <summary>
     /// All sound in the game, synthesised in code when the game starts (no audio files):
@@ -26,10 +26,6 @@ namespace Chase
 
         public static void SetMuted(bool muted) => AudioListener.volume = muted ? 0f : 1f;
 
-        static bool slowMo;
-
-        /// <summary>Slow-mo from the power bar: the music, siren and helicopter drop in pitch while it lasts.</summary>
-        public static void SlowMo(bool on) => slowMo = on;
 
         public static void Play(Sound s, float volume = 1f)
         {
@@ -48,10 +44,6 @@ namespace Chase
             I.siren.volume = Mathf.Lerp(I.siren.volume, sirenVol, k);
             I.heli.volume = Mathf.Lerp(I.heli.volume, playing && helicopter ? .3f : 0f, k);
             I.music.volume = Mathf.Lerp(I.music.volume, playing ? .32f : .2f, k);
-            float pitch = playing && slowMo ? .72f : 1f;
-            I.music.pitch = Mathf.Lerp(I.music.pitch, pitch, k);
-            I.siren.pitch = Mathf.Lerp(I.siren.pitch, pitch, k);
-            I.heli.pitch = Mathf.Lerp(I.heli.pitch, pitch, k);
         }
 
         void Build()
@@ -73,9 +65,6 @@ namespace Chase
                                                                   + (Tone(392f, t) + Tone(587f, t) + Tone(784f, t)) * .12f) * Env(t, .9f, 2.2f));
             // NEW RECORD: a short fanfare, three quick notes and a long top note
             clips[(int)Sound.Record] = Clip("record", 1.2f, Record);
-            // slow-mo: a deep downward sweep
-            clips[(int)Sound.SlowMo] = Clip("slowmo", .8f, (t, i) => (Tone(420f * Mathf.Exp(-t * 2.2f), t) * .45f
-                                                                + Saw(110f * Mathf.Exp(-t * 1.5f), t) * .15f) * Env(t, .8f, 1.8f));
             // shadow: a soft dark whoosh that falls away
             clips[(int)Sound.Shadow] = Clip("shadow", .7f, Shadow);
 

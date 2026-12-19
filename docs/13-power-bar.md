@@ -19,7 +19,6 @@ Tamir's call: put all the powers inside the bar, and let the player choose what 
 | BOOST | 25 | Nitro for 3 s |
 | SMOKE | 30 | The smoke screen (3 s of smoke; police that drive into it lose you for 2 s). No recharge of its own any more: the bar pays. Pulses with 2+ police within 30 m. |
 | SMASH | 40 | A 2 s burst that wrecks anything it touches, roadblocks and SWAT too. Pulses when a roadblock or SWAT van is ahead (70 m, 30°). |
-| SLOW-MO | 60 | 4 s: the police, the helicopter and traffic move at 35% speed; you don't. Teal tint, deeper music. |
 | SHADOW | 80 | 5 s invisible: police lose you (they drive straight on, slower), they pass through you (no hits, roadblocks included), the helicopter can't spot you, and the escape bar fills as if nobody were near. Purple tint; the car shimmers. |
 
 A power that is already running can't be bought again until it ends. Tapping one you can't afford says how much more is needed. Keys for the editor: 1 to 5 (E smoke, Q smash).
@@ -45,3 +44,10 @@ Step 4 (charge) is only about holding both sides. New step 5, POWER BAR: the bar
 ## Test ads during the closed test
 
 Tamir's call (Dec 19): while the game is in closed testing, the Google Play build shows Google's test ads, so testers still see where the ads go and how CONTINUE and x2 COINS work, with no risk to the AdMob account. The switch is `StoreBuildsUseRealAds` in `Assets/Scripts/Editor/BuildScripts.cs` (false now); set it to true when the game goes public.
+
+## After the first play on a phone
+
+- The bar filled far too fast. It now fills **only from coins**: 3 per coin, so BOOST takes 9 coins, SMOKE 10, SMASH 14 and SHADOW 27. The fill over time and the bonuses for wrecks, head-ons, close calls, jumps, heists and escapes are gone.
+- SLOW-MO is removed: four powers are left (keys 1 to 4 in the editor).
+- The police were no real threat, so there are more of them: 7 allowed at the start of the normal rule (was 5), one more every 3 s of pressure (was 4), a new one every 1.2 s at the start (was 1.6), and the gentle start climbs from 3 to 7 police (was 2 to 5).
+- A run that ends mid shadow clears its tint.

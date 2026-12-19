@@ -24,14 +24,12 @@ namespace Chase
         public event Action<int> OnPower;
 
         // the power bar, bottom centre (see Core/PowerBar.cs): the bar, and a button for each power with its price
-        public static readonly Color SlowMoColor = Prims.Hex("#57e3c2");
         public static readonly Color ShadowColor = Prims.Hex("#7b6cf0");
         public static readonly Color PowerGold = Prims.Hex("#ffc533");
         /// <summary>Each power's colour, in PowerChoice order.</summary>
         public static Color PowerColor(PowerChoice p) =>
-            p == PowerChoice.Boost ? PowerUps.NitroColor : p == PowerChoice.Smoke ? SmokeColor : p == PowerChoice.Smash ? PowerUps.RamColor
-          : p == PowerChoice.SlowMo ? SlowMoColor : ShadowColor;
-        static readonly string[] PowerNameKeys = { "pwBoost", "pwSmoke", "pwSmash", "pwSlowMo", "pwShadow" };
+            p == PowerChoice.Boost ? PowerUps.NitroColor : p == PowerChoice.Smoke ? SmokeColor : p == PowerChoice.Smash ? PowerUps.RamColor : ShadowColor;
+        static readonly string[] PowerNameKeys = { "pwBoost", "pwSmoke", "pwSmash", "pwShadow" };
         GameObject powerStrip;
         RectTransform powerFill;
         Image powerFillImg;
@@ -443,7 +441,7 @@ namespace Chase
             {
                 int index = i;
                 var p = (PowerChoice)i;
-                var b = (RectTransform)Btn(powerStrip.transform, "", new Vector2(.5f, 0f), new Vector2((i - 2) * 182f, 24), new Vector2(170, 124),
+                var b = (RectTransform)Btn(powerStrip.transform, "", new Vector2(.5f, 0f), new Vector2((i - (PowerBar.Count - 1) * .5f) * 182f, 24), new Vector2(170, 124),
                                            PowerColor(p), Dark, () => OnPower?.Invoke(index), 30, false).transform;
                 powerBtns[i] = b;
                 powerImgs[i] = b.GetComponent<Image>();

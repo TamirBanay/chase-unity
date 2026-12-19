@@ -45,7 +45,7 @@ namespace Chase
         float puffTimer;
         readonly PowerBar powerBar = new PowerBar(); // fills while you run; spend it on a power (see Core/PowerBar.cs)
         int powerPressed = -1;                 // the power button tapped this frame (a PowerChoice), -1 for none
-        float slowMoLeft, shadowLeft;          // seconds left on slow-mo and shadow
+        float shadowLeft;                      // seconds left on shadow
         bool smashThreat;                      // a roadblock or armoured van is in the car's path (the SMASH button pulses)
         readonly bool[] powerCanBuy = new bool[PowerBar.Count], powerPulse = new bool[PowerBar.Count];
         readonly float[] powerLeft = new float[PowerBar.Count];
@@ -244,11 +244,10 @@ namespace Chase
             if (!tutorial.HoldsPolice) SpawnPolice(dt, stars); // no police until the tutorial's first deposit
 
             float boost = Ramp.CopSpeed(Warmup);
-            float copDt = slowMoLeft > 0f ? dt * PowerBar.SlowMoCopSpeed : dt; // slow-mo: the police (and traffic) crawl
             bool hidden = shadowLeft > 0f;                                     // shadow: the police can't see you
             if (heli)
             {
-                heli.Tick(copDt, player);
+                heli.Tick(dt, player);
                 bool spots = heli.Spotting && !hidden;
                 if (spots && !spotted) { ui.Popup(Loc.T("spotted"), PopRed); Sfx.Play(Sound.Alert, .7f); }
                 spotted = spots;
@@ -258,7 +257,7 @@ namespace Chase
             foreach (var cop in cops)
             {
                 if (hidden && !cop.parked) cop.confused = Mathf.Max(cop.confused, .25f); // lost you: straight on, slower
-                if (cop.Tick(copDt, player, boost)) Crash(cop, true);
+                if (cop.Tick(dt, player, boost)) Crash(cop, true);
             }
 
             for (int i = 0; i < cops.Count; i++)
@@ -328,7 +327,6 @@ namespace Chase
                         runCoins += pay;
                         StyleMove(null);
                         ui.Popup(Loc.T("closeCall", pay), PopBlue);
-                        FillBar(PowerBar.CloseCallBonus);
                         Sfx.Play(Sound.NearMiss, .8f);
                         Haptics.Play(Haptic.Light);
                         Mission(MissionKind.NearMiss, 1);
@@ -452,7 +450,6 @@ namespace Chase
             foreach (var cop in cops)
                 if (!cop.parked && Vector2.Distance(cop.pos, player.pos) > Heat.EscapeDistance + 5f) cop.dead = true;
             runEscapes++;
-            FillBar(PowerBar.LostThemBonus);
             ui.Popup(Loc.T("lostThem"), PopBlue);
             Sfx.Play(Sound.Mission, .7f);
             Haptics.Play(Haptic.Success);
@@ -473,7 +470,6 @@ namespace Chase
                 case HeistEvent.Delivered:
                     runCoins += objectives.Loot;
                     runHeists++;
-                    FillBar(PowerBar.HeistBonus);
                     ui.Popup(Loc.T("heistDone", objectives.Loot), PopGold);
                     Sfx.Play(Sound.Mission);
                     Haptics.Play(Haptic.Success);
@@ -499,7 +495,7 @@ namespace Chase
         /// <summary>Civilian cars: the player loses speed hitting one; a police car that hits one (or a wreck) crashes.</summary>
         void TickTraffic(float dt)
         {
-            traffic.Tick(slowMoLeft > 0f ? dt * PowerBar.SlowMoCopSpeed : dt, player.pos);
+            traffic.Tick(dt, player.pos);
             foreach (var car in traffic.Cars)
             {
                 var at = car.Pos;
@@ -820,7 +816,6 @@ namespace Chase
                 Sfx.Play(Sound.Crash, .3f);
                 Haptics.Play(Haptic.Medium);
                 ui.BigPop(Loc.T("jumped", pay), PopGold);
-                FillBar(PowerBar.JumpBonus);
                 return;
             }
             if (player.Airborne || !ramps.Over(player.pos, out var axis)) return;
@@ -867,16 +862,14 @@ namespace Chase
         // ---------------- the power bar ----------------
 
         /// <summary>
-        /// The power bar fills while the police are out; a power button (or the keys 1 to 5, E for smoke, Q for smash)
+        /// The power bar fills while the police are out; a power button (or the keys 1 to 4, E for smoke, Q for smash)
         /// buys that power if the bar is high enough. Also runs slow-mo and shadow and draws the bar.
         /// </summary>
         void TickPowers(float dt, int stars)
         {
             bool on = !tutorial.HoldsPolice;
-            if (slowMoLeft > 0f && (slowMoLeft -= dt) <= 0f) { slowMoLeft = 0f; Sfx.SlowMo(false); }
             if (shadowLeft > 0f && (shadowLeft -= dt) <= 0f) { shadowLeft = 0f; ui.Popup(Loc.T("shadowOver"), UIManager.ShadowColor); }
             player.ghost = shadowLeft;
-            if (on && powerBar.Tick(dt, stars)) BarFull();
 
             var kb = Keyboard.current;
             if (kb != null)
@@ -884,8 +877,7 @@ namespace Chase
                 if (kb.digit1Key.wasPressedThisFrame) powerPressed = (int)PowerChoice.Boost;
                 if (kb.digit2Key.wasPressedThisFrame || kb.eKey.wasPressedThisFrame) powerPressed = (int)PowerChoice.Smoke;
                 if (kb.digit3Key.wasPressedThisFrame || kb.qKey.wasPressedThisFrame) powerPressed = (int)PowerChoice.Smash;
-                if (kb.digit4Key.wasPressedThisFrame) powerPressed = (int)PowerChoice.SlowMo;
-                if (kb.digit5Key.wasPressedThisFrame) powerPressed = (int)PowerChoice.Shadow;
+                if (kb.digit4Key.wasPressedThisFrame) powerPressed = (int)PowerChoice.Shadow;
             }
             if (powerPressed >= 0 && on) TryPower((PowerChoice)powerPressed);
             powerPressed = -1;
@@ -897,17 +889,15 @@ namespace Chase
                 var p = (PowerChoice)i;
                 powerCanBuy[i] = powerBar.CanBuy(p) && Usable(p);
                 powerLeft[i] = p == PowerChoice.Boost ? player.nitro : p == PowerChoice.Smoke ? smoke.EmitLeft
-                             : p == PowerChoice.Smash ? player.burst : p == PowerChoice.SlowMo ? slowMoLeft : shadowLeft;
+                             : p == PowerChoice.Smash ? player.burst : shadowLeft;
             }
             // pulse a power at the moment it helps most
             powerPulse[(int)PowerChoice.Smoke] = copsNear >= Smoke.CopsToSuggest;
             powerPulse[(int)PowerChoice.Smash] = smashThreat;
-            powerPulse[(int)PowerChoice.SlowMo] = copsNear >= 3;
             powerPulse[(int)PowerChoice.Shadow] = copsNear >= 4 || (player.hearts == 1 && copsNear >= 1);
             if (powerPulse[(int)PowerChoice.Smoke] && powerCanBuy[(int)PowerChoice.Smoke]) Hint("smoke");
             ui.UpdatePowerBar(powerBar.Fraction, powerBar.Full, powerCanBuy, powerLeft, powerPulse);
             if (shadowLeft > 0f) ui.SetTint(UIManager.ShadowColor, .16f);
-            else if (slowMoLeft > 0f) ui.SetTint(UIManager.SlowMoColor, .12f);
             else ui.SetTint(Color.clear, 0f);
         }
 
@@ -920,7 +910,6 @@ namespace Chase
                 case PowerChoice.Boost: return player.nitro <= 0f;
                 case PowerChoice.Smoke: return smoke.Ready;
                 case PowerChoice.Smash: return player.burst <= 0f;
-                case PowerChoice.SlowMo: return slowMoLeft <= 0f;
                 default: return shadowLeft <= 0f;
             }
         }
@@ -952,14 +941,6 @@ namespace Chase
                 case PowerChoice.Smash:
                     player.burst = Charge.ButtonBurstSeconds; // long enough to reach a roadblock ahead
                     Burst();
-                    break;
-                case PowerChoice.SlowMo:
-                    slowMoLeft = PowerBar.SlowMoSeconds;
-                    Sfx.SlowMo(true);
-                    Sfx.Play(Sound.SlowMo);
-                    ui.Flash(color, .35f);
-                    ui.BigPop(Loc.T("pwSlowMoGo"), color);
-                    cam.Punch(.4f);
                     break;
                 default:
                     shadowLeft = PowerBar.ShadowSeconds;
@@ -1043,7 +1024,6 @@ namespace Chase
             Sfx.Play(Sound.Crash, .35f + .65f * near);
             if (!reward) return;
             runCrashes++;
-            FillBar(PowerBar.WreckBonus);
             if (cop.kind == CopKind.Boss)
             {
                 runBosses++;
@@ -1076,7 +1056,6 @@ namespace Chase
             int pay = style.Apply(Bump.HeadOnReward + crashPay.Crash(0f, elapsed));
             runCoins += pay;
             if (!rammed) player.speed *= Bump.HeadOnSpeedKept; // the bump costs a little speed
-            FillBar(rammed ? PowerBar.WreckBonus : PowerBar.HeadOnBonus); // ramming while smashing pays less, so SMASH can't refill itself
             cam.Punch(.6f);
             ui.Flash(PopGold, .3f);
             ui.BigPop(Loc.T(rammed ? "ram" : "headOn", pay), PopGold);
@@ -1149,6 +1128,7 @@ namespace Chase
             if (picked > 0)
             {
                 runCoins += style.Apply(picked);
+                FillBar(picked * PowerBar.CoinFill); // the power bar fills only from coins
                 Sfx.Play(Sound.Coin, .55f);
                 Mission(MissionKind.Coins, picked);
             }
@@ -1174,9 +1154,8 @@ namespace Chase
             ui.UpdateCharge(0f, false, 0f, 0f);
             powerBar.Reset();
             powerPressed = -1;
-            slowMoLeft = shadowLeft = 0f;
+            shadowLeft = 0f;
             smashThreat = false;
-            Sfx.SlowMo(false);
             ui.ShowPowerBar(false);
             HideHint();
             if (heli) { Prims.Recycle(heli.gameObject); heli = null; }
@@ -1294,10 +1273,9 @@ namespace Chase
         void GameOver()
         {
             state = State.Over;
-            // a run that ends mid slow-mo or shadow: drop the tint and the deep music, which only TickPowers clears
-            slowMoLeft = shadowLeft = 0f;
+            // a run that ends mid shadow: drop the tint and the shimmer, which only TickPowers clears
+            shadowLeft = 0f;
             player.ghost = 0f;
-            Sfx.SlowMo(false);
             ui.SetTint(Color.clear, 0f);
             Debris.Burst(CityGrid.ToWorld(player.pos), 24);
             Effects.Wreck(CityGrid.ToWorld(player.pos));
