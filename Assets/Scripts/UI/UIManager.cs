@@ -112,10 +112,25 @@ namespace Chase
         /// <summary>0 hides the nitro speed lines, 1 shows them; they fade in and out.</summary>
         public void SpeedLines(float amount) => linesWant = amount;
 
-        // arrows at the screen edge pointing at police that are off screen
-        const int MaxArrows = 8;
+        // arrows at the screen edge pointing at police that are off screen: police from about the same direction share
+        // one arrow with a count, and an arrow blinks while a police car it stands for has just arrived (see Core/ArrowGroups.cs)
+        static int MaxArrows => ArrowGroups.MaxArrows;
         readonly List<Image> arrows = new List<Image>();
-        readonly List<(float dist, Vector3 vp)> arrowScratch = new List<(float, Vector3)>();
+        readonly List<Text> arrowCounts = new List<Text>();
+        readonly List<(float angle, float distance, float age, bool heavy)> arrowScratch = new List<(float, float, float, bool)>();
+
+        // money moments (0.2.9): coins fly from the car, the coin counter counts up with ticks (see Core/CoinTicker.cs),
+        // and a pill next to it shows the loot you are carrying until you deposit it
+        readonly CoinTicker coinTicker = new CoinTicker();
+        int coinTarget;
+        bool tickSounds;
+        RectTransform coinPill, lootPill, flyLayer;
+        Text lootText, youLabel;
+        float coinPunch, lootPunch;
+        class Fly { public RectTransform rt; public Vector2 from, ctrl, to; public float age = 99f, delay, life; public bool toCoins; }
+        const int FlyCount = 18;
+        readonly List<Fly> flies = new List<Fly>();
+        static readonly Color LootPillColor = new Color(.30f, .21f, .03f, .86f);
 
         // goals: bigger coloured arrows (heist, drop-off, workshop), the goal line, and the escape bar
         const int MaxGoalArrows = 2;
@@ -360,6 +375,11 @@ namespace Chase
             {
                 var a = Box(arrowLayer, arrow, Red, new Vector2(.5f, .5f), Vector2.zero, new Vector2(70, 70), 0);
                 arrows.Add(a.GetComponent<Image>());
+                var count = Label(arrowLayer, "", 34, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(120, 48));
+                count.fontStyle = Heavy;
+                AddShadow(count, 3);
+                count.gameObject.SetActive(false);
+                arrowCounts.Add(count);
                 a.gameObject.SetActive(false);
             }
 
@@ -508,10 +528,25 @@ namespace Chase
             hudBestText = Label(hud.transform, "", 28, Muted, tr, new Vector2(-30, -138), new Vector2(260, 40), TextAnchor.MiddleRight);
             hudBestText.fontStyle = Heavy;
             AddShadow(hudBestText, 3);
-            var coinPill = Box(hud.transform, rounded, Pill, tr, new Vector2(-250, -38), new Vector2(230, 94), 47);
+            coinPill = Box(hud.transform, rounded, Pill, tr, new Vector2(-250, -38), new Vector2(230, 94), 47);
             Box(coinPill, circle, Gold, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(46, 46), 0);
             coinText = Label(coinPill, "0", 46, Gold, new Vector2(0, .5f), new Vector2(92, 0), new Vector2(130, 94), TextAnchor.MiddleLeft);
             coinText.fontStyle = Heavy;
+
+            // the loot you carry, left of the coins: gold on dark gold, "not yours yet" until you deposit it
+            lootPill = Box(hud.transform, rounded, LootPillColor, tr, new Vector2(-490, -38), new Vector2(220, 94), 47);
+            var bag = Box(lootPill, circle, Gold, new Vector2(0, .5f), new Vector2(26, 0), new Vector2(46, 46), 0);
+            var dollar = Label(bag, "$", 34, Dark, new Vector2(.5f, .5f), Vector2.zero, new Vector2(46, 46));
+            dollar.fontStyle = Heavy;
+            lootText = Label(lootPill, "", 44, Gold, new Vector2(0, .5f), new Vector2(84, 0), new Vector2(130, 94), TextAnchor.MiddleLeft);
+            lootText.fontStyle = Heavy;
+            lootPill.gameObject.SetActive(false);
+
+            // "YOU" over the player's car for the first seconds of a run
+            youLabel = Label(hud.transform, "", 40, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(240, 56));
+            youLabel.fontStyle = Heavy;
+            AddShadow(youLabel, 4);
+            youLabel.gameObject.SetActive(false);
 
             for (int i = 0; i < pops.Length; i++)
             {
@@ -527,6 +562,15 @@ namespace Chase
             bigText.fontStyle = Heavy;
             AddShadow(bigText, 6);
             bigText.gameObject.SetActive(false);
+
+            // coins that fly from the car to the loot pill (stealing) or from the loot to the coin counter (depositing)
+            flyLayer = NewRect("Flying coins", hud.transform);
+            for (int i = 0; i < FlyCount; i++)
+            {
+                var c = Box(flyLayer, circle, Gold, new Vector2(.5f, .5f), Vector2.zero, new Vector2(40, 40), 0);
+                c.gameObject.SetActive(false);
+                flies.Add(new Fly { rt = c });
+            }
         }
 
         void Update()
@@ -587,6 +631,130 @@ namespace Chase
                 col.a = 1f - Mathf.Clamp01((p.age - 1f) / .6f);
                 p.text.color = col;
             }
+            if (hud && hud.activeSelf) UpdateMoney(dt);
+        }
+
+        void UpdateMoney(float dt)
+        {
+            // flying coins: out from where they start, then into the pill they are going to
+            foreach (var f in flies)
+            {
+                if (f.age > 50f) continue;
+                f.age += dt;
+                float t = (f.age - f.delay) / f.life;
+                if (t < 0f) { f.rt.gameObject.SetActive(false); continue; }
+                if (t >= 1f)
+                {
+                    f.age = 99f;
+                    f.rt.gameObject.SetActive(false);
+                    if (f.toCoins) coinPunch = 1f; else lootPunch = 1f;
+                    continue;
+                }
+                float u = 1f - t;
+                f.rt.anchoredPosition = u * u * f.from + 2f * u * t * f.ctrl + t * t * f.to;
+                f.rt.localScale = Vector3.one * Mathf.Lerp(1.15f, .7f, t);
+                f.rt.gameObject.SetActive(true);
+            }
+
+            // the counter counts up; after a deposit each step ticks, rising in pitch
+            if (coinTicker.Tick(dt, coinTarget) > 0 && tickSounds)
+            {
+                Sfx.CoinTick(coinTicker.Progress(coinTarget));
+                coinPunch = Mathf.Max(coinPunch, .35f);
+            }
+            if (!coinTicker.Busy) tickSounds = false;
+            coinText.text = coinTicker.Shown.ToString();
+            coinText.color = coinTicker.Counting && tickSounds ? Color.Lerp(Gold, Ink, .5f + .5f * Mathf.Sin(Time.unscaledTime * 30f)) : Gold;
+
+            coinPunch = Mathf.MoveTowards(coinPunch, 0f, dt * 4f);
+            coinPill.localScale = Vector3.one * (1f + .22f * coinPunch);
+            lootPunch = Mathf.MoveTowards(lootPunch, 0f, dt * 4f);
+            lootPill.localScale = Vector3.one * (1f + .25f * lootPunch + .04f * Mathf.Sin(Time.unscaledTime * 5f));
+        }
+
+        /// <summary>A point on the screen (pixels) in the flying-coin layer's own units.</summary>
+        Vector2 FlyPoint(Vector2 screen)
+        {
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(flyLayer, screen, null, out var local);
+            return local;
+        }
+
+        Vector2 FlyPoint(RectTransform rt) => FlyPoint(RectTransformUtility.WorldToScreenPoint(null, rt.position));
+
+        /// <summary>Sends 'count' coins from one point to another, a few at a time. Returns when the first one lands (seconds).</summary>
+        float FlyCoins(int count, Vector2 from, Vector2 to, bool toCoins)
+        {
+            const float Life = .55f, Stagger = .035f;
+            int sent = 0;
+            foreach (var f in flies)
+            {
+                if (sent >= count) break;
+                if (f.age < 50f) continue; // still flying
+                // they burst outward (mostly up) first, then curve into the target
+                var away = UnityEngine.Random.insideUnitCircle * 170f + new Vector2(0f, 110f);
+                f.from = from; f.to = to; f.ctrl = from + away;
+                f.delay = sent * Stagger; f.life = Life + UnityEngine.Random.Range(-.06f, .06f);
+                f.age = 0f; f.toCoins = toCoins;
+                sent++;
+            }
+            return Life * .9f;
+        }
+
+        /// <summary>The coin counter shows this right away, with no counting (a new run).</summary>
+        public void SnapCoins(int coins)
+        {
+            coinTarget = coins;
+            coinTicker.Snap(coins);
+            tickSounds = false;
+            coinText.text = coins.ToString();
+            foreach (var f in flies) { f.age = 99f; f.rt.gameObject.SetActive(false); }
+            youLabel.gameObject.SetActive(false);
+        }
+
+        /// <summary>The loot you carry, shown next to the coins (0 hides it).</summary>
+        public void SetLoot(int loot)
+        {
+            bool on = loot > 0;
+            if (lootPill.gameObject.activeSelf != on) lootPill.gameObject.SetActive(on);
+            if (on) lootText.text = "+" + loot;
+        }
+
+        /// <summary>You grabbed the loot: coins burst from the car into the loot pill, a big "+45 STOLEN!" and a gold flash.</summary>
+        public void Stolen(int loot, Vector3 carScreen)
+        {
+            SetLoot(loot);
+            FlyCoins(8, FlyPoint(carScreen), FlyPoint(lootPill), false);
+            BigPop(Loc.T("stolen", loot), Gold);
+            Flash(Gold, .2f);
+        }
+
+        /// <summary>
+        /// You deposited it: the loot pours from its pill into the coin counter, which counts up with rising ticks,
+        /// under a big "+45 BANKED!" and a stronger flash. Bigger than the steal on purpose: this is the pay-off.
+        /// </summary>
+        public void Deposited(int loot, Vector3 carScreen)
+        {
+            var from = lootPill.gameObject.activeSelf ? FlyPoint(lootPill) : FlyPoint(carScreen);
+            SetLoot(0);
+            coinTicker.Hold(FlyCoins(14, from, FlyPoint(coinPill), true));
+            tickSounds = true;
+            BigPop(Loc.T("banked", loot), Green);
+            Flash(Gold, .32f);
+        }
+
+        /// <summary>"YOU" over the player's car; 'show' is seconds left (0 or less hides it), and it fades in its last half second.</summary>
+        public void UpdateYou(Vector3 carViewport, float show)
+        {
+            bool on = show > 0f && carViewport.z > 0f;
+            if (youLabel.gameObject.activeSelf != on) youLabel.gameObject.SetActive(on);
+            if (!on) return;
+            youLabel.text = Loc.T("you");
+            var rt = youLabel.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(carViewport.x, carViewport.y);
+            rt.anchoredPosition = new Vector2(0f, 95f + 8f * Mathf.Sin(Time.unscaledTime * 6f));
+            var c = Ink;
+            c.a = Mathf.Clamp01(show * 2f);
+            youLabel.color = c;
         }
 
         // ---------- what GameManager calls ----------
@@ -907,7 +1075,7 @@ namespace Chase
             heartRow.sizeDelta = new Vector2(Mathf.Max(shown, 1) * 52 + 36, 94);
             for (int i = 0; i < stars.Count; i++) stars[i].color = i < wanted ? Gold : Dim;
             timeText.text = $"{(int)seconds / 60}:{(int)seconds % 60:00}";
-            coinText.text = coins.ToString();
+            coinTarget = coins; // the counter counts up to it (see UpdateMoney)
         }
 
         public void UpdatePowers(float nitro, float ram, float magnet)
@@ -989,39 +1157,64 @@ namespace Chase
             rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dy * Screen.height, dx * Screen.width) * Mathf.Rad2Deg);
         }
 
-        /// <summary>Points arrows at the nearest police cars that are off screen. Pass null to hide them all.</summary>
-        public void UpdateArrows(List<Vector3> targets, Camera cam, Vector3 player)
+        /// <summary>
+        /// Points arrows at the police that are off screen: police from about the same direction share one arrow with a
+        /// count ("x3"), the nearest few directions only, and an arrow blinks white while one of its police cars has just
+        /// arrived, so you can tell what is coming and from where. Each target is (position, seconds since it arrived,
+        /// heavy). Pass null to hide them all.
+        /// </summary>
+        public void UpdateArrows(List<(Vector3 pos, float age, bool heavy)> targets, Camera cam, Vector3 player)
         {
             arrowScratch.Clear();
             if (targets != null && cam != null)
             {
                 foreach (var t in targets)
                 {
-                    var vp = cam.WorldToViewportPoint(t);
+                    var vp = cam.WorldToViewportPoint(t.pos);
                     if (vp.z > 0f && vp.x > -.02f && vp.x < 1.02f && vp.y > -.02f && vp.y < 1.02f) continue; // on screen
                     if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
-                    arrowScratch.Add((Vector3.Distance(t, player), vp));
+                    float angle = Mathf.Atan2((vp.y - .5f) * Screen.height, (vp.x - .5f) * Screen.width);
+                    arrowScratch.Add((angle, Vector3.Distance(t.pos, player), t.age, t.heavy));
                 }
-                arrowScratch.Sort((a, b) => a.dist.CompareTo(b.dist));
             }
+            var groups = ArrowGroups.Group(arrowScratch, arrows.Count);
 
+            bool blinkOn = Mathf.FloorToInt(Time.unscaledTime * 8f) % 2 == 0;
             for (int i = 0; i < arrows.Count; i++)
             {
                 var img = arrows[i];
-                if (i >= arrowScratch.Count) { img.gameObject.SetActive(false); continue; }
-                var (dist, vp) = arrowScratch[i];
+                var count = arrowCounts[i];
+                if (i >= groups.Count) { img.gameObject.SetActive(false); count.gameObject.SetActive(false); continue; }
+                var g = groups[i];
+                // a viewport point far out along the group's direction: EdgeArrow pins it to the screen edge
+                var vp = new Vector3(.5f + Mathf.Cos(g.Angle) * 1000f / Screen.width, .5f + Mathf.Sin(g.Angle) * 1000f / Screen.height, 1f);
                 EdgeArrow(img, vp, .43f);
                 var rt = img.rectTransform;
-                float close = Mathf.Clamp01(1f - (dist - 35f) / 90f); // nearer police: bigger, brighter arrow
-                rt.localScale = Vector3.one * (.65f + .55f * close);
-                var col = Red; col.a = .45f + .55f * close;
+                float close = Mathf.Clamp01(1f - (g.Distance - 35f) / 90f); // nearer police: bigger, brighter arrow
+                float scale = (.65f + .55f * close) * (g.Heavy ? 1.2f : 1f) * (g.Count > 1 ? 1.1f : 1f);
+                if (g.Fresh) scale *= 1.25f;
+                rt.localScale = Vector3.one * scale;
+                var col = g.Fresh && blinkOn ? Ink : Red;
+                col.a = g.Fresh ? 1f : .45f + .55f * close;
                 img.color = col;
                 img.gameObject.SetActive(true);
+
+                bool many = g.Count > 1;
+                count.gameObject.SetActive(many);
+                if (many)
+                {
+                    var at = rt.anchorMin;
+                    var crt = count.rectTransform;
+                    crt.anchorMin = crt.anchorMax = at;
+                    crt.anchoredPosition = Inward(at, 58f * scale + 20f);
+                    count.text = "x" + g.Count;
+                    count.color = col;
+                }
             }
-            if (arrowScratch.Count > 0)
+            if (groups.Count > 0)
             {
                 var at = arrows[0].rectTransform.anchorMin;
-                ShowLabel(policeLabel, Loc.T("lblPolice"), Red, at, Inward(at, 80f));
+                ShowLabel(policeLabel, Loc.T("lblPolice"), Red, at, Inward(at, 80f + (arrowCounts[0].gameObject.activeSelf ? 50f : 0f)));
             }
             else policeLabel.gameObject.SetActive(false);
         }
