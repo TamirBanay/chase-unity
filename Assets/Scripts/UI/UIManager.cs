@@ -125,7 +125,7 @@ namespace Chase
         int coinTarget;
         bool tickSounds;
         RectTransform coinPill, lootPill, flyLayer;
-        Text lootText, youLabel;
+        Text lootText;
         float coinPunch, lootPunch;
         class Fly { public RectTransform rt; public Vector2 from, ctrl, to; public float age = 99f, delay, life; public bool toCoins; }
         const int FlyCount = 18;
@@ -542,12 +542,6 @@ namespace Chase
             lootText.fontStyle = Heavy;
             lootPill.gameObject.SetActive(false);
 
-            // "YOU" over the player's car for the first seconds of a run
-            youLabel = Label(hud.transform, "", 40, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(240, 56));
-            youLabel.fontStyle = Heavy;
-            AddShadow(youLabel, 4);
-            youLabel.gameObject.SetActive(false);
-
             for (int i = 0; i < pops.Length; i++)
             {
                 // small, on the right edge below the time and coins, so the road in the middle stays clear
@@ -708,7 +702,6 @@ namespace Chase
             tickSounds = false;
             coinText.text = coins.ToString();
             foreach (var f in flies) { f.age = 99f; f.rt.gameObject.SetActive(false); }
-            youLabel.gameObject.SetActive(false);
         }
 
         /// <summary>The loot you carry, shown next to the coins (0 hides it).</summary>
@@ -740,21 +733,6 @@ namespace Chase
             tickSounds = true;
             BigPop(Loc.T("banked", loot), Green);
             Flash(Gold, .32f);
-        }
-
-        /// <summary>"YOU" over the player's car; 'show' is seconds left (0 or less hides it), and it fades in its last half second.</summary>
-        public void UpdateYou(Vector3 carViewport, float show)
-        {
-            bool on = show > 0f && carViewport.z > 0f;
-            if (youLabel.gameObject.activeSelf != on) youLabel.gameObject.SetActive(on);
-            if (!on) return;
-            youLabel.text = Loc.T("you");
-            var rt = youLabel.rectTransform;
-            rt.anchorMin = rt.anchorMax = new Vector2(carViewport.x, carViewport.y);
-            rt.anchoredPosition = new Vector2(0f, 95f + 8f * Mathf.Sin(Time.unscaledTime * 6f));
-            var c = Ink;
-            c.a = Mathf.Clamp01(show * 2f);
-            youLabel.color = c;
         }
 
         // ---------- what GameManager calls ----------

@@ -20,8 +20,8 @@ Ordinary coin pickups count up silently.
 ## Clearer police
 
 - **Who am I:** the player's car always has a soft white disc under it and a white "V" on the road in front of its nose
-  (it gives way to a power's coloured ring, and hides in the air). "YOU" floats over the car for the first 3 s of a run
-  and 2.5 s after a continue.
+  (it gives way to a power's coloured ring, and hides in the air). A "YOU" label over the car was tried and dropped:
+  Tamir didn't like it.
 - **Who is coming and from where:** off-screen police are grouped by direction (`Core/ArrowGroups.cs`, unit-tested):
   police within 16° share one arrow with a count ("x3"), at most 5 arrows, nearest first. An arrow blinks white and grows
   for 1.6 s when one of its police cars has just arrived; SWAT vans and the interceptor make their arrow bigger.

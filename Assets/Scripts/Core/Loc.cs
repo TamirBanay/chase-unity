@@ -68,7 +68,6 @@ namespace Chase
             ["heistDone"] = "HEIST DONE +{0}",
             ["stolen"] = "+{0} STOLEN!",
             ["banked"] = "+{0} BANKED!",
-            ["you"] = "YOU",
             ["goalHeist"] = "HEIST  ·  {0}m",
             ["goalDeliver"] = "DELIVER {0}  ·  {1}m",
             ["lostThem"] = "LOST THEM!",

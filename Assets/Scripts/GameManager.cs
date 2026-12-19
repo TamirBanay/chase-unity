@@ -33,7 +33,6 @@ namespace Chase
         readonly List<PoliceCar> cops = new List<PoliceCar>();
         readonly List<Transform> coins = new List<Transform>();
         readonly List<(Vector3 pos, float age, bool heavy)> arrowTargets = new List<(Vector3, float, bool)>();
-        float youTimer; // seconds left of the "YOU" label over the car (start of a run, after a continue)
         PowerUps powerUps;
         Objectives objectives;
         readonly Heat heat = new Heat();
@@ -384,8 +383,6 @@ namespace Chase
             ui.UpdateArrows(arrowTargets, camera, CityGrid.ToWorld(player.pos));
             UpdateGoalHud();
             ui.SetLoot(objectives.Carrying ? objectives.Loot : 0);
-            youTimer -= dt;
-            ui.UpdateYou(camera.WorldToViewportPoint(CityGrid.ToWorld(player.pos)), youTimer);
 
             Sfx.Drive(true, Mathf.Clamp01(player.speed / 30f), nearest, heli != null, player.nitro > 0f);
         }
@@ -1261,7 +1258,6 @@ namespace Chase
             state = State.Playing;
             ui.ShowHud();
             ui.SnapCoins(0);
-            youTimer = 3f; // "YOU" over the car while the player finds it
             ShowTutorialStep();
             ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
             if (dailyRun) ui.Popup(DailyText(daily), PopGold);
@@ -1458,7 +1454,6 @@ namespace Chase
                 player.speed = 0f;
                 state = State.Playing;
                 ui.ShowHud();
-                youTimer = 2.5f;
                 ui.Popup(Loc.T("getReady"), PopBlue);
             });
         }
