@@ -41,7 +41,7 @@ namespace Chase
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
 
-        public void Init(CarDef def, CarStats stats, Color? paint = null)
+        public void Init(CarDef def, CarStats stats, string paint = null)
         {
             Def = def;
             Stats = stats;

@@ -16,7 +16,7 @@ namespace Chase
         readonly List<Camera> cameras = new List<Camera>();
         readonly List<Transform> turntables = new List<Transform>();
         bool active;
-        Color paint = Color.white;
+        string paint = Paints.Stock;
 
         const int Width = 320, Height = 220;
         static readonly Vector3 Stage = new Vector3(0f, -1000f, 0f);
@@ -78,7 +78,7 @@ namespace Chase
         }
 
         /// <summary>Builds the garage cars again in a new paint (see Core/Paints.cs).</summary>
-        public static void Repaint(Color paint)
+        public static void Repaint(string paint)
         {
             var p = Ensure();
             p.paint = paint;

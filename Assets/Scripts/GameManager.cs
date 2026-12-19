@@ -114,7 +114,7 @@ namespace Chase
             Screen.orientation = ScreenOrientation.AutoRotation;
 
             save = SaveData.Load();
-            if (save.paint != Paints.Stock) CarPreview.Repaint(Prims.Hex(Paints.Get(save.paint).Hex)); // the garage in the worn paint
+            if (save.paint != Paints.Stock) CarPreview.Repaint(save.paint); // the garage in the worn paint
             Missions.EnsureToday(save);
 
             var camera = Camera.main;
@@ -1269,7 +1269,7 @@ namespace Chase
         void InitPlayer()
         {
             var def = Cars.Get(save.car);
-            player.Init(def, Cars.Stats(def, save.UpgradesFor(def.Id)), Prims.Hex(Paints.Get(save.paint).Hex));
+            player.Init(def, Cars.Stats(def, save.UpgradesFor(def.Id)), save.paint);
         }
 
         void Pause()
@@ -1477,7 +1477,7 @@ namespace Chase
             save.paint = worn;
             save.Save();
             InitPlayer();
-            CarPreview.Repaint(Prims.Hex(p.Hex));
+            CarPreview.Repaint(worn);
             ui.ShowMenu(save);
         }
 

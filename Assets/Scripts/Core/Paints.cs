@@ -12,7 +12,8 @@ namespace Chase
 
     /// <summary>
     /// Paints for the cars (0.2.8): something to spend coins on after the four cars and their upgrades, which also
-    /// makes the x2 COINS ad worth more. A paint tints the whole car model, so the light ones read best.
+    /// makes the x2 COINS ad worth more. A paint redraws the car's body colour (CarModel.BodySwatch); windows, tyres
+    /// and lights keep theirs.
     /// One paint is worn by every car. Buying takes two taps (the first shows the price), so a stray tap doesn't
     /// spend coins.
     /// Plain C# with no Unity types, so it is unit-tested (Tests/Chase.Tests).
@@ -24,11 +25,11 @@ namespace Chase
         public static readonly PaintDef[] All =
         {
             new PaintDef(Stock,   "#ffffff", 0),   // the car's own colours
-            new PaintDef("ice",   "#bfe6ff", 150),
-            new PaintDef("mint",  "#b6f5cf", 200),
-            new PaintDef("rose",  "#ffc2d6", 250),
-            new PaintDef("gold",  "#ffd76a", 400),
-            new PaintDef("shadow", "#7d86a6", 600),
+            new PaintDef("ice",   "#3fa9ff", 150),  // sky blue
+            new PaintDef("mint",  "#2fd27a", 200),  // green
+            new PaintDef("rose",  "#ff4fa0", 250),  // pink
+            new PaintDef("gold",  "#ffc21a", 400),  // gold
+            new PaintDef("shadow", "#2a2e3a", 600), // black
         };
 
         public static PaintDef Get(string id)
