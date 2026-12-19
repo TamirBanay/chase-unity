@@ -1,0 +1,39 @@
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_97b6960fef66e8 23-24,26
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_07a0db9a0a7a37 143,166
+Assets/Scripts/Core/PowerBar.cs
+  s_f65a1eedb9a4e2::t_da5b025f4fe8d8 6,9-11,14-15,21,30,32,59-62
+Assets/Scripts/Core/Ramp.cs
+  s_f65a1eedb9a4e2::t_1cdae6a1831210 22-24
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_96140a9fe410f7 48,250,260,498,865,880,892,1131,1157,1276-1277
+Assets/Scripts/Services/Sfx.cs
+  s_f65a1eedb9a4e2::t_98c3f326580ec8 5
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_c094bb72b83e97 31-32,444
+README.md
+  s_f65a1eedb9a4e2::t_9b1f65447988ee 42
+Tests/Chase.Tests/PowerBarTests.cs
+  s_f65a1eedb9a4e2::t_2b616f6a6e6c99 17,22-25,27-28,32,34-38,50,59-64,76
+Tests/Chase.Tests/RampTests.cs
+  s_f65a1eedb9a4e2::t_aec7598429ef06 48-52
+docs/13-power-bar.md
+  s_f65a1eedb9a4e2::t_d574396cd29401 47-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "3f58842d349e72dad34ae1d617be639007d5af5d",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
