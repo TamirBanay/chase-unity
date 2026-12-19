@@ -31,7 +31,7 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - Police that grow with the wanted level, plus bikes, SWAT trucks, roadblocks, and a helicopter at four stars
 - Car damage: every lost life makes the car slower and harder to steer, and a blue workshop repairs it for coins
 - Traffic: ordinary cars in their lanes slow you down when you hit them, and police that hit them crash
-- An ability for every car: the sedan loses stars faster, the sport car gets a nitro burst after a drift, the van rams police without damage, and the Turbo Taxi sends out a shockwave
+- An ability and a stronger power-bar power for every car (gold dot on its button): the sedan loses stars faster and its SMOKE lasts longer; the sport car gets a nitro burst after a drift and a longer BOOST; the van rams police without damage and its SMASH lasts longer; the Turbo Taxi's SMASH button is SHOCK, a blast that wrecks every police car around it
 - A style multiplier (up to x4) for close calls, drifting next to a cop, and threading between two
 - At five stars, an armoured interceptor that takes three hits; from three stars, spike strips on the road ahead
 - Weather for each run: clear, rain (slippery roads, police crash more easily), or night (headlights)
@@ -42,10 +42,11 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - A power bar (bottom centre) that fills only from coins (1.5 each), heists (8) and deposits (15) while the police are out, with a sound when it is full. Spend it on the power you choose; stronger ones cost more: BOOST 25, SMOKE 30 (lay smoke, then turn inside it), SMASH 40 (a burst through anything, roadblocks and SWAT too; it pulses when one is ahead), SHADOW 80 (5 s invisible: the police lose you and pass through you)
 - Ways past a roadblock or a SWAT truck that take skill: ramps in front of some roadblocks (hit one straight and fast to jump the block), or SMASH from the power bar
 - NEW RECORD: the moment a run passes your best time, a flash, a fanfare and "NEW RECORD!" (the best time shows under the clock, and pulses when you're close)
-- First-time hint cards that explain roadblocks, ramps, SWAT, side hits, and the ram the first time you meet them
-- A gentle first two minutes of each chase: police come one at a time (up to four) and the wanted level climbs more slowly
-- Power-ups: nitro, ram (a few seconds in which every police car you touch is wrecked and nothing hurts you), and magnet
+- First-time hint cards that explain roadblocks, ramps, SWAT and side hits the first time you meet them
+- A gentle first 45 seconds of each chase: police come one at a time (from three up to seven) and the wanted level climbs more slowly
+- Road pick-ups: a power cell (fills the power bar by 15) and a magnet (pulls coins in for a few seconds)
 - A garage with four cars and upgrades for speed, handling, and armor
+- Paints for the cars, bought with coins (two taps: the first shows the price); one paint is worn by every car
 - Three daily missions with coin rewards, and a list of your top runs
 - Arrows at the screen edge pointing at off-screen police
 - Sound effects and music generated in code, and iPhone haptics

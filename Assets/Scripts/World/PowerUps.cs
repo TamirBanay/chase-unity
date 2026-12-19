@@ -3,12 +3,13 @@ using UnityEngine;
 
 namespace Chase
 {
-    public enum PowerKind { Nitro, Ram, Magnet }
+    /// <summary>Nitro and Ram are only timers now (BOOST and the HUD); the road has Cell and Magnet pick-ups.</summary>
+    public enum PowerKind { Nitro, Ram, Magnet, Cell }
 
     /// <summary>
-    /// Glowing pick-ups on the road: nitro (speed), ram (a few seconds of ramming: every police car you touch is
-    /// wrecked and pays, and nothing hurts you; it was the shield before 0.2.2), magnet (pulls coins in).
-    /// The first pick-up of every run is a ram, so new players find out they can fight back.
+    /// Glowing pick-ups on the road: a power cell (fills the power bar by PowerBar.CellFill) and the magnet (pulls
+    /// coins in for a few seconds). Until 0.2.8 there were nitro and ram pick-ups too, which did the same as the
+    /// power bar's BOOST and SMASH; they became the power cell, so there is one way to each power.
     /// </summary>
     public class PowerUps : MonoBehaviour
     {
@@ -16,12 +17,12 @@ namespace Chase
         public static readonly Color RamColor = Prims.Hex("#ff7a2e");
         public static readonly Color ShockColor = Prims.Hex("#4dff9a"); // the turbo taxi's shockwave
         public static readonly Color MagnetColor = Prims.Hex("#c77dff");
+        public static readonly Color CellColor = Prims.Hex("#ffd23f"); // the power bar's gold
 
-        public static Color ColorOf(PowerKind k) => k == PowerKind.Nitro ? NitroColor : k == PowerKind.Ram ? RamColor : MagnetColor;
+        public static Color ColorOf(PowerKind k) => k == PowerKind.Nitro ? NitroColor : k == PowerKind.Ram ? RamColor : k == PowerKind.Cell ? CellColor : MagnetColor;
 
         class Item { public Transform t, spin; public PowerKind kind; public Vector2 pos; }
         readonly List<Item> items = new List<Item>();
-        bool firstIsRam = true; // the next pick-up placed is a ram (set again at the start of every run)
 
         /// <summary>Keeps a few pick-ups near the player. Returns the kind picked up this frame, if any.</summary>
         public PowerKind? Tick(Vector2 player)
@@ -51,8 +52,7 @@ namespace Chase
 
         void Add(Vector2 p)
         {
-            var kind = firstIsRam ? PowerKind.Ram : (PowerKind)Random.Range(0, 3);
-            firstIsRam = false;
+            var kind = Random.value < Cfg.CellShare ? PowerKind.Cell : PowerKind.Magnet;
             var c = ColorOf(kind);
             var root = new GameObject("Power-up " + kind).transform;
             root.SetParent(transform, false);
@@ -62,12 +62,9 @@ namespace Chase
             spin.SetParent(root, false);
             switch (kind)
             {
-                case PowerKind.Nitro: // a canister
-                    Prims.GlowBox(spin, Vector3.zero, new Vector3(.9f, .7f, .9f), c, 2.4f, PrimitiveType.Cylinder);
-                    Prims.Box(spin, new Vector3(0f, .8f, 0f), new Vector3(.4f, .2f, .4f), Prims.Hex("#d8e2ea"), PrimitiveType.Cylinder);
-                    break;
-                case PowerKind.Ram: // a gem
-                    Prims.GlowBox(spin, Vector3.zero, new Vector3(1.1f, 1.1f, 1.1f), c, 2.2f).transform.localRotation = Quaternion.Euler(45f, 0f, 45f);
+                case PowerKind.Cell: // a battery: a gold cell with a light cap
+                    Prims.GlowBox(spin, Vector3.zero, new Vector3(.8f, .7f, .8f), c, 2.4f, PrimitiveType.Cylinder);
+                    Prims.Box(spin, new Vector3(0f, .78f, 0f), new Vector3(.36f, .16f, .36f), Prims.Hex("#fff6d0"), PrimitiveType.Cylinder);
                     break;
                 default: // a horseshoe magnet
                     Prims.GlowBox(spin, new Vector3(-.4f, 0f, 0f), new Vector3(.32f, 1.2f, .32f), c, 2.2f);
@@ -84,7 +81,6 @@ namespace Chase
         {
             foreach (var it in items) Prims.Recycle(it.t.gameObject);
             items.Clear();
-            firstIsRam = true;
         }
     }
 }

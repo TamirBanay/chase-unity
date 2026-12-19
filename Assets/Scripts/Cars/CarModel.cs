@@ -38,10 +38,22 @@ namespace Chase
         };
 
         const string CarsFolder = "Models/Cars/";
+
+        /// <summary>
+        /// Which column of the car kit's colour atlas holds each model's body paint (found from the models' UVs:
+        /// the swatch with the most surface in the row of paint colours). Used to repaint the body (Core/Paints.cs).
+        /// </summary>
+        static int BodySwatch(string model) => model switch
+        {
+            "taxi" => 9,
+            "van" => 15,
+            _ => 13, // sedan and sedan-sports
+        };
         static readonly Color SwatTint = Prims.Hex("#6f7fa8"); // darkens the SUV into an armoured look
         static readonly Color BossTint = Prims.Hex("#8a3a44"); // the interceptor: a big dark-red SUV
 
-        public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan")
+        public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan",
+                                     string paint = null)
         {
             if (police && kind == CopKind.Bike) return BuildBike(parent);
 
@@ -52,17 +64,20 @@ namespace Chase
                 : kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.1f, SwatTint)
                                        : ModelLibrary.Spawn(CarsFolder + "police", parent, 3.4f)
                 : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 3.4f);
+            // a paint redraws the body colour only (windows, tyres and lights stay)
+            if (fit.root && !police && !string.IsNullOrEmpty(paint) && paint != Paints.Stock)
+                ModelLibrary.Paint(fit.root, BodySwatch(ModelFor(carId)), paint);
             if (fit.root) return WithLights(fit, police, kind == CopKind.Swat || kind == CopKind.Boss);
 
             if (police && (kind == CopKind.Swat || kind == CopKind.Boss)) return BuildSwat(parent);
 
             var model = new GameObject("Model").transform;
             model.SetParent(parent, false);
-            var paint = police ? CopWhite : body;
+            var bodyColor = police ? CopWhite : !string.IsNullOrEmpty(paint) && paint != Paints.Stock ? Prims.Hex(Paints.Get(paint).Hex) : body;
 
-            Prims.Box(model, new Vector3(0f, .52f, 0f), new Vector3(1.6f, .5f, 2.8f), paint);             // body
+            Prims.Box(model, new Vector3(0f, .52f, 0f), new Vector3(1.6f, .5f, 2.8f), bodyColor);             // body
             Prims.Box(model, new Vector3(0f, 1f, -.12f), new Vector3(1.38f, .48f, 1.5f), Glass);          // cabin windows
-            Prims.Box(model, new Vector3(0f, 1.27f, -.15f), new Vector3(1.42f, .1f, 1.3f), paint);        // roof
+            Prims.Box(model, new Vector3(0f, 1.27f, -.15f), new Vector3(1.42f, .1f, 1.3f), bodyColor);        // roof
             Prims.Box(model, new Vector3(0f, .34f, 1.43f), new Vector3(1.64f, .2f, .12f), Trim);          // bumpers
             Prims.Box(model, new Vector3(0f, .34f, -1.43f), new Vector3(1.64f, .2f, .12f), Trim);
             foreach (var x in new[] { -.5f, .5f })

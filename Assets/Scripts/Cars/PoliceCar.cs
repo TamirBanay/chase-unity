@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Chase
 {
     /// <summary>
-    /// A police vehicle. Far away it drives from intersection to intersection toward the player;
+    /// A police vehicle. Far away it drives from intersection to intersection toward the player, or, for an
+    /// interceptor or flanker, toward a junction ahead of the player (see Core/PoliceTactics.cs);
     /// close by, or on the same road, it goes straight for them. Hitting a wall too fast makes it crash.
     /// Kinds: a car; a motorbike (fast, nimble, fragile); a SWAT van (heavy, never crashes into walls,
     /// knocks other police aside and costs two lives). Parked cars form roadblocks.
@@ -15,13 +16,14 @@ namespace Chase
         public float confused;  // seconds left lost in the smoke screen: slows down and drives straight on
         public bool dead, parked;
         public CopKind kind;
+        public CopRole role;     // chaser, interceptor or flanker (see Core/PoliceTactics.cs)
         public bool closeCall;   // came near the player without touching (for the near-miss bonus)
         public bool paidCloseCall;
         public int hp = 1;          // the boss takes several hits
         float hitCooldown;
 
-        bool hasTarget;
-        Vector2 target;
+        bool hasTarget, hasGoal;
+        Vector2 target, goal;
         CarParts parts;
         float flashTimer;
         bool flash;
@@ -46,9 +48,11 @@ namespace Chase
             return hp <= 0;
         }
 
-        public void Init(Vector2 p, float facing, float max, float turnRate, CopKind k = CopKind.Car, bool isParked = false)
+        public void Init(Vector2 p, float facing, float max, float turnRate, CopKind k = CopKind.Car, bool isParked = false,
+                         CopRole r = CopRole.Chaser)
         {
-            pos = p; heading = facing; maxSpeed = max; turn = turnRate; kind = k; parked = isParked;
+            pos = p; heading = facing; maxSpeed = max; turn = turnRate; kind = k; parked = isParked; role = r;
+            hasTarget = hasGoal = false; confused = 0f;
             hp = k == CopKind.Boss ? Cfg.BossHp : 1;
             hitCooldown = 0f;
             dead = closeCall = paidCloseCall = false;
@@ -70,7 +74,10 @@ namespace Chase
             Vector2 aim;
             var toPlayer = player.pos - pos;
             float dist = toPlayer.magnitude;
-            bool sameRoad = Mathf.Abs(toPlayer.x) < R * .8f || Mathf.Abs(toPlayer.y) < R * .8f;
+            // on the same road: lined up with you AND driving on that road, not on the parallel street behind a block
+            // (a flanker beside you on the next street is lined up across the buildings, and would drive into them)
+            bool onNS = Mathf.Abs(pos.x - Mathf.Round(pos.x / C) * C) < R, onEW = Mathf.Abs(pos.y - Mathf.Round(pos.y / C) * C) < R;
+            bool sameRoad = (Mathf.Abs(toPlayer.x) < R * .8f && onNS) || (Mathf.Abs(toPlayer.y) < R * .8f && onEW);
 
             // Straight at you only when it is close on the same road (or right on top of you). Aiming straight
             // across a corner sent most police into a building on their own, so few ever reached you.
@@ -87,12 +94,28 @@ namespace Chase
             }
             else
             {
+                // where it is heading for: you (a chaser), or a junction ahead of you (an interceptor or flanker),
+                // picked again once it gets there or you have driven past it
+                Vector2 dest = player.pos;
+                if (role != CopRole.Chaser)
+                {
+                    var pd = player.Dir;
+                    // got to its junction: from there it hunts you like any other police car
+                    if (hasGoal && (goal - pos).magnitude < PoliceTactics.RetargetDistance) role = CopRole.Chaser;
+                    else if (!hasGoal || PoliceTactics.Behind(goal.x, goal.y, player.pos.x, player.pos.y, pd.x, pd.y))
+                    {
+                        PoliceTactics.Goal(role, player.pos.x, player.pos.y, pd.x, pd.y, pos.x, pos.y, C, out float gx, out float gy);
+                        goal = new Vector2(gx, gy);
+                        hasGoal = true;
+                    }
+                    if (role != CopRole.Chaser) dest = goal;
+                }
                 if (!hasTarget) { target = CityGrid.Snap(pos); hasTarget = true; }
                 else if ((target - pos).magnitude < 4.5f)
                 {
                     int ti = Mathf.RoundToInt(target.x / C), tj = Mathf.RoundToInt(target.y / C);
-                    int di = Mathf.RoundToInt(player.pos.x / C) - ti, dj = Mathf.RoundToInt(player.pos.y / C) - tj;
-                    if (di == 0 && dj == 0) target = player.pos;
+                    int di = Mathf.RoundToInt(dest.x / C) - ti, dj = Mathf.RoundToInt(dest.y / C) - tj;
+                    if (di == 0 && dj == 0) target = dest;
                     else if (Mathf.Abs(di) > Mathf.Abs(dj) || (Mathf.Abs(di) == Mathf.Abs(dj) && Random.value < .5f))
                         target = new Vector2((ti + System.Math.Sign(di)) * C, tj * C);
                     else

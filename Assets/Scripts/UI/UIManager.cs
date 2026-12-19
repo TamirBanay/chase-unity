@@ -16,7 +16,7 @@ namespace Chase
     public class UIManager : MonoBehaviour
     {
         public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnTutorial,
-                            OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins;
+                            OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins, OnWhatsNewOk;
         public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
         static readonly Color SmokeWait = new Color(.36f, .39f, .44f);
 
@@ -35,13 +35,14 @@ namespace Chase
         Image powerFillImg;
         const float PowerBarWidth = 880f;
         readonly RectTransform[] powerBtns = new RectTransform[PowerBar.Count];
+        readonly GameObject[] powerStars = new GameObject[PowerBar.Count];
         readonly Image[] powerImgs = new Image[PowerBar.Count];
         readonly Text[] powerNames = new Text[PowerBar.Count], powerCosts = new Text[PowerBar.Count];
         readonly bool[] powerCouldBuy = new bool[PowerBar.Count];
         readonly float[] powerPopAge = { 9f, 9f, 9f, 9f, 9f };
         Image tintImg; // a light full-screen tint while slow-mo or shadow is on
         Text hudBestText; // "BEST 1:23" under the time, then "NEW RECORD"
-        public event Action<string> OnSelectCar;
+        public event Action<string> OnSelectCar, OnPaint;
         public event Action<int> OnUpgrade;
 
         static readonly Color Gold = Prims.Hex("#ffc533"), Ink = Prims.Hex("#f4f5f7"), Muted = Prims.Hex("#a9b1bd");
@@ -53,8 +54,8 @@ namespace Chase
 
         Font font;
         Sprite rounded, circle, arrow;
-        RectTransform safe, carGrid, missionList, upgradeRow, arrowLayer;
-        GameObject hud, menu, over, ad, pause, tutorial, offer;
+        RectTransform safe, carGrid, missionList, upgradeRow, paintRow, perkChip, arrowLayer;
+        GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew;
         GameObject removeAdsBtn, restoreBtn;
         Text removeAdsText, offerBuyText, storeNote;
         string shownPrice;
@@ -125,9 +126,6 @@ namespace Chase
 
         // first-run tutorial: the step card, and words next to the arrows and beams ("ROB", "DEPOSIT", "POLICE", "REPAIR")
         GameObject tutorialCard, tapHalves;
-        RectTransform chargeBar, chargeFill; // the charged-ram meter (hold both sides)
-        Image chargeFillImg;
-        Text chargeText;
         GameObject hintCard;                 // first-time hint card at the bottom
         Text hintTitle, hintText;
         Text tutorialStep, tutorialText;
@@ -206,6 +204,18 @@ namespace Chase
             Btn(pause.transform, "resume", c, new Vector2(0, 30), new Vector2(560, 140), Gold, Dark, () => OnResume?.Invoke());
             Btn(pause.transform, "quit", c, new Vector2(0, -140), new Vector2(560, 120), CardHi, Ink, () => OnQuit?.Invoke());
 
+            // ---- What's new: once after an update, for players who have played before (see WhatsNew) ----
+            whatsNew = Screen_("What's new", true);
+            var wnTitle = L(Label(whatsNew.transform, "", 110, Gold, c, new Vector2(0, 330), new Vector2(1400, 140)), "whatsNewTitle");
+            wnTitle.fontStyle = Heavy;
+            AddShadow(wnTitle, 6);
+            for (int i = 0; i < WhatsNew.Lines; i++)
+            {
+                var row = Box(whatsNew.transform, rounded, Pill, c, new Vector2(0, 185 - i * 115), new Vector2(1500, 96), 36);
+                L(Label(row, "", 38, Ink, c, Vector2.zero, new Vector2(1440, 90)), "whatsNew" + (i + 1));
+            }
+            Btn(whatsNew.transform, "whatsNewOk", c, new Vector2(0, -330), new Vector2(520, 130), Gold, Dark, () => OnWhatsNewOk?.Invoke(), 48);
+
             // ---- Remove ads offer (after an interstitial, once per session) ----
             offer = Screen_("Remove ads offer", true);
             var offerTitle = L(Label(offer.transform, "", 120, Gold, c, new Vector2(0, 230), new Vector2(1400, 150)), "offerTitle");
@@ -262,13 +272,14 @@ namespace Chase
 
             rankText = Label(leftCol, "", 28, Muted, left, new Vector2(0, 110), new Vector2(800, 40));
             rankText.fontStyle = Heavy;
-            var missions = Box(leftCol, rounded, Pill, left, new Vector2(0, -150), new Vector2(780, 470), 36);
+            var missions = Box(leftCol, rounded, Pill, left, new Vector2(0, -135), new Vector2(780, 440), 36);
             var mh = L(Label(missions, "", 32, Muted, new Vector2(.5f, 1f), new Vector2(0, -24), new Vector2(700, 50)), "missions");
             mh.fontStyle = Heavy;
             missionList = NewRect("Mission list", missions);
             missionList.offsetMax = new Vector2(0, -80);
 
-            msgText = Label(leftCol, "", 36, Red, left, new Vector2(0, -425), new Vector2(800, 60));
+            // between the missions and the bottom buttons (it used to reach down onto them)
+            msgText = Label(leftCol, "", 32, Red, left, new Vector2(0, -392), new Vector2(800, 50));
 
             // sound switch, bottom left
             var bl = new Vector2(0f, 0f);
@@ -287,11 +298,17 @@ namespace Chase
             carGrid = NewRect("Cars", rightCol, false);
             Place(carGrid, right, new Vector2(0, 275), new Vector2(820, 300));
             // the selected car's ability, above its upgrades
-            abilityText = Label(rightCol, "", 28, Muted, right, new Vector2(0, 92), new Vector2(820, 50));
+            // the selected car's power: a chip in the power's colour (Core/CarPerks.cs), then its ability
+            perkChip = NewRect("Perk", rightCol, false);
+            Place(perkChip, right, new Vector2(0, 92), new Vector2(820, 50));
+            abilityText = Label(rightCol, "", 26, Muted, right, new Vector2(140, 92), new Vector2(520, 50), TextAnchor.MiddleLeft);
             abilityText.fontStyle = Heavy;
             upgradeRow = NewRect("Upgrades", rightCol, false);
             Place(upgradeRow, right, new Vector2(0, -40), new Vector2(820, 210));
-            Btn(rightCol, "drive", right, new Vector2(0, -300), new Vector2(560, 140), Gold, Dark, () => OnStart?.Invoke(), 64);
+            // paints (see Core/Paints.cs): a row of swatches between the upgrades and DRIVE
+            paintRow = NewRect("Paints", rightCol, false);
+            Place(paintRow, right, new Vector2(0, -190), new Vector2(620, 70));
+            Btn(rightCol, "drive", right, new Vector2(0, -308), new Vector2(560, 128), Gold, Dark, () => OnStart?.Invoke(), 64);
             // the one in-app purchase, under DRIVE; both stay hidden until the store can sell (see SetShop)
             var removeAds = Btn(rightCol, "", right, new Vector2(-200, -445), new Vector2(420, 84), CardHi, Gold, () => OnBuyRemoveAds?.Invoke(), 30);
             removeAdsBtn = removeAds.gameObject;
@@ -417,14 +434,6 @@ namespace Chase
                 powerPills[i].gameObject.SetActive(false);
             }
 
-            // the charged ram's meter, bottom centre: shows while charging, bursting or recharging
-            chargeBar = Box(hud.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 400), new Vector2(460, 64), 32);
-            chargeFill = Box(chargeBar, rounded, PowerUps.RamColor, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(0, 44), 22);
-            chargeFillImg = chargeFill.GetComponent<Image>();
-            chargeText = Label(chargeBar, "", 30, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(440, 60));
-            chargeText.fontStyle = Heavy;
-            AddShadow(chargeText, 3);
-            chargeBar.gameObject.SetActive(false);
 
             // the power bar: bottom centre, between the thumbs, so steering at the screen's edges doesn't hit it
             powerStrip = NewRect("Power bar", hud.transform).gameObject;
@@ -448,6 +457,9 @@ namespace Chase
                 var fg = p == PowerChoice.Shadow ? Ink : Dark;
                 powerNames[i] = L(Label(b, "", 30, fg, new Vector2(.5f, .5f), new Vector2(0, 20), new Vector2(170, 50)), PowerNameKeys[i]);
                 powerNames[i].fontStyle = Heavy;
+                // the car's signature power (see Core/CarPerks.cs): a gold dot in the corner
+                powerStars[i] = Box(b, circle, PowerGold, new Vector2(1f, 1f), new Vector2(-14, -14), new Vector2(26, 26), 0).gameObject;
+                powerStars[i].SetActive(false);
                 powerCosts[i] = Label(b, PowerBar.Cost(p).ToString("0"), 34, fg, new Vector2(.5f, .5f), new Vector2(0, -26), new Vector2(170, 50));
                 powerCosts[i].fontStyle = Heavy;
             }
@@ -579,6 +591,26 @@ namespace Chase
 
         // ---------- what GameManager calls ----------
 
+        /// <summary>The stats card's bars (speed, handling, lives) for a car, scaled to the best any car reaches fully upgraded.</summary>
+        static StatRow[] StatRows(CarDef car, CarUpgrades up)
+        {
+            var full = new CarUpgrades { speed = Cfg.MaxUpgrade, handling = Cfg.MaxUpgrade, armor = Cfg.MaxArmor };
+            float maxSpeed = 0f, maxTurn = 0f, maxHearts = 0f;
+            foreach (var c in Cars.All)
+            {
+                var f = Cars.Stats(c, full);
+                maxSpeed = Mathf.Max(maxSpeed, f.Speed); maxTurn = Mathf.Max(maxTurn, f.Turn); maxHearts = Mathf.Max(maxHearts, f.Hearts);
+            }
+            var stock = Cars.Stats(car, new CarUpgrades());
+            var now = Cars.Stats(car, up);
+            return new[]
+            {
+                GarageStats.Row(stock.Speed, now.Speed, maxSpeed, false),
+                GarageStats.Row(stock.Turn, now.Turn, maxTurn, false),
+                GarageStats.Row(stock.Hearts, now.Hearts, maxHearts, true),
+            };
+        }
+
         /// <summary>Puts every fixed label back in the current language.</summary>
         public void Relabel()
         {
@@ -596,7 +628,13 @@ namespace Chase
             soundText.text = Loc.T(save.muted ? "soundOff" : "soundOn");
             int rank = Ranks.RankOf(save.xp);
             rankText.text = Loc.T("rank", rank, Ranks.NameOf(rank)) + "     " + Loc.T("rankXp", save.xp, Ranks.XpFor(rank + 1));
-            abilityText.text = Loc.T("ability", Loc.T("ab_" + save.car));
+            abilityText.text = Loc.T("ab_" + save.car);
+            Clear(perkChip);
+            var sig = CarPerks.Signature(save.car);
+            var chip = Box(perkChip, rounded, PowerColor(sig), new Vector2(0f, .5f), new Vector2(20, 0), new Vector2(220, 48), 24);
+            Box(chip, circle, PowerGold, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(24, 24), 0);
+            Label(chip, Loc.T("perk_" + save.car), 26, sig == PowerChoice.Shadow ? Ink : Dark, new Vector2(0f, .5f), new Vector2(44, 0),
+                  new Vector2(170, 48), TextAnchor.MiddleLeft).fontStyle = Heavy;
 
             // cars
             Clear(carGrid);
@@ -640,21 +678,49 @@ namespace Chase
                       new Vector2(textW + 10, 46), align);
             }
 
+            // paints: the worn one ringed, the ones not owned yet with their price
+            Clear(paintRow);
+            var mid = new Vector2(.5f, .5f);
+            for (int i = 0; i < Paints.All.Length; i++)
+            {
+                var p = Paints.All[i];
+                bool owns = Paints.Owns(save.paintsOwned, p.Id), worn = save.paint == p.Id;
+                var x = new Vector2((i - (Paints.All.Length - 1) * .5f) * 100f, 0);
+                if (worn) Box(paintRow, circle, Gold, mid, x, new Vector2(70, 70), 0);
+                var sw = Box(paintRow, circle, Prims.Hex(p.Hex), mid, x, new Vector2(58, 58), 0);
+                var img = sw.GetComponent<Image>();
+                img.raycastTarget = true;
+                string id = p.Id;
+                sw.gameObject.AddComponent<Button>().onClick.AddListener(() => OnPaint?.Invoke(id));
+                if (!owns) Label(sw, p.Price.ToString(), 20, Prims.Hex(p.Hex).grayscale < .4f ? Ink : Dark, mid, Vector2.zero, new Vector2(64, 30)).fontStyle = Heavy;
+            }
+
             // upgrades for the selected car
             Clear(upgradeRow);
             var up = save.UpgradesFor(save.car);
             string[] keys = { "up_speed", "up_handling", "up_armor" };
             int[] levels = { up.speed, up.handling, up.armor };
             int[] maxes = { Cfg.MaxUpgrade, Cfg.MaxUpgrade, Cfg.MaxArmor };
+            var rows = StatRows(Cars.Get(save.car), up);
             for (int s = 0; s < 3; s++)
             {
                 int stat = s, level = levels[s], max = maxes[s];
                 int slot = s;
                 var tile = Box(upgradeRow, rounded, Card, new Vector2(.5f, .5f), new Vector2((slot - 1) * 275, 0), new Vector2(260, 210), 28);
-                var n = Label(tile, Loc.T(keys[s]), 34, Ink, new Vector2(.5f, 1f), new Vector2(0, -36), new Vector2(240, 50));
+                // the stat: name and value, and a bar with the upgrades' part in gold (Core/GarageStats.cs)
+                var n = Label(tile, Loc.T(keys[s]), 30, Ink, new Vector2(0f, 1f), new Vector2(18, -34), new Vector2(150, 46), TextAnchor.MiddleLeft);
                 n.fontStyle = Heavy;
-                for (int k = 0; k < max; k++)
-                    Box(tile, circle, k < level ? Gold : Dim, new Vector2(.5f, 1f), new Vector2((k - (max - 1) / 2f) * 40, -92), new Vector2(26, 26), 0);
+                var row = rows[s];
+                var v = Label(tile, row.Value.ToString(), 32, Ink, new Vector2(1f, 1f), new Vector2(row.Bonus > 0 ? -66 : -18, -34),
+                              new Vector2(90, 46), TextAnchor.MiddleRight);
+                v.fontStyle = Heavy;
+                if (row.Bonus > 0)
+                    Label(tile, "+" + row.Bonus, 26, Gold, new Vector2(1f, 1f), new Vector2(-16, -34), new Vector2(54, 46), TextAnchor.MiddleRight).fontStyle = Heavy;
+                const float BarW = 224f;
+                var track = Box(tile, rounded, Dim, new Vector2(.5f, 1f), new Vector2(0, -86), new Vector2(BarW, 16), 8);
+                if (row.Fill > row.BaseFill)
+                    Box(track, rounded, Gold, new Vector2(0f, .5f), Vector2.zero, new Vector2(BarW * row.Fill, 16), 8);
+                Box(track, rounded, Ink, new Vector2(0f, .5f), Vector2.zero, new Vector2(BarW * row.BaseFill, 16), 8);
 
                 bool maxed = level >= max;
                 int price = maxed ? 0 : Cfg.UpgradePrice[level];
@@ -789,6 +855,17 @@ namespace Chase
             if (alpha > 0f) { color.a = alpha; tintImg.color = color; }
         }
 
+        /// <summary>Marks the car's signature power on the bar, and names SMASH "SHOCK" for the taxi (Core/CarPerks.cs).</summary>
+        public void SetSignature(PowerChoice signature, bool smashIsShock)
+        {
+            for (int i = 0; i < PowerBar.Count; i++) if (powerStars[i]) powerStars[i].SetActive(i == (int)signature);
+            var smash = powerNames[(int)PowerChoice.Smash];
+            if (!smash) return;
+            string key = smashIsShock ? "pwShock" : "pwSmash";
+            for (int i = 0; i < labels.Count; i++) if (labels[i].Item1 == smash) labels[i] = (smash, key);
+            smash.text = Loc.T(key);
+        }
+
         /// <summary>Is this screen point on one of the power buttons (so the tap doesn't also steer)?</summary>
         public bool OverPowers(Vector2 screen)
         {
@@ -820,29 +897,6 @@ namespace Chase
             if (title == null) return;
             hintTitle.text = title;
             hintText.text = text;
-        }
-
-        /// <summary>The charged ram's meter: filling while both sides are held, then the burst and the recharge.</summary>
-        public void UpdateCharge(float level, bool charging, float burstLeft, float cooldownLeft,
-                                 float cooldownTotal = Charge.BurstSeconds + Charge.CooldownSeconds)
-        {
-            bool on = charging || burstLeft > 0f || cooldownLeft > 0f;
-            chargeBar.gameObject.SetActive(on);
-            if (!on) return;
-            float w;
-            if (charging || burstLeft > 0f)
-            {
-                w = burstLeft > 0f ? 1f : level;
-                chargeFillImg.color = level >= 1f && Mathf.FloorToInt(Time.unscaledTime * 8f) % 2 == 0 ? Ink : PowerUps.RamColor;
-                chargeText.text = Loc.T(burstLeft > 0f ? "smash" : level >= 1f ? "chargeGo" : "chargeHold");
-            }
-            else
-            {
-                w = 1f - cooldownLeft / Mathf.Max(.01f, cooldownTotal); // recharging
-                chargeFillImg.color = Dim;
-                chargeText.text = Loc.T("chargeWait");
-            }
-            chargeFill.sizeDelta = new Vector2(440f * Mathf.Clamp01(w), 44);
         }
 
         public void UpdateHud(int hp, int wanted, float seconds, int coins)
@@ -1069,6 +1123,8 @@ namespace Chase
             offerBuyText.text = RemoveAds.BuyLabel(Loc.T("removeAds"), price);
         }
 
+        public void ShowWhatsNew() => Show(whatsNew);
+
         public void ShowPause()
         {
             Show(pause);
@@ -1079,7 +1135,7 @@ namespace Chase
 
         void Show(GameObject which)
         {
-            foreach (var s in new[] { hud, menu, over, ad, pause, offer }) s.SetActive(s == which);
+            foreach (var s in new[] { hud, menu, over, ad, pause, offer, whatsNew }) s.SetActive(s == which);
             CarPreview.Active = which == menu;
         }
 

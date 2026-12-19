@@ -38,6 +38,7 @@ namespace Chase
 
         // Power-ups
         public const int PowerUpsOnMap = 2;
+        public const float CellShare = .65f;         // share of road pick-ups that are power cells (the rest are magnets)
         public const float PowerUpPickupDistance = 2.8f;
         public const float NitroSeconds = 4f, NitroSpeed = 1.45f;
         public const float ChargeSlow = .45f;     // top speed while charging the ram (both sides held)
@@ -74,8 +75,7 @@ namespace Chase
         // Car abilities (one per garage car, always on)
         public const float SedanEscapeSeconds = 6f;          // sedan: loses a star faster (was 3.5, with 5 for the others)
         public const float DriftHold = .8f, DriftBoostSeconds = 1.3f; // sport: a drift this long gives a burst of nitro
-        public const float ShockwaveCharge = 40f, ShockwaveRadius = 16f; // turbo: every 40 s, blasts nearby police
-        public const int ShockwaveMinCops = 3;
+        public const float ShockwaveRadius = 16f; // Turbo Taxi's SMASH: wrecks the police within this distance
 
         // Style moves
         public const float StyleDriftDistance = 8f;          // drifting this close to a police car

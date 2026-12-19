@@ -23,8 +23,10 @@ namespace Chase
         UIManager ui;
         IAdsService ads;
         IPurchasesService shop;
+        ILeaderboard board; // the daily challenge's leaderboard (see Services/LeaderboardService.cs)
         readonly RemoveAdsOffer removeAdsOffer = new RemoveAdsOffer();
         bool offerOpen; // the Remove ads offer is on screen, between an interstitial and the next run
+        bool whatsNewOpen; // the "what's new" card is on screen, over the menu
 
         static readonly Color PopGold = Prims.Hex("#ffc533"), PopRed = Prims.Hex("#ff4d57"), PopBlue = Prims.Hex("#38d6ff");
 
@@ -38,7 +40,6 @@ namespace Chase
         Traffic traffic;
         Spikes spikes;
         Ramps ramps;
-        readonly Charge charge = new Charge(); // hold both sides, let go: a burst that smashes (see Core/Charge.cs)
         SmokeTrail smokeTrail;
         readonly Smoke smoke = new Smoke();    // the smoke screen, bought from the power bar (see Core/Smoke.cs)
         int copsNear;                          // moving police within Smoke.Range, counted each frame
@@ -55,8 +56,7 @@ namespace Chase
         readonly Style style = new Style();
         Helicopter heli;
         bool spotted;
-        float bossTimer, spikesTimer, shockCharge, styleCooldown;
-        bool shockReady;
+        float bossTimer, spikesTimer, styleCooldown;
         int runCrashes, runHeists, runEscapes, runBosses, xpGranted;
         bool dailyRun, lastDaily, dailyWon;
         Daily.Challenge daily;
@@ -71,6 +71,9 @@ namespace Chase
         bool labelArrows, shopHinted;                // the tutorial run puts words next to the arrows
         readonly AdPacing pacing = new AdPacing();
         int lastPlace, recorded;
+        int copSerial;                 // police cars spawned this run, for their roles (see Core/PoliceTactics.cs)
+        RunStats run = new RunStats(); // this run's numbers, logged at the end (see Core/RunStats.cs)
+        string lastHit = "";           // what hurt the player last: the cause if it ended the run
 
         int Stars => heat.Stars;
 
@@ -110,6 +113,7 @@ namespace Chase
             Screen.orientation = ScreenOrientation.AutoRotation;
 
             save = SaveData.Load();
+            if (save.paint != Paints.Stock) CarPreview.Repaint(save.paint); // the garage in the worn paint
             Missions.EnsureToday(save);
 
             var camera = Camera.main;
@@ -157,6 +161,7 @@ namespace Chase
             ui.OnResume += Resume;
             ui.OnQuit += () => { BankCoins(); ToMenu(); };
             ui.OnSelectCar += SelectCar;
+            ui.OnPaint += TapPaint;
             ui.OnUpgrade += Upgrade;
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnSkipTutorial += SkipTutorial;
@@ -178,11 +183,17 @@ namespace Chase
 #else
             shop = new NoPurchases(); // iOS: later, with an Apple developer account
 #endif
+#if UNITY_EDITOR
+            board = new EditorLeaderboard();
+#else
+            board = new NoLeaderboard(); // until Play Games / Game Center are set up (docs/14-improvements.md)
+#endif
             shop.OnRemoveAds += RemoveAdsOwned;
             shop.OnNote += key => { if (state == State.Menu) ui.MenuNote(key, key == "restored"); };
             ui.OnBuyRemoveAds += () => shop.BuyRemoveAds();
             ui.OnRestore += () => shop.Restore();
             ui.OnOfferLater += CloseOffer;
+            ui.OnWhatsNewOk += CloseWhatsNew;
 
             ToMenu();
         }
@@ -205,7 +216,7 @@ namespace Chase
                 case State.Menu:
                     ui.SetPrivacyButton(ads.PrivacyOptionsRequired);
                     ui.SetShop(shop.Ready, save.noAds, shop.RemoveAdsPrice);
-                    if (startKey) StartRun();
+                    if (startKey) { if (whatsNewOpen) CloseWhatsNew(); else StartRun(); }
                     break;
                 case State.Over:
                     if (startKey) StartRun();
@@ -232,7 +243,7 @@ namespace Chase
         {
             elapsed += dt;
             int stars = Stars;
-            float steer = ReadSteer(out _);
+            float steer = ReadSteer();
             if (tutorial.Active) TutorialTick(dt, steer);
             TickThreats();
             player.Tick(dt, steer, false);
@@ -281,7 +292,7 @@ namespace Chase
                 {
                     nearest = Mathf.Min(nearest, d);
                     if (d < Smoke.Range) near++;
-                    if (smokeTrail.Inside(cop.pos)) cop.confused = Smoke.ConfuseSeconds;
+                    if (smokeTrail.Inside(cop.pos)) cop.confused = CarPerks.ConfuseSeconds(player.Def.Id);
                     if (d < Cfg.ThreadDistance)
                     {
                         var to = cop.pos - player.pos;
@@ -292,12 +303,12 @@ namespace Chase
                 {
                     if (player.Airborne) continue; // jumping over them
                     if (hidden) continue;          // shadow: they pass right through you
-                    if (player.Smashing) { Rammed(cop); continue; } // the ram power-up or a charged burst: every hit wrecks them, no damage
+                    if (player.Smashing) { Rammed(cop); continue; } // the ram power-up or a SMASH burst: every hit wrecks them, no damage
                     if (player.Def.Id == "van" && !cop.Heavy) { Crash(cop, true); Haptics.Play(Haptic.Medium); continue; } // battering ram
                     if (cop.kind == CopKind.Boss)
                     {
                         cop.speed = 0f; // bounces off; the interceptor only goes down by crashing
-                        if (player.invulnerable <= 0f) Hurt(cop.Damage);
+                        if (player.invulnerable <= 0f) Hurt(cop.Damage, "boss");
                         if (state != State.Playing) break;
                         continue;
                     }
@@ -311,7 +322,7 @@ namespace Chase
                     if (player.invulnerable <= 0f)
                     {
                         if (bump != BumpKind.HeadOn) SideHit(bump);
-                        Hurt(cop.Damage);
+                        Hurt(cop.Damage, cop.parked ? "roadblock" : cop.kind == CopKind.Swat ? "swat" : bump == BumpKind.HeadOn ? "head-on" : bump.ToString().ToLowerInvariant());
                     }
                     if (state != State.Playing) break;
                 }
@@ -346,7 +357,6 @@ namespace Chase
             TickSpikes(dt, stars);
             if (state != State.Playing) return;
             TickStyle(dt, nearest, copLeft && copRight);
-            TickShockwave(dt);
             TickDaily();
 
             for (int i = cops.Count - 1; i >= 0; i--)
@@ -379,6 +389,7 @@ namespace Chase
         {
             int moving = 0;
             foreach (var c in cops) if (!c.parked) moving++;
+            run.Cops(moving);
 
             spawnTimer -= dt;
             if (spawnTimer <= 0f && moving < MaxCopsNow)
@@ -426,7 +437,7 @@ namespace Chase
             if (Vector2.Dot(junction - player.pos, axis) < 32f) junction += axis * Cfg.Cell;
             var block = junction + axis * 7.5f;
             float facing = Mathf.Atan2(side.y, side.x);
-            // Every roadblock has a way through besides the charged ram: a ramp in front, or a gap in the middle
+            // Every roadblock has a way through besides SMASH: a ramp in front, or a gap in the middle
             // (two cars at the road's edges, a car's width to spare each side of the centre line).
             bool ramp = !rampPlaced || Random.value < Cfg.RampChance;
             rampPlaced |= ramp;
@@ -466,6 +477,7 @@ namespace Chase
                     Haptics.Play(Haptic.Medium);
                     cam.Shake(.3f);
                     FillBar(PowerBar.HeistFill);
+                    run.Heist();
                     if (tutorial.Grabbed()) ShowTutorialStep();
                     break;
                 case HeistEvent.Delivered:
@@ -476,6 +488,7 @@ namespace Chase
                     Haptics.Play(Haptic.Success);
                     Mission(MissionKind.Heist, 1);
                     FillBar(PowerBar.DepositFill);
+                    run.Deposit();
                     if (tutorial.Delivered()) TutorialFirstWin();
                     break;
             }
@@ -537,7 +550,7 @@ namespace Chase
                 if (player.invulnerable <= 0f)
                 {
                     ui.Popup(Loc.T("spikes"), PopRed);
-                    Hurt(1);
+                    Hurt(1, "spikes");
                 }
             }
             foreach (var cop in cops)
@@ -599,32 +612,20 @@ namespace Chase
             Sfx.Play(Sound.NearMiss, .5f);
         }
 
-        /// <summary>Turbo Taxi's ability: every so often, a blast that wrecks the police around it.</summary>
-        void TickShockwave(float dt)
+        /// <summary>Turbo Taxi's SMASH (see Core/CarPerks.cs): a blast that wrecks every police car around it.</summary>
+        void Shockwave()
         {
-            if (player.Def.Id != "turbo") return;
-            if (!shockReady && (shockCharge += dt) >= Cfg.ShockwaveCharge)
-            {
-                shockReady = true;
-                ui.Popup(Loc.T("shockReady"), PowerUps.ShockColor);
-            }
-            if (!shockReady) return;
-            int near = 0;
-            foreach (var cop in cops)
-                if (!cop.dead && !cop.parked && Vector2.Distance(cop.pos, player.pos) < Cfg.ShockwaveRadius) near++;
-            if (near < Cfg.ShockwaveMinCops) return;
-
-            shockReady = false;
-            shockCharge = 0f;
             foreach (var cop in cops)
             {
                 if (cop.dead || Vector2.Distance(cop.pos, player.pos) >= Cfg.ShockwaveRadius) continue;
                 if (cop.kind == CopKind.Boss) BossHit(cop); else Crash(cop, true);
             }
             Debris.Burst(CityGrid.ToWorld(player.pos), 30);
+            Sfx.Play(Sound.Nitro);
             cam.Shake(.9f);
             cam.Punch(.8f);
-            ui.Popup(Loc.T("shockwave"), PowerUps.ShockColor);
+            ui.Flash(PowerUps.ShockColor, .3f);
+            ui.BigPop(Loc.T("shockwave"), PowerUps.ShockColor);
             Haptics.Play(Haptic.Heavy);
         }
 
@@ -671,11 +672,14 @@ namespace Chase
         {
             switch (kind)
             {
-                case PowerKind.Nitro: player.nitro = Cfg.NitroSeconds; Sfx.Play(Sound.Nitro); ui.Popup(Loc.T("nitro"), PowerUps.NitroColor); break;
-                case PowerKind.Ram: player.ram = Cfg.RamSeconds; Sfx.Play(Sound.PowerUp); ui.BigPop(Loc.T("ramGot"), PowerUps.RamColor); Hint("ram"); break;
+                case PowerKind.Cell:
+                    FillBar(PowerBar.CellFill);
+                    run.Cell();
+                    Sfx.Play(Sound.PowerUp);
+                    ui.Popup(Loc.T("cellGot"), PowerUps.CellColor);
+                    break;
                 default: player.magnet = Cfg.MagnetSeconds; Sfx.Play(Sound.PowerUp); ui.Popup(Loc.T("magnet"), PowerUps.MagnetColor); break;
             }
-            if (kind == PowerKind.Nitro) cam.Shake(.25f);
             Haptics.Play(Haptic.Medium);
             Mission(MissionKind.PowerUps, 1);
         }
@@ -738,11 +742,12 @@ namespace Chase
         {
             save.tutorialDone = true;
             save.tutorialSeen = Tutorial.Version;
+            save.whatsNewSeen = WhatsNew.Version; // a new player has just learned it all: no card
             save.Save();
         }
 
-        /// <summary>Steering from the screen halves (or the arrow keys); 'bothHeld' is true when both sides are held at once.</summary>
-        float ReadSteer(out bool bothHeld)
+        /// <summary>Steering from the screen halves (or the arrow keys). Both sides at once cancel out: straight on.</summary>
+        float ReadSteer()
         {
             bool left = false, right = false;
             var kb = Keyboard.current;
@@ -750,7 +755,6 @@ namespace Chase
             {
                 if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) left = true;
                 if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) right = true;
-                if (kb.spaceKey.isPressed) left = right = true;
             }
             var ts = Touchscreen.current;
             if (ts != null)
@@ -763,11 +767,10 @@ namespace Chase
                     if (at.x < Screen.width * .5f) left = true; else right = true; // left or right half of the screen
                 }
             }
-            bothHeld = left && right;
             return (right ? 1f : 0f) - (left ? 1f : 0f);
         }
 
-        // ---------------- charged ram, ramps and first-time hints ----------------
+        // ---------------- smash threats, ramps and first-time hints ----------------
 
         /// <summary>
         /// Looks for a roadblock or an armoured van in the car's path, so the SMASH power pulses.
@@ -915,11 +918,11 @@ namespace Chase
                 return;
             }
             var color = UIManager.PowerColor(p);
-            bool powerStep = tutorial.Stage == TutorialStage.Power; // (a SMASH in the charge step moves the tutorial on by itself)
+            bool powerStep = tutorial.Stage == TutorialStage.Power; // 
             switch (p)
             {
                 case PowerChoice.Boost:
-                    player.nitro = Mathf.Max(player.nitro, PowerBar.BoostSeconds);
+                    player.nitro = Mathf.Max(player.nitro, CarPerks.BoostSeconds(player.Def.Id));
                     Sfx.Play(Sound.Nitro);
                     cam.Shake(.25f);
                     ui.BigPop(Loc.T("pwBoostGo"), color);
@@ -931,7 +934,8 @@ namespace Chase
                     ui.BigPop(Loc.T("smokeGo"), color);
                     break;
                 case PowerChoice.Smash:
-                    player.burst = Charge.ButtonBurstSeconds; // long enough to reach a roadblock ahead
+                    if (CarPerks.SmashIsShockwave(player.Def.Id)) { Shockwave(); break; } // Turbo Taxi
+                    player.burst = CarPerks.SmashSeconds(player.Def.Id); // long enough to reach a roadblock ahead
                     Burst();
                     break;
                 default:
@@ -942,6 +946,7 @@ namespace Chase
                     ui.BigPop(Loc.T("pwShadowGo"), color);
                     break;
             }
+            run.Bought(p, elapsed);
             Haptics.Play(Haptic.Medium);
             if (powerStep && tutorial.BoughtPower()) ShowTutorialStep();
         }
@@ -997,7 +1002,10 @@ namespace Chase
             if (kind == CopKind.Bike) { speed *= 1.14f; turn *= 1.35f; }
             if (kind == CopKind.Swat) { speed *= .92f; turn *= .85f; }
 
-            cop.Init(p, facing, speed, turn, kind);
+            // plain police cars play a part: some cut you off at the junction ahead, some come from the side street
+            var role = kind == CopKind.Car ? PoliceTactics.RoleFor(copSerial, stars) : CopRole.Chaser;
+            copSerial++;
+            cop.Init(p, facing, speed, turn, kind, false, role);
             cops.Add(cop);
             if (kind == CopKind.Swat) Hint("swat");
         }
@@ -1072,8 +1080,9 @@ namespace Chase
             Hint("sideHit");
         }
 
-        void Hurt(int damage)
+        void Hurt(int damage, string cause)
         {
+            lastHit = cause;
             // a single hit never ends the run from full health, even a SWAT van's
             if (player.hearts >= player.Stats.Hearts) damage = Mathf.Min(damage, player.hearts - 1);
             player.hearts -= damage;
@@ -1120,6 +1129,7 @@ namespace Chase
             if (picked > 0)
             {
                 runCoins += style.Apply(picked);
+                run.Coins(picked);
                 FillBar(picked * PowerBar.CoinFill); // the power bar fills from coins, heists and deposits
                 Sfx.Play(Sound.Coin, .55f);
                 Mission(MissionKind.Coins, picked);
@@ -1139,11 +1149,9 @@ namespace Chase
             traffic.Clear();
             spikes.Clear();
             ramps.Clear();
-            charge.Reset();
             smokeTrail.Clear();
             smoke.Reset();
             copsNear = 0;
-            ui.UpdateCharge(0f, false, 0f, 0f);
             powerBar.Reset();
             powerPressed = -1;
             shadowLeft = 0f;
@@ -1170,6 +1178,17 @@ namespace Chase
             Missions.EnsureToday(save);
             EnsureDaily();
             ui.ShowMenu(save, message);
+            if (WhatsNew.ShowCard(save.tutorialSeen, save.whatsNewSeen)) { whatsNewOpen = true; ui.ShowWhatsNew(); }
+        }
+
+        /// <summary>The "what's new" card was closed: seen for this version, back to the menu.</summary>
+        void CloseWhatsNew()
+        {
+            if (!whatsNewOpen) return;
+            whatsNewOpen = false;
+            save.whatsNewSeen = WhatsNew.Version;
+            save.Save();
+            ui.ShowMenu(save);
         }
 
         void StartRun() => Begin(false);
@@ -1193,16 +1212,18 @@ namespace Chase
             Time.timeScale = 1f;
             ClearWorld();
             InitPlayer();
+            run = new RunStats { car = save.car }; lastHit = ""; copSerial = 0;
+            ui.SetSignature(CarPerks.Signature(save.car), CarPerks.SmashIsShockwave(save.car));
             elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; continues = 0; doubled = false; doubleBonus = 0;
             roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset(); rampPlaced = false;
             spikesTimer = Cfg.SpikesEvery; bossTimer = Cfg.BossFirstAt; styleCooldown = 0f;
-            shockCharge = 0f; shockReady = false; recordShown = false;
+            recordShown = false;
             runCrashes = runHeists = runEscapes = runBosses = xpGranted = 0;
             style.Reset();
             heat.Reset();
             heat.EscapeTime = player.Def.Id == "sedan" ? Cfg.SedanEscapeSeconds : Heat.EscapeSeconds;
             // the tutorial runs once per Tutorial.Version (so testers who saw the old hint see the new one), never on a daily
-            bool firstRun = !isDaily && save.tutorialSeen < Tutorial.Version;
+            bool firstRun = !isDaily && WhatsNew.ShowTutorial(save.tutorialSeen);
             objectives.Near = firstRun;
             objectives.Begin(player.pos, firstRun);
 
@@ -1236,7 +1257,7 @@ namespace Chase
         void InitPlayer()
         {
             var def = Cars.Get(save.car);
-            player.Init(def, Cars.Stats(def, save.UpgradesFor(def.Id)));
+            player.Init(def, Cars.Stats(def, save.UpgradesFor(def.Id)), save.paint);
         }
 
         void Pause()
@@ -1282,8 +1303,17 @@ namespace Chase
             bool newBest = seconds > save.best;
             if (newBest) { save.best = seconds; save.Save(); }
             lastPlace = save.AddRun(seconds); // taken back out if the player continues this run
+            run.Died(lastHit, elapsed);
+            RunStats.Add(save.runLog, run); // taken back out too if the player continues
+            save.Save();
+            Debug.Log("[RunStats] " + run.Summary() + "\n[RunStats] " + RunStats.Averages(save.runLog));
             recorded = seconds;
-            if (dailyRun) save.dailyBest = Mathf.Max(save.dailyBest, Daily.Progress(daily, seconds, runHeists, runCrashes));
+            if (dailyRun)
+            {
+                int progress = Daily.Progress(daily, seconds, runHeists, runCrashes);
+                save.dailyBest = Mathf.Max(save.dailyBest, progress);
+                if (board.Ready) board.SubmitDaily(progress);
+            }
             GrantXp(seconds);
             StartCoroutine(ShowOverLater(seconds, newBest));
         }
@@ -1402,6 +1432,7 @@ namespace Chase
             {
                 if (!watched) { state = State.Over; ShowOverScreen(); return; } // no reward: the screen again, this continue used
                 if (lastPlace > 0) { save.topRuns.Remove(recorded); save.Save(); lastPlace = 0; }
+                if (save.runLog.Count > 0 && save.runLog[save.runLog.Count - 1] == run) save.runLog.RemoveAt(save.runLog.Count - 1); // the run goes on
                 for (int i = cops.Count - 1; i >= 0; i--)
                     if (Vector2.Distance(cops[i].pos, player.pos) < 60f) { Prims.Recycle(cops[i].gameObject); cops.RemoveAt(i); }
                 player.gameObject.SetActive(true);
@@ -1412,6 +1443,30 @@ namespace Chase
                 ui.ShowHud();
                 ui.Popup(Loc.T("getReady"), PopBlue);
             });
+        }
+
+        string paintAsked = ""; // the paint whose price was shown by the first tap (see Paints.OnTap)
+
+        /// <summary>A paint swatch in the garage: wear it, or (two taps) buy it.</summary>
+        void TapPaint(string id)
+        {
+            if (state != State.Menu) return;
+            int coins = save.coins;
+            string worn = save.paint;
+            var result = Paints.OnTap(id, save.paintsOwned, ref coins, ref worn, ref paintAsked);
+            var p = Paints.Get(id);
+            switch (result)
+            {
+                case Paints.Tap.AskToBuy: ui.ShowMenu(save, Loc.T("paintAsk", p.Price)); return;
+                case Paints.Tap.TooPoor: ui.ShowMenu(save, Loc.T("need", p.Price - save.coins)); return;
+            }
+            if (result == Paints.Tap.Bought) Sfx.Play(Sound.Mission); else Sfx.Play(Sound.Click);
+            save.coins = coins;
+            save.paint = worn;
+            save.Save();
+            InitPlayer();
+            CarPreview.Repaint(worn);
+            ui.ShowMenu(save);
         }
 
         void SelectCar(string id)

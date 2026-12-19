@@ -12,7 +12,7 @@ namespace Chase
         public int hearts;
         public float invulnerable;
         public float nitro, ram, magnet; // seconds left on each power-up
-        /// <summary>Seconds left on a charged-ram burst (see Core/Charge.cs).</summary>
+        /// <summary>Seconds left on a SMASH burst (see Core/Charge.cs).</summary>
         public float burst;
         /// <summary>Seconds left on the power bar's SHADOW: the police can't see you or touch you, and the car shimmers.</summary>
         public float ghost;
@@ -41,7 +41,7 @@ namespace Chase
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
 
-        public void Init(CarDef def, CarStats stats)
+        public void Init(CarDef def, CarStats stats, string paint = null)
         {
             Def = def;
             Stats = stats;
@@ -53,7 +53,7 @@ namespace Chase
             hearts = stats.Hearts;
             invulnerable = 1.5f;
             if (model) Prims.Recycle(model.gameObject);
-            model = CarModel.Build(transform, def.Color, false, CopKind.Car, def.Id).model;
+            model = CarModel.Build(transform, def.Color, false, CopKind.Car, def.Id, paint).model;
             if (!ring)
             {
                 // a glowing ring under the car while the ram or the magnet is on

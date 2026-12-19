@@ -37,6 +37,13 @@ namespace Chase.Tests
         }
 
         [Fact]
+        public void APowerCellIsWorthAHandfulOfCoins()
+        {
+            Assert.True(PowerBar.CellFill > PowerBar.CoinFill * 5f);
+            Assert.True(PowerBar.CellFill < PowerBar.Cost(PowerChoice.Boost)); // a cell alone buys nothing
+        }
+
+        [Fact]
         public void ShadowTakesAboutFiftyFourCoins()
         {
             var b = new PowerBar();
