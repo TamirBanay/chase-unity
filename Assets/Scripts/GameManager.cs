@@ -166,7 +166,11 @@ namespace Chase
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnSkipTutorial += SkipTutorial;
             ui.OnPower += i => powerPressed = i;
-            ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
+            ui.OnToggleSound += () =>
+            {
+                save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted);
+                if (state == State.Menu) ui.ShowMenu(save); else ui.SetSound(save.muted); // from the pause screen: stay paused
+            };
 
 #if CHASE_ADMOB && !UNITY_EDITOR
             ads = gameObject.AddComponent<AdMobAds>();

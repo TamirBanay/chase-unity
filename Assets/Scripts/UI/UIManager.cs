@@ -60,7 +60,7 @@ namespace Chase
         Text removeAdsText, offerBuyText, storeNote;
         string shownPrice;
         GameObject privacyBtn;
-        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText, adTitle;
+        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText, pauseSoundText, adTitle;
         readonly List<Image> hearts = new List<Image>(), stars = new List<Image>();
         readonly List<(Text text, string key)> labels = new List<(Text, string)>();
         RectTransform heartRow;
@@ -218,6 +218,9 @@ namespace Chase
             AddShadow(paused, 6);
             Btn(pause.transform, "resume", c, new Vector2(0, 30), new Vector2(560, 140), Gold, Dark, () => OnResume?.Invoke());
             Btn(pause.transform, "quit", c, new Vector2(0, -140), new Vector2(560, 120), CardHi, Ink, () => OnQuit?.Invoke());
+            // sound on/off while paused too (Tamir: no need to quit the run to mute it)
+            pauseSoundText = Btn(pause.transform, "", c, new Vector2(0, -280), new Vector2(560, 110), CardHi, Ink, () => OnToggleSound?.Invoke(), 36)
+                             .GetComponentInChildren<Text>();
 
             // ---- What's new: once after an update, for players who have played before (see WhatsNew) ----
             whatsNew = Screen_("What's new", true);
@@ -771,7 +774,7 @@ namespace Chase
             bankText.text = Loc.T("coins", save.coins);
             msgText.text = message;
             storeNote.text = "";
-            soundText.text = Loc.T(save.muted ? "soundOff" : "soundOn");
+            SetSound(save.muted);
             int rank = Ranks.RankOf(save.xp);
             rankText.text = Loc.T("rank", rank, Ranks.NameOf(rank)) + "     " + Loc.T("rankXp", save.xp, Ranks.XpFor(rank + 1));
             abilityText.text = Loc.T("ab_" + save.car);
@@ -1300,6 +1303,12 @@ namespace Chase
         }
 
         public void ShowWhatsNew() => Show(whatsNew);
+
+        /// <summary>The sound switch's text, on the menu and on the pause screen.</summary>
+        public void SetSound(bool muted)
+        {
+            soundText.text = pauseSoundText.text = Loc.T(muted ? "soundOff" : "soundOn");
+        }
 
         public void ShowPause()
         {
