@@ -1,0 +1,19 @@
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_57e7385cddd314 1041
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "787e0a41c78bdd1e068d5a3e7415f8a2671feb28",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
