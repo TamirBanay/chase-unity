@@ -9,6 +9,7 @@
     <!-- Each pure C# game file that has tests is linked here. -->
     <Compile Include="../../Assets/Scripts/Core/AdPacing.cs" Link="Game/AdPacing.cs" />
     <Compile Include="../../Assets/Scripts/Core/WhatsNew.cs" Link="Game/WhatsNew.cs" />
+    <Compile Include="../../Assets/Scripts/Core/RunStats.cs" Link="Game/RunStats.cs" />
     <Compile Include="../../Assets/Scripts/Core/RemoveAds.cs" Link="Game/RemoveAds.cs" />
     <Compile Include="../../Assets/Scripts/Core/AdRewards.cs" Link="Game/AdRewards.cs" />
     <Compile Include="../../Assets/Scripts/Core/CrashPay.cs" Link="Game/CrashPay.cs" />

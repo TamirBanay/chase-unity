@@ -71,6 +71,8 @@ namespace Chase
         bool labelArrows, shopHinted;                // the tutorial run puts words next to the arrows
         readonly AdPacing pacing = new AdPacing();
         int lastPlace, recorded;
+        RunStats run = new RunStats(); // this run's numbers, logged at the end (see Core/RunStats.cs)
+        string lastHit = "";           // what hurt the player last: the cause if it ended the run
 
         int Stars => heat.Stars;
 
@@ -298,7 +300,7 @@ namespace Chase
                     if (cop.kind == CopKind.Boss)
                     {
                         cop.speed = 0f; // bounces off; the interceptor only goes down by crashing
-                        if (player.invulnerable <= 0f) Hurt(cop.Damage);
+                        if (player.invulnerable <= 0f) Hurt(cop.Damage, "boss");
                         if (state != State.Playing) break;
                         continue;
                     }
@@ -312,7 +314,7 @@ namespace Chase
                     if (player.invulnerable <= 0f)
                     {
                         if (bump != BumpKind.HeadOn) SideHit(bump);
-                        Hurt(cop.Damage);
+                        Hurt(cop.Damage, cop.parked ? "roadblock" : cop.kind == CopKind.Swat ? "swat" : bump == BumpKind.HeadOn ? "head-on" : bump.ToString().ToLowerInvariant());
                     }
                     if (state != State.Playing) break;
                 }
@@ -380,6 +382,7 @@ namespace Chase
         {
             int moving = 0;
             foreach (var c in cops) if (!c.parked) moving++;
+            run.Cops(moving);
 
             spawnTimer -= dt;
             if (spawnTimer <= 0f && moving < MaxCopsNow)
@@ -467,6 +470,7 @@ namespace Chase
                     Haptics.Play(Haptic.Medium);
                     cam.Shake(.3f);
                     FillBar(PowerBar.HeistFill);
+                    run.Heist();
                     if (tutorial.Grabbed()) ShowTutorialStep();
                     break;
                 case HeistEvent.Delivered:
@@ -477,6 +481,7 @@ namespace Chase
                     Haptics.Play(Haptic.Success);
                     Mission(MissionKind.Heist, 1);
                     FillBar(PowerBar.DepositFill);
+                    run.Deposit();
                     if (tutorial.Delivered()) TutorialFirstWin();
                     break;
             }
@@ -538,7 +543,7 @@ namespace Chase
                 if (player.invulnerable <= 0f)
                 {
                     ui.Popup(Loc.T("spikes"), PopRed);
-                    Hurt(1);
+                    Hurt(1, "spikes");
                 }
             }
             foreach (var cop in cops)
@@ -942,6 +947,7 @@ namespace Chase
                     ui.BigPop(Loc.T("pwShadowGo"), color);
                     break;
             }
+            run.Bought(p, elapsed);
             Haptics.Play(Haptic.Medium);
             if (powerStep && tutorial.BoughtPower()) ShowTutorialStep();
         }
@@ -1072,8 +1078,9 @@ namespace Chase
             Hint("sideHit");
         }
 
-        void Hurt(int damage)
+        void Hurt(int damage, string cause)
         {
+            lastHit = cause;
             // a single hit never ends the run from full health, even a SWAT van's
             if (player.hearts >= player.Stats.Hearts) damage = Mathf.Min(damage, player.hearts - 1);
             player.hearts -= damage;
@@ -1120,6 +1127,7 @@ namespace Chase
             if (picked > 0)
             {
                 runCoins += style.Apply(picked);
+                run.Coins(picked);
                 FillBar(picked * PowerBar.CoinFill); // the power bar fills from coins, heists and deposits
                 Sfx.Play(Sound.Coin, .55f);
                 Mission(MissionKind.Coins, picked);
@@ -1202,6 +1210,7 @@ namespace Chase
             Time.timeScale = 1f;
             ClearWorld();
             InitPlayer();
+            run = new RunStats(); lastHit = "";
             elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; continues = 0; doubled = false; doubleBonus = 0;
             roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset(); rampPlaced = false;
             spikesTimer = Cfg.SpikesEvery; bossTimer = Cfg.BossFirstAt; styleCooldown = 0f;
@@ -1291,6 +1300,10 @@ namespace Chase
             bool newBest = seconds > save.best;
             if (newBest) { save.best = seconds; save.Save(); }
             lastPlace = save.AddRun(seconds); // taken back out if the player continues this run
+            run.Died(lastHit, elapsed);
+            RunStats.Add(save.runLog, run); // taken back out too if the player continues
+            save.Save();
+            Debug.Log("[RunStats] " + run.Summary() + "\n[RunStats] " + RunStats.Averages(save.runLog));
             recorded = seconds;
             if (dailyRun) save.dailyBest = Mathf.Max(save.dailyBest, Daily.Progress(daily, seconds, runHeists, runCrashes));
             GrantXp(seconds);
@@ -1411,6 +1424,7 @@ namespace Chase
             {
                 if (!watched) { state = State.Over; ShowOverScreen(); return; } // no reward: the screen again, this continue used
                 if (lastPlace > 0) { save.topRuns.Remove(recorded); save.Save(); lastPlace = 0; }
+                if (save.runLog.Count > 0 && save.runLog[save.runLog.Count - 1] == run) save.runLog.RemoveAt(save.runLog.Count - 1); // the run goes on
                 for (int i = cops.Count - 1; i >= 0; i--)
                     if (Vector2.Distance(cops[i].pos, player.pos) < 60f) { Prims.Recycle(cops[i].gameObject); cops.RemoveAt(i); }
                 player.gameObject.SetActive(true);
