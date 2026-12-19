@@ -12,7 +12,7 @@ namespace Chase
         public int hearts;
         public float invulnerable;
         public float nitro, ram, magnet; // seconds left on each power-up
-        /// <summary>Seconds left on a charged-ram burst (see Core/Charge.cs).</summary>
+        /// <summary>Seconds left on a SMASH burst (see Core/Charge.cs).</summary>
         public float burst;
         /// <summary>Seconds left on the power bar's SHADOW: the police can't see you or touch you, and the car shimmers.</summary>
         public float ghost;

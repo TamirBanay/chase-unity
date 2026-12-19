@@ -125,9 +125,6 @@ namespace Chase
 
         // first-run tutorial: the step card, and words next to the arrows and beams ("ROB", "DEPOSIT", "POLICE", "REPAIR")
         GameObject tutorialCard, tapHalves;
-        RectTransform chargeBar, chargeFill; // the charged-ram meter (hold both sides)
-        Image chargeFillImg;
-        Text chargeText;
         GameObject hintCard;                 // first-time hint card at the bottom
         Text hintTitle, hintText;
         Text tutorialStep, tutorialText;
@@ -262,13 +259,14 @@ namespace Chase
 
             rankText = Label(leftCol, "", 28, Muted, left, new Vector2(0, 110), new Vector2(800, 40));
             rankText.fontStyle = Heavy;
-            var missions = Box(leftCol, rounded, Pill, left, new Vector2(0, -150), new Vector2(780, 470), 36);
+            var missions = Box(leftCol, rounded, Pill, left, new Vector2(0, -135), new Vector2(780, 440), 36);
             var mh = L(Label(missions, "", 32, Muted, new Vector2(.5f, 1f), new Vector2(0, -24), new Vector2(700, 50)), "missions");
             mh.fontStyle = Heavy;
             missionList = NewRect("Mission list", missions);
             missionList.offsetMax = new Vector2(0, -80);
 
-            msgText = Label(leftCol, "", 36, Red, left, new Vector2(0, -425), new Vector2(800, 60));
+            // between the missions and the bottom buttons (it used to reach down onto them)
+            msgText = Label(leftCol, "", 32, Red, left, new Vector2(0, -392), new Vector2(800, 50));
 
             // sound switch, bottom left
             var bl = new Vector2(0f, 0f);
@@ -417,14 +415,6 @@ namespace Chase
                 powerPills[i].gameObject.SetActive(false);
             }
 
-            // the charged ram's meter, bottom centre: shows while charging, bursting or recharging
-            chargeBar = Box(hud.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 400), new Vector2(460, 64), 32);
-            chargeFill = Box(chargeBar, rounded, PowerUps.RamColor, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(0, 44), 22);
-            chargeFillImg = chargeFill.GetComponent<Image>();
-            chargeText = Label(chargeBar, "", 30, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(440, 60));
-            chargeText.fontStyle = Heavy;
-            AddShadow(chargeText, 3);
-            chargeBar.gameObject.SetActive(false);
 
             // the power bar: bottom centre, between the thumbs, so steering at the screen's edges doesn't hit it
             powerStrip = NewRect("Power bar", hud.transform).gameObject;
@@ -820,29 +810,6 @@ namespace Chase
             if (title == null) return;
             hintTitle.text = title;
             hintText.text = text;
-        }
-
-        /// <summary>The charged ram's meter: filling while both sides are held, then the burst and the recharge.</summary>
-        public void UpdateCharge(float level, bool charging, float burstLeft, float cooldownLeft,
-                                 float cooldownTotal = Charge.BurstSeconds + Charge.CooldownSeconds)
-        {
-            bool on = charging || burstLeft > 0f || cooldownLeft > 0f;
-            chargeBar.gameObject.SetActive(on);
-            if (!on) return;
-            float w;
-            if (charging || burstLeft > 0f)
-            {
-                w = burstLeft > 0f ? 1f : level;
-                chargeFillImg.color = level >= 1f && Mathf.FloorToInt(Time.unscaledTime * 8f) % 2 == 0 ? Ink : PowerUps.RamColor;
-                chargeText.text = Loc.T(burstLeft > 0f ? "smash" : level >= 1f ? "chargeGo" : "chargeHold");
-            }
-            else
-            {
-                w = 1f - cooldownLeft / Mathf.Max(.01f, cooldownTotal); // recharging
-                chargeFillImg.color = Dim;
-                chargeText.text = Loc.T("chargeWait");
-            }
-            chargeFill.sizeDelta = new Vector2(440f * Mathf.Clamp01(w), 44);
         }
 
         public void UpdateHud(int hp, int wanted, float seconds, int coins)

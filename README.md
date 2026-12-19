@@ -43,7 +43,7 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - Ways past a roadblock or a SWAT truck that take skill: ramps in front of some roadblocks (hit one straight and fast to jump the block), or SMASH from the power bar
 - NEW RECORD: the moment a run passes your best time, a flash, a fanfare and "NEW RECORD!" (the best time shows under the clock, and pulses when you're close)
 - First-time hint cards that explain roadblocks, ramps, SWAT, side hits, and the ram the first time you meet them
-- A gentle first two minutes of each chase: police come one at a time (up to four) and the wanted level climbs more slowly
+- A gentle first 45 seconds of each chase: police come one at a time (from three up to seven) and the wanted level climbs more slowly
 - Power-ups: nitro, ram (a few seconds in which every police car you touch is wrecked and nothing hurts you), and magnet
 - A garage with four cars and upgrades for speed, handling, and armor
 - Three daily missions with coin rewards, and a list of your top runs

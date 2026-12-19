@@ -38,7 +38,6 @@ namespace Chase
         Traffic traffic;
         Spikes spikes;
         Ramps ramps;
-        readonly Charge charge = new Charge(); // hold both sides, let go: a burst that smashes (see Core/Charge.cs)
         SmokeTrail smokeTrail;
         readonly Smoke smoke = new Smoke();    // the smoke screen, bought from the power bar (see Core/Smoke.cs)
         int copsNear;                          // moving police within Smoke.Range, counted each frame
@@ -232,7 +231,7 @@ namespace Chase
         {
             elapsed += dt;
             int stars = Stars;
-            float steer = ReadSteer(out _);
+            float steer = ReadSteer();
             if (tutorial.Active) TutorialTick(dt, steer);
             TickThreats();
             player.Tick(dt, steer, false);
@@ -292,7 +291,7 @@ namespace Chase
                 {
                     if (player.Airborne) continue; // jumping over them
                     if (hidden) continue;          // shadow: they pass right through you
-                    if (player.Smashing) { Rammed(cop); continue; } // the ram power-up or a charged burst: every hit wrecks them, no damage
+                    if (player.Smashing) { Rammed(cop); continue; } // the ram power-up or a SMASH burst: every hit wrecks them, no damage
                     if (player.Def.Id == "van" && !cop.Heavy) { Crash(cop, true); Haptics.Play(Haptic.Medium); continue; } // battering ram
                     if (cop.kind == CopKind.Boss)
                     {
@@ -426,7 +425,7 @@ namespace Chase
             if (Vector2.Dot(junction - player.pos, axis) < 32f) junction += axis * Cfg.Cell;
             var block = junction + axis * 7.5f;
             float facing = Mathf.Atan2(side.y, side.x);
-            // Every roadblock has a way through besides the charged ram: a ramp in front, or a gap in the middle
+            // Every roadblock has a way through besides SMASH: a ramp in front, or a gap in the middle
             // (two cars at the road's edges, a car's width to spare each side of the centre line).
             bool ramp = !rampPlaced || Random.value < Cfg.RampChance;
             rampPlaced |= ramp;
@@ -741,8 +740,8 @@ namespace Chase
             save.Save();
         }
 
-        /// <summary>Steering from the screen halves (or the arrow keys); 'bothHeld' is true when both sides are held at once.</summary>
-        float ReadSteer(out bool bothHeld)
+        /// <summary>Steering from the screen halves (or the arrow keys). Both sides at once cancel out: straight on.</summary>
+        float ReadSteer()
         {
             bool left = false, right = false;
             var kb = Keyboard.current;
@@ -750,7 +749,6 @@ namespace Chase
             {
                 if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) left = true;
                 if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) right = true;
-                if (kb.spaceKey.isPressed) left = right = true;
             }
             var ts = Touchscreen.current;
             if (ts != null)
@@ -763,11 +761,10 @@ namespace Chase
                     if (at.x < Screen.width * .5f) left = true; else right = true; // left or right half of the screen
                 }
             }
-            bothHeld = left && right;
             return (right ? 1f : 0f) - (left ? 1f : 0f);
         }
 
-        // ---------------- charged ram, ramps and first-time hints ----------------
+        // ---------------- smash threats, ramps and first-time hints ----------------
 
         /// <summary>
         /// Looks for a roadblock or an armoured van in the car's path, so the SMASH power pulses.
@@ -915,7 +912,7 @@ namespace Chase
                 return;
             }
             var color = UIManager.PowerColor(p);
-            bool powerStep = tutorial.Stage == TutorialStage.Power; // (a SMASH in the charge step moves the tutorial on by itself)
+            bool powerStep = tutorial.Stage == TutorialStage.Power; // 
             switch (p)
             {
                 case PowerChoice.Boost:
@@ -1139,11 +1136,9 @@ namespace Chase
             traffic.Clear();
             spikes.Clear();
             ramps.Clear();
-            charge.Reset();
             smokeTrail.Clear();
             smoke.Reset();
             copsNear = 0;
-            ui.UpdateCharge(0f, false, 0f, 0f);
             powerBar.Reset();
             powerPressed = -1;
             shadowLeft = 0f;
