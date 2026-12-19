@@ -1,0 +1,23 @@
+Assets/Scripts/Core/ArrowGroups.cs
+  s_f65a1eedb9a4e2::t_889115f5e574c4 19
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_fffd70c559cd9f 116,1141-1142,1166,1184
+docs/15-money-and-police-readability.md
+  s_f65a1eedb9a4e2::t_a74af2af7a1cc5 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "ea2b3445c375d2a086c70135424702b1de51e667",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
