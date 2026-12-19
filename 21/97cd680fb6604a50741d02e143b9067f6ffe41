@@ -1,0 +1,27 @@
+Assets/Scripts/Core/Tutorial.cs
+  s_f65a1eedb9a4e2::t_ead8b3be5c10b5 3,11,20,38,40,42
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_56b23449a6a6ef 235,237-238,709,772-776,788
+README.md
+  s_f65a1eedb9a4e2::t_72b39d422cbbcc 43,52,67
+Tests/Chase.Tests/TutorialTests.cs
+  s_f65a1eedb9a4e2::t_2768f3bb5ec9f3 59,75,98,100-101
+docs/13-power-bar.md
+  s_f65a1eedb9a4e2::t_25c80b04726f92 54-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "2197cd680fb6604a50741d02e143b9067f6ffe41",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
