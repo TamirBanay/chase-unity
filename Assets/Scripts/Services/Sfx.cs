@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Chase
 {
-    public enum Sound { Coin, Crash, Hurt, PowerUp, NearMiss, Click, Mission, Nitro, Alert }
+    public enum Sound { Coin, Crash, Hurt, PowerUp, NearMiss, Click, Mission, Nitro, Alert, BarFull, Record, Shadow }
 
     /// <summary>
     /// All sound in the game, synthesised in code when the game starts (no audio files):
@@ -25,6 +25,7 @@ namespace Chase
         }
 
         public static void SetMuted(bool muted) => AudioListener.volume = muted ? 0f : 1f;
+
 
         public static void Play(Sound s, float volume = 1f)
         {
@@ -59,6 +60,13 @@ namespace Chase
                                                                   + Tone(Arp(t, .12f, 262f, 330f, 392f, 523f, 659f), t) * .2f) * Env(t, .7f, 3f));
             clips[(int)Sound.Nitro] = Clip("nitro", .6f, Nitro);
             clips[(int)Sound.Alert] = Clip("alert", .5f, (t, i) => Square(t % .25f < .12f ? 880f : 660f, t) * .22f * Env(t, .5f, 3f));
+            // the power bar is full: a bright rising sparkle over a held chord
+            clips[(int)Sound.BarFull] = Clip("barfull", .9f, (t, i) => (Tri(Arp(t, .07f, 784f, 988f, 1175f, 1568f, 1976f, 2349f), t) * .35f
+                                                                  + (Tone(392f, t) + Tone(587f, t) + Tone(784f, t)) * .12f) * Env(t, .9f, 2.2f));
+            // NEW RECORD: a short fanfare, three quick notes and a long top note
+            clips[(int)Sound.Record] = Clip("record", 1.2f, Record);
+            // shadow: a soft dark whoosh that falls away
+            clips[(int)Sound.Shadow] = Clip("shadow", .7f, Shadow);
 
             engine = NewSource(true, Clip("engine", .5f, Engine));
             siren = NewSource(true, Clip("siren", 2f, Siren));
@@ -135,6 +143,22 @@ namespace Chase
             if (i == 0) lp = 0f;
             lp += (Noise() - lp) * .25f;
             return (lp * .7f + Saw(80f + 220f * t, t) * .25f) * Mathf.Min(1f, t * 20f) * Mathf.Clamp01((.6f - t) * 4f);
+        }
+
+        static float Record(float t, int i)
+        {
+            // G, C, E, then a held high G with a little vibrato, over a C chord
+            float f = t < .1f ? 784f : t < .2f ? 1047f : t < .3f ? 1319f : 1568f * (1f + .006f * Mathf.Sin(t * 38f));
+            float lead = (Square(f, t) * .18f + Tri(f, t) * .3f) * (t < .3f ? Mathf.Exp(-(t % .1f) * 12f) : Mathf.Exp(-(t - .3f) * 1.8f));
+            float pad = (Tone(523f, t) + Tone(659f, t) + Tone(784f, t)) * .08f * Mathf.Clamp01(t * 3f);
+            return (lead + pad) * Env(t, 1.2f, .6f);
+        }
+
+        static float Shadow(float t, int i)
+        {
+            if (i == 0) lp = 0f;
+            lp += (Noise() - lp) * (.03f + .12f * (1f - t / .7f));
+            return (lp * 1.4f + Tone(160f - 90f * t, t) * .2f) * Mathf.Sin(Mathf.PI * Mathf.Min(1f, t / .7f));
         }
 
         static float Engine(float t, int i)

@@ -10,17 +10,27 @@ namespace Chase.EditorTools
     ///   Unity -batchmode -projectPath . -executeMethod Chase.EditorTools.BuildScripts.AndroidApk -quit
     /// The iOS build appends to Builds/ (keeps Xcode changes), like choosing Append in the editor.
     /// Android builds go to Builds-Android/: an .apk to test on a phone or emulator, an .aab for Google Play.
-    /// Only the store builds (AndroidBundle, IOSStore) define CHASE_REAL_ADS; every other build shows Google's test ads.
+    /// Only the store builds (AndroidBundle, IOSStore) can define CHASE_REAL_ADS, and only while StoreBuildsUseRealAds
+    /// is true; every other build shows Google's test ads.
     /// </summary>
     public static class BuildScripts
     {
         const string RealAds = "CHASE_REAL_ADS";
 
+        /// <summary>
+        /// THE SWITCH FOR REAL ADS. false: the store builds (Google Play AAB, App Store) show Google's test ads too, so the
+        /// closed-test testers see where the ads go and how CONTINUE and x2 COINS work, with no earnings and no risk to the
+        /// AdMob account. Set it to true when the game goes public, and the store builds use the real Chase ad units again.
+        /// </summary>
+        public const bool StoreBuildsUseRealAds = false;
+
+        static string[] StoreDefines(bool store) => store && StoreBuildsUseRealAds ? new[] { RealAds } : null;
+
         [MenuItem("Chase/Build iOS (append)")]
         public static void IOS() => BuildIOS("Builds", false, false);
 
-        /// <summary>App Store build: real ads, its own Xcode project in Builds-AppStore. Archive it with tools/ios-archive.sh.</summary>
-        [MenuItem("Chase/Build iOS for the App Store (real ads)")]
+        /// <summary>App Store build: real ads when StoreBuildsUseRealAds is on, its own Xcode project in Builds-AppStore. Archive it with tools/ios-archive.sh.</summary>
+        [MenuItem("Chase/Build iOS for the App Store")]
         public static void IOSStore() => BuildIOS("Builds-AppStore", true, false);
 
         /// <summary>Build for the iOS Simulator (store screenshots), in Builds-Sim.</summary>
@@ -41,12 +51,12 @@ namespace Chase.EditorTools
                 options = System.IO.Directory.Exists(folder + "/Unity-iPhone.xcodeproj")
                     ? BuildOptions.AcceptExternalModificationsToPlayer
                     : BuildOptions.None,
-                extraScriptingDefines = store ? new[] { RealAds } : null,
+                extraScriptingDefines = StoreDefines(store),
             };
             var report = BuildPipeline.BuildPlayer(options);
             PlayerSettings.iOS.sdkVersion = savedSdk;
             PlayerSettings.iOS.simulatorSdkArchitecture = savedSimArch;
-            Debug.Log($"iOS build ({folder}{(store ? ", real ads" : "")}): {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}");
+            Debug.Log($"iOS build ({folder}{(store && StoreBuildsUseRealAds ? ", real ads" : ", test ads")}): {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}");
             if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
         }
 
@@ -79,11 +89,11 @@ namespace Chase.EditorTools
                 scenes = new[] { "Assets/Scenes/SampleScene.unity" },
                 locationPathName = "Builds-Android/Chase." + (bundle ? "aab" : "apk"),
                 target = BuildTarget.Android,
-                extraScriptingDefines = bundle ? new[] { RealAds } : null,
+                extraScriptingDefines = StoreDefines(bundle),
             };
             var report = BuildPipeline.BuildPlayer(options);
             Debug.Log($"Android build: {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalTime}, {options.locationPathName}"
-                      + (bundle ? $", version code {PlayerSettings.Android.bundleVersionCode}" : ""));
+                      + (bundle ? $", version code {PlayerSettings.Android.bundleVersionCode}, {(StoreBuildsUseRealAds ? "real" : "test")} ads" : ""));
             if (bundle)
             {
                 // keep the key's path and the version code out of ProjectSettings, which is committed

@@ -64,7 +64,7 @@ The screenshots come from the Android emulator; the feature graphic is a gamepla
 
 ## Upload (signed app bundle)
 
-1. Build: **Chase → Build Android AAB (Google Play)** (or `-executeMethod Chase.EditorTools.BuildScripts.AndroidBundle` in batch mode). It writes `Builds-Android/Chase.aab`, signed with the upload key, with real ads and a fresh version code.
+1. Build: **Chase → Build Android AAB (Google Play)** (or `-executeMethod Chase.EditorTools.BuildScripts.AndroidBundle` in batch mode). It writes `Builds-Android/Chase.aab`, signed with the upload key, with a fresh version code. It shows Google's test ads until `StoreBuildsUseRealAds` in `Assets/Scripts/Editor/BuildScripts.cs` is set to true (do that when the game goes public).
 2. The upload key lives outside the repo in `~/.chase-signing/` (`chase-upload.keystore` and `keystore.properties` with its passwords). **Back this folder up** (for example to a password manager or an encrypted drive). If it is lost, Google Play support can reset the upload key, but that takes days.
 3. In Play Console, keep **Play App Signing** on (the default): Google holds the app signing key, and this key only proves the uploads are yours.
 4. First release: **Testing → Closed testing**, add at least 12 testers, and keep it running 14 days before applying for production.

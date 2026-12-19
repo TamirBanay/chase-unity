@@ -63,6 +63,48 @@ public class ChargeJumpTests
     }
 
     [Fact]
+    public void FillsFastEnoughToReactToARoadblock()
+    {
+        Assert.True(Charge.FillSeconds <= .5f);
+    }
+
+    [Fact]
+    public void TheSmashButtonBurstsAtOnceAndLongEnough()
+    {
+        var c = new Charge();
+        Assert.True(c.Ready);
+        Assert.True(c.Trigger());
+        Assert.Equal(Charge.ButtonBurstSeconds, c.BurstLeft, 3);
+        Assert.True(Charge.ButtonBurstSeconds > Charge.BurstSeconds);
+        Assert.False(c.Ready);
+        Assert.False(c.Trigger()); // not again until it recharges
+        Assert.Equal(Charge.ButtonBurstSeconds + Charge.CooldownSeconds, c.CooldownTotal, 3);
+        Hold(c, Charge.ButtonBurstSeconds + Charge.CooldownSeconds + .1f, false);
+        Assert.True(c.Ready);
+        Assert.True(c.Trigger());
+    }
+
+    [Fact]
+    public void NoSmashButtonWhileCharging()
+    {
+        var c = new Charge();
+        c.Tick(.05f, true);
+        Assert.False(c.Ready);
+        Assert.False(c.Trigger());
+    }
+
+    [Fact]
+    public void TheButtonIsOfferedForWhatIsInThePath()
+    {
+        Assert.True(Charge.InPath(1f, 0f, 50f, 0f));         // straight ahead
+        Assert.True(Charge.InPath(1f, 0f, 50f, 15f));        // ahead, a little to the side
+        Assert.False(Charge.InPath(1f, 0f, Charge.SmashRange + 5f, 0f)); // too far
+        Assert.False(Charge.InPath(1f, 0f, 10f, 30f));       // off to the side
+        Assert.False(Charge.InPath(1f, 0f, -40f, 0f));       // behind
+        Assert.False(Charge.InPath(1f, 0f, 0f, 0f));
+    }
+
+    [Fact]
     public void ResetClearsEverything()
     {
         var c = new Charge();

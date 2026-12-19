@@ -6,40 +6,46 @@ namespace Chase.Tests
     public class SmokeTests
     {
         [Fact]
-        public void OnlyOfferedWhenThePoliceCrowdYou()
+        public void ReadyAnyTimeButPulsesOnlyWithPoliceClose()
         {
             var s = new Smoke();
-            Assert.False(s.Offered(Smoke.CopsNeeded - 1));
-            Assert.True(s.Offered(Smoke.CopsNeeded));
-            Assert.False(s.Use(Smoke.CopsNeeded - 1));
-            Assert.False(s.Emitting);
+            Assert.True(s.Ready);
+            Assert.False(s.Suggested(Smoke.CopsToSuggest - 1));
+            Assert.True(s.Suggested(Smoke.CopsToSuggest));
+            Assert.True(Smoke.CopsToSuggest <= 2); // it used to need 4, which testers rarely met
         }
 
         [Fact]
-        public void LaysSmokeThenRecharges()
+        public void CanBeUsedWithNoPoliceNear()
         {
             var s = new Smoke();
-            Assert.True(s.Use(6));
+            Assert.True(s.Use());
             Assert.True(s.Emitting);
-            Assert.False(s.Offered(6)); // not again while it's going or recharging
-            Assert.False(s.Use(6));
+        }
+
+        [Fact]
+        public void LaysSmokeThenCanGoAgainWithNoRecharge()
+        {
+            var s = new Smoke();
+            Assert.True(s.Use());
+            Assert.True(s.Emitting);
+            Assert.False(s.Ready); // not again while it's going
+            Assert.False(s.Suggested(6));
+            Assert.False(s.Use());
 
             s.Tick(Smoke.EmitSeconds + .01f);
             Assert.False(s.Emitting);
-            Assert.False(s.Offered(6));
-
-            s.Tick(Smoke.CooldownSeconds);
-            Assert.True(s.Offered(6));
+            Assert.True(s.Ready); // the power bar pays for it now, so there is no recharge
         }
 
         [Fact]
         public void ResetClearsEverything()
         {
             var s = new Smoke();
-            s.Use(6);
+            s.Use();
             s.Reset();
             Assert.False(s.Emitting);
-            Assert.True(s.Offered(6));
+            Assert.True(s.Ready);
         }
     }
 }

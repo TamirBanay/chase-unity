@@ -45,11 +45,11 @@ namespace Chase.Tests
         public void PoliceComeInAStaircaseWhateverTheHeat()
         {
             float step = Ramp.WarmupSeconds / (Ramp.CopsAtEnd - Ramp.CopsAtStart);
-            Assert.Equal(2, Ramp.MaxCops(30, Ramp.Progress(0f)));
-            Assert.Equal(2, Ramp.MaxCops(30, Ramp.Progress(step - 1f)));
-            Assert.Equal(3, Ramp.MaxCops(30, Ramp.Progress(step + 1f)));
-            Assert.Equal(4, Ramp.MaxCops(30, Ramp.Progress(2f * step + 1f)));
-            Assert.Equal(4, Ramp.MaxCops(30, Ramp.Progress(Ramp.WarmupSeconds - 1f)));
+            Assert.Equal(3, Ramp.MaxCops(30, Ramp.Progress(0f)));
+            Assert.Equal(3, Ramp.MaxCops(30, Ramp.Progress(step - 1f)));
+            Assert.Equal(4, Ramp.MaxCops(30, Ramp.Progress(step + 1f)));
+            Assert.Equal(5, Ramp.MaxCops(30, Ramp.Progress(2f * step + 1f)));
+            Assert.Equal(6, Ramp.MaxCops(30, Ramp.Progress(Ramp.WarmupSeconds - 1f)));
             Assert.Equal(30, Ramp.MaxCops(30, Ramp.Progress(Ramp.WarmupSeconds)));
             Assert.Equal(3, Ramp.MaxCops(3, Ramp.Progress(Ramp.WarmupSeconds - 1f))); // never more than the normal rule
         }

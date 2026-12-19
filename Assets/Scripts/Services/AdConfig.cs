@@ -3,7 +3,8 @@ namespace Chase
     /// <summary>
     /// AdMob ids from the Chase AdMob account (ids are not secrets).
     /// The app ids are always the real ones. The ad unit ids are Google's public TEST units unless the build
-    /// defines CHASE_REAL_ADS, which only the store builds do (BuildScripts.AndroidBundle and IOSStore).
+    /// defines CHASE_REAL_ADS, which only the store builds do (BuildScripts.AndroidBundle and IOSStore), and only while
+    /// BuildScripts.StoreBuildsUseRealAds is true. During the closed test it is false, so testers see test ads too.
     /// Test builds therefore never show real ads: clicking your own real ads can get the AdMob account banned.
     /// The app ids must match AdMobSetup (which writes them into the Google Mobile Ads settings).
     /// </summary>

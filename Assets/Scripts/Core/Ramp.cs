@@ -19,9 +19,9 @@ namespace Chase
         public const float WarmupSeconds = 45f;      // chase time until the difficulty is back to normal (was 120)
         public const float FirstCopAfter = 3f;       // seconds before the first police car (was 6)
         public const float CopSpeedAtStart = .85f;   // police top speed at the very start, as a share of normal (was .75)
-        public const int CopsAtStart = 2;            // police allowed at the very start (was 1)
-        public const int CopsAtEnd = 5;              // the staircase climbs toward this (the normal rule's Cfg.CopsAtStart)
-        public const float SpawnEveryAtStart = 4f;   // seconds between new police at the very start (was 6; normal: Cfg.SpawnEveryAtStart = 1.6)
+        public const int CopsAtStart = 3;            // police allowed at the very start (was 2)
+        public const int CopsAtEnd = 7;              // the staircase climbs toward this (the normal rule's Cfg.CopsAtStart)
+        public const float SpawnEveryAtStart = 4f;   // seconds between new police at the very start (was 6; normal: Cfg.SpawnEveryAtStart = 1.2)
         public const float HeatRateAtStart = .7f;    // the wanted level climbs at this share of its normal speed at the very start
 
         /// <summary>How far through the warm-up the chase is, 0 to 1.</summary>

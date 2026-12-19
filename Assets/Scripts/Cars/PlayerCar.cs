@@ -14,6 +14,8 @@ namespace Chase
         public float nitro, ram, magnet; // seconds left on each power-up
         /// <summary>Seconds left on a charged-ram burst (see Core/Charge.cs).</summary>
         public float burst;
+        /// <summary>Seconds left on the power bar's SHADOW: the police can't see you or touch you, and the car shimmers.</summary>
+        public float ghost;
         /// <summary>Seconds left in the air after a ramp (see Core/Jump.cs).</summary>
         public float air;
         public bool Airborne => air > 0f;
@@ -43,7 +45,7 @@ namespace Chase
         {
             Def = def;
             Stats = stats;
-            nitro = ram = magnet = burst = air = 0f;
+            nitro = ram = magnet = burst = air = ghost = 0f;
             drift = 0f;
             pos = Vector2.zero;
             heading = Mathf.PI / 2f;
@@ -152,12 +154,12 @@ namespace Chase
                 smokeTimer = .12f; // last life: the engine smokes
                 Effects.Smoke(CityGrid.ToWorld(pos + Dir * 1f, 1.2f), true);
             }
-            bool ringOn = Smashing || magnet > 0f;
+            bool ringOn = Smashing || magnet > 0f || ghost > 0f;
             ring.gameObject.SetActive(ringOn);
             if (ringOn)
             {
-                var c = Smashing ? PowerUps.RamColor : PowerUps.MagnetColor;
-                float left = burst > 0f ? 9f : ram > 0f ? ram : magnet;
+                var c = Smashing ? PowerUps.RamColor : ghost > 0f ? UIManager.ShadowColor : PowerUps.MagnetColor;
+                float left = burst > 0f ? 9f : ram > 0f ? ram : ghost > 0f ? ghost : magnet;
                 ring.GetComponent<Renderer>().sharedMaterial = Prims.Glow(c, 1.6f);
                 bool blink = left < 1.5f && Mathf.FloorToInt(left * 8f) % 2 == 0; // blinks when about to run out
                 float size = (Smashing ? 4.6f : 3.6f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
@@ -165,7 +167,9 @@ namespace Chase
             }
 
             invulnerable -= dt;
-            model.gameObject.SetActive(invulnerable <= 0f || Mathf.FloorToInt(invulnerable * 10f) % 2 == 0);
+            bool blinkOn = invulnerable <= 0f || Mathf.FloorToInt(invulnerable * 10f) % 2 == 0;
+            bool shimmerOn = ghost <= 0f || Mathf.FloorToInt(Time.time * 24f) % 3 != 0; // shadow: the car flickers, half there
+            model.gameObject.SetActive(blinkOn && shimmerOn);
             Apply();
         }
 

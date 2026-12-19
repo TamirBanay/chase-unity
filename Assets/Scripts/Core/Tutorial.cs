@@ -1,6 +1,6 @@
 namespace Chase
 {
-    public enum TutorialStage { Steer, Rob, Deposit, Police, Charge, Escape, Done }
+    public enum TutorialStage { Steer, Rob, Deposit, Police, Power, Escape, Done }
 
     /// <summary>
     /// The first-run tutorial: three short stages, each teaching one thing, then a short police warning.
@@ -8,20 +8,21 @@ namespace Chase
     /// 2. Rob: follow the gold arrow and drive through the gold beam.
     /// 3. Deposit: follow the green arrow and drive through the green beam to bank the loot.
     /// Then: the police arrive (red arrows) and a card explains hits (head-on wrecks them, side and rear cost you).
-    /// 4. Charge: hold both sides until the bar is full and let go (or wait ChargeMaxSeconds).
-    /// Last, a card on the ways out: ramps and gaps in roadblocks, the pavement, and the smoke screen.
+    /// 4. Power: the power bar is filled enough for a first power; buy any one (or wait PowerMaxSeconds).
+    ///    The card names the prices, slow-mo and shadow included.
+    /// Last, a card on the ways out (ramps, gaps, SMASH, SMOKE) and the NEW RECORD moment.
     /// The police stay away until the first deposit, so the player gets a first win before the chase starts.
     /// Plain C# with no Unity types, so it is unit-tested (Tests/Chase.Tests).
     /// </summary>
     public class Tutorial
     {
         /// <summary>Bump this when the tutorial changes, so players who saw an older one see it once more.</summary>
-        public const int Version = 4; // 4: added the charge step and the ways-out card
+        public const int Version = 7; // 7: the power bar step replaces the hold-both-sides charge (0.2.7)
 
         public const float SteerMinSeconds = 2f;   // the steer stage lasts at least this long...
         public const float SteerMaxSeconds = 10f;  // ...and at most this long, even if the player never steered both ways
         public const float PoliceSeconds = 6f;     // how long the police warning stays up
-        public const float ChargeMaxSeconds = 15f; // the charge step moves on after this even without a burst
+        public const float PowerMaxSeconds = 15f;  // the power step moves on after this even if nothing was bought
         public const float EscapeSeconds = 9f;     // how long the ways-out card stays up
 
         public TutorialStage Stage { get; private set; } = TutorialStage.Done;
@@ -35,7 +36,8 @@ namespace Chase
         public bool HoldsPolice => Stage < TutorialStage.Police;
 
         /// <summary>1 to 4 for the four steps; 0 for the cards in between.</summary>
-        public int Number => Stage <= TutorialStage.Deposit ? (int)Stage + 1 : Stage == TutorialStage.Charge ? 4 : 0;
+        public int Number => Stage <= TutorialStage.Deposit ? (int)Stage + 1
+                           : Stage == TutorialStage.Power ? 4 : 0;
 
         public const int Stages = 4;
 
@@ -69,10 +71,10 @@ namespace Chase
                     return false;
                 case TutorialStage.Police:
                     if (StageTime < PoliceSeconds) return false;
-                    Go(TutorialStage.Charge);
+                    Go(TutorialStage.Power);
                     return true;
-                case TutorialStage.Charge:
-                    if (StageTime < ChargeMaxSeconds) return false;
+                case TutorialStage.Power:
+                    if (StageTime < PowerMaxSeconds) return false;
                     Go(TutorialStage.Escape);
                     return true;
                 case TutorialStage.Escape:
@@ -103,11 +105,12 @@ namespace Chase
             return true;
         }
 
-        /// <summary>The player let go of a full charge.</summary>
+
+        /// <summary>The player bought a power from the power bar.</summary>
         /// <returns>true if this moved the tutorial on</returns>
-        public bool Burst()
+        public bool BoughtPower()
         {
-            if (Stage != TutorialStage.Charge) return false;
+            if (Stage != TutorialStage.Power) return false;
             Go(TutorialStage.Escape);
             return true;
         }
