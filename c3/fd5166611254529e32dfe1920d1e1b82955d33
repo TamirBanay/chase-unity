@@ -1,0 +1,19 @@
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_84c99b8447e039 150,390,1186,1201-1205,1208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "c3fd5166611254529e32dfe1920d1e1b82955d33",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
