@@ -25,6 +25,7 @@ namespace Chase
         IPurchasesService shop;
         readonly RemoveAdsOffer removeAdsOffer = new RemoveAdsOffer();
         bool offerOpen; // the Remove ads offer is on screen, between an interstitial and the next run
+        bool whatsNewOpen; // the "what's new" card is on screen, over the menu
 
         static readonly Color PopGold = Prims.Hex("#ffc533"), PopRed = Prims.Hex("#ff4d57"), PopBlue = Prims.Hex("#38d6ff");
 
@@ -182,6 +183,7 @@ namespace Chase
             ui.OnBuyRemoveAds += () => shop.BuyRemoveAds();
             ui.OnRestore += () => shop.Restore();
             ui.OnOfferLater += CloseOffer;
+            ui.OnWhatsNewOk += CloseWhatsNew;
 
             ToMenu();
         }
@@ -204,7 +206,7 @@ namespace Chase
                 case State.Menu:
                     ui.SetPrivacyButton(ads.PrivacyOptionsRequired);
                     ui.SetShop(shop.Ready, save.noAds, shop.RemoveAdsPrice);
-                    if (startKey) StartRun();
+                    if (startKey) { if (whatsNewOpen) CloseWhatsNew(); else StartRun(); }
                     break;
                 case State.Over:
                     if (startKey) StartRun();
@@ -737,6 +739,7 @@ namespace Chase
         {
             save.tutorialDone = true;
             save.tutorialSeen = Tutorial.Version;
+            save.whatsNewSeen = WhatsNew.Version; // a new player has just learned it all: no card
             save.Save();
         }
 
@@ -1165,6 +1168,17 @@ namespace Chase
             Missions.EnsureToday(save);
             EnsureDaily();
             ui.ShowMenu(save, message);
+            if (WhatsNew.ShowCard(save.tutorialSeen, save.whatsNewSeen)) { whatsNewOpen = true; ui.ShowWhatsNew(); }
+        }
+
+        /// <summary>The "what's new" card was closed: seen for this version, back to the menu.</summary>
+        void CloseWhatsNew()
+        {
+            if (!whatsNewOpen) return;
+            whatsNewOpen = false;
+            save.whatsNewSeen = WhatsNew.Version;
+            save.Save();
+            ui.ShowMenu(save);
         }
 
         void StartRun() => Begin(false);
@@ -1197,7 +1211,7 @@ namespace Chase
             heat.Reset();
             heat.EscapeTime = player.Def.Id == "sedan" ? Cfg.SedanEscapeSeconds : Heat.EscapeSeconds;
             // the tutorial runs once per Tutorial.Version (so testers who saw the old hint see the new one), never on a daily
-            bool firstRun = !isDaily && save.tutorialSeen < Tutorial.Version;
+            bool firstRun = !isDaily && WhatsNew.ShowTutorial(save.tutorialSeen);
             objectives.Near = firstRun;
             objectives.Begin(player.pos, firstRun);
 

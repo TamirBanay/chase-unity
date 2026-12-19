@@ -16,7 +16,7 @@ namespace Chase
     public class UIManager : MonoBehaviour
     {
         public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnTutorial,
-                            OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins;
+                            OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins, OnWhatsNewOk;
         public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
         static readonly Color SmokeWait = new Color(.36f, .39f, .44f);
 
@@ -54,7 +54,7 @@ namespace Chase
         Font font;
         Sprite rounded, circle, arrow;
         RectTransform safe, carGrid, missionList, upgradeRow, arrowLayer;
-        GameObject hud, menu, over, ad, pause, tutorial, offer;
+        GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew;
         GameObject removeAdsBtn, restoreBtn;
         Text removeAdsText, offerBuyText, storeNote;
         string shownPrice;
@@ -202,6 +202,18 @@ namespace Chase
             AddShadow(paused, 6);
             Btn(pause.transform, "resume", c, new Vector2(0, 30), new Vector2(560, 140), Gold, Dark, () => OnResume?.Invoke());
             Btn(pause.transform, "quit", c, new Vector2(0, -140), new Vector2(560, 120), CardHi, Ink, () => OnQuit?.Invoke());
+
+            // ---- What's new: once after an update, for players who have played before (see WhatsNew) ----
+            whatsNew = Screen_("What's new", true);
+            var wnTitle = L(Label(whatsNew.transform, "", 110, Gold, c, new Vector2(0, 330), new Vector2(1400, 140)), "whatsNewTitle");
+            wnTitle.fontStyle = Heavy;
+            AddShadow(wnTitle, 6);
+            for (int i = 0; i < WhatsNew.Lines; i++)
+            {
+                var row = Box(whatsNew.transform, rounded, Pill, c, new Vector2(0, 185 - i * 115), new Vector2(1500, 96), 36);
+                L(Label(row, "", 38, Ink, c, Vector2.zero, new Vector2(1440, 90)), "whatsNew" + (i + 1));
+            }
+            Btn(whatsNew.transform, "whatsNewOk", c, new Vector2(0, -330), new Vector2(520, 130), Gold, Dark, () => OnWhatsNewOk?.Invoke(), 48);
 
             // ---- Remove ads offer (after an interstitial, once per session) ----
             offer = Screen_("Remove ads offer", true);
@@ -1036,6 +1048,8 @@ namespace Chase
             offerBuyText.text = RemoveAds.BuyLabel(Loc.T("removeAds"), price);
         }
 
+        public void ShowWhatsNew() => Show(whatsNew);
+
         public void ShowPause()
         {
             Show(pause);
@@ -1046,7 +1060,7 @@ namespace Chase
 
         void Show(GameObject which)
         {
-            foreach (var s in new[] { hud, menu, over, ad, pause, offer }) s.SetActive(s == which);
+            foreach (var s in new[] { hud, menu, over, ad, pause, offer, whatsNew }) s.SetActive(s == which);
             CarPreview.Active = which == menu;
         }
 
