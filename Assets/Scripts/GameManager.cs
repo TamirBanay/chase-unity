@@ -42,7 +42,7 @@ namespace Chase
         SmokeTrail smokeTrail;
         readonly Smoke smoke = new Smoke();    // the smoke screen, when the police crowd you (see Core/Smoke.cs)
         int copsNear;                          // moving police within Smoke.Range, counted each frame
-        bool smokePressed;
+        bool smokePressed, smashPressed;
         float puffTimer;
         float hintTimer;                       // seconds left on the first-time hint card
         bool rampPlaced;                       // the run's first roadblock always gets a ramp, so every player meets one
@@ -155,6 +155,7 @@ namespace Chase
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnSkipTutorial += SkipTutorial;
             ui.OnSmoke += () => smokePressed = true;
+            ui.OnSmash += () => smashPressed = true;
             ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
 
 #if CHASE_ADMOB && !UNITY_EDITOR
@@ -740,7 +741,7 @@ namespace Chase
                 {
                     if (!t.press.isPressed) continue;
                     var at = t.position.ReadValue();
-                    if (ui.OverSmoke(at)) continue; // a tap on the SMOKE button doesn't steer
+                    if (ui.OverSmoke(at) || ui.OverSmash(at)) continue; // a tap on the SMOKE or SMASH button doesn't steer
                     if (at.x < Screen.width * .5f) left = true; else right = true; // left or right half of the screen
                 }
             }
@@ -753,22 +754,46 @@ namespace Chase
         /// <summary>Hold both sides to brake and fill the meter; let go when it's full for a burst that smashes anything.</summary>
         void TickCharge(float dt, bool bothHeld)
         {
+            // the SMASH button: offered while a roadblock or an armoured van is in the car's path; one tap bursts
+            bool threat = false;
+            foreach (var cop in cops)
+            {
+                if (cop.dead || !(cop.parked || cop.kind == CopKind.Swat)) continue;
+                var to = cop.pos - player.pos;
+                if (Charge.InPath(player.Dir.x, player.Dir.y, to.x, to.y)) { threat = true; break; }
+            }
+            var kb = Keyboard.current;
+            if (kb != null && kb.qKey.wasPressedThisFrame) smashPressed = true;
+            if (smashPressed && threat && !player.Airborne && charge.Trigger())
+            {
+                player.burst = Charge.ButtonBurstSeconds;
+                Burst();
+            }
+            smashPressed = false;
+            ui.ShowSmash(threat || player.burst > 0f, charge.Ready, charge.BurstLeft > 0f, charge.CooldownLeft);
+
             switch (charge.Tick(dt, bothHeld && !player.Airborne))
             {
                 case ChargeEvent.Burst:
                     player.burst = Charge.BurstSeconds;
-                    Sfx.Play(Sound.Nitro);
-                    Haptics.Play(Haptic.Medium);
-                    cam.Punch(.5f);
-                    ui.Flash(PowerUps.RamColor, .25f);
-                    ui.BigPop(Loc.T("smash"), PowerUps.RamColor);
-                    if (tutorial.Burst()) ShowTutorialStep();
+                    Burst();
                     break;
                 case ChargeEvent.Fizzle:
                     if (charge.Released > .35f) Hint("chargeEarly"); // let go well before full (not a quick two-thumb overlap)
                     break;
             }
-            ui.UpdateCharge(charge.Level, charge.Charging, charge.BurstLeft, charge.CooldownLeft);
+            ui.UpdateCharge(charge.Level, charge.Charging, charge.BurstLeft, charge.CooldownLeft, charge.CooldownTotal);
+        }
+
+        /// <summary>The start of a smashing burst, from the charge or the SMASH button.</summary>
+        void Burst()
+        {
+            Sfx.Play(Sound.Nitro);
+            Haptics.Play(Haptic.Medium);
+            cam.Punch(.5f);
+            ui.Flash(PowerUps.RamColor, .25f);
+            ui.BigPop(Loc.T("smash"), PowerUps.RamColor);
+            if (tutorial.Burst()) ShowTutorialStep();
         }
 
         /// <summary>Takes off from a ramp when the car is on it straight and fast enough; pays on landing.</summary>
@@ -815,22 +840,26 @@ namespace Chase
             if ((hintTimer -= dt) <= 0f) HideHint();
         }
 
-        /// <summary>The smoke screen: offered when the police crowd you; tap it, then turn inside the smoke.</summary>
+        /// <summary>
+        /// The smoke screen: the button is on screen once the police are out, grey with a countdown while it recharges,
+        /// and pulsing when police are close behind. Tap it, then turn inside the smoke.
+        /// </summary>
         void TickSmoke(float dt)
         {
             smoke.Tick(dt);
             smokeTrail.Tick(dt);
             var kb = Keyboard.current;
             if (kb != null && kb.eKey.wasPressedThisFrame) smokePressed = true;
-            bool offered = smoke.Offered(copsNear) && !player.Airborne;
-            if (offered) Hint("smoke");
-            if (smokePressed && offered && smoke.Use(copsNear))
+            bool shown = !tutorial.HoldsPolice;
+            bool suggested = shown && smoke.Suggested(copsNear);
+            if (suggested) Hint("smoke");
+            if (smokePressed && shown && !player.Airborne && smoke.Use())
             {
                 puffTimer = 0f;
                 ui.BigPop(Loc.T("smokeGo"), UIManager.SmokeColor);
                 Sfx.Play(Sound.PowerUp, .8f);
                 Haptics.Play(Haptic.Medium);
-                offered = false;
+                suggested = false;
             }
             smokePressed = false;
             if (smoke.Emitting && (puffTimer -= dt) <= 0f)
@@ -838,7 +867,7 @@ namespace Chase
                 puffTimer = .1f;
                 smokeTrail.Drop(player.pos - player.Dir * 2.5f);
             }
-            ui.ShowSmoke(offered);
+            ui.ShowSmoke(shown, smoke.Ready, suggested, smoke.CooldownLeft);
         }
 
         void HideHint()
@@ -1011,6 +1040,8 @@ namespace Chase
             copsNear = 0; smokePressed = false;
             ui.ShowSmoke(false);
             ui.UpdateCharge(0f, false, 0f, 0f);
+            ui.ShowSmash(false, true, false, 0f);
+            smashPressed = false;
             HideHint();
             if (heli) { Prims.Recycle(heli.gameObject); heli = null; }
             spotted = false;

@@ -15,10 +15,16 @@ namespace Chase
     /// </summary>
     public class UIManager : MonoBehaviour
     {
-        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke, OnTutorial,
+        public event Action OnStart, OnDaily, OnRevive, OnAgain, OnGarage, OnPause, OnResume, OnQuit, OnToggleSound, OnPrivacy, OnSkipTutorial, OnSmoke, OnSmash, OnTutorial,
                             OnBuyRemoveAds, OnRestore, OnOfferLater, OnDoubleCoins;
         public static readonly Color SmokeColor = new Color(.84f, .87f, .91f);
-        RectTransform smokeBtn; // the SMOKE button, bottom right: shows only when the police crowd you
+        RectTransform smokeBtn; // the SMOKE button, bottom right: on screen once the police are out, grey while it recharges
+        Image smokeImg;
+        Text smokeLabel;
+        static readonly Color SmokeWait = new Color(.36f, .39f, .44f);
+        RectTransform smashBtn; // the SMASH button, bottom left: shows while a roadblock or an armoured van is in your path
+        Image smashImg;
+        Text smashLabel;
         public event Action<string> OnSelectCar;
         public event Action<int> OnUpgrade;
 
@@ -398,7 +404,15 @@ namespace Chase
 
             smokeBtn = (RectTransform)Btn(hud.transform, "smoke", new Vector2(1f, 0f), new Vector2(-70, 190), new Vector2(280, 150),
                                           SmokeColor, Dark, () => OnSmoke?.Invoke(), 50).transform;
+            smokeImg = smokeBtn.GetComponent<Image>();
+            smokeLabel = smokeBtn.GetComponentInChildren<Text>();
             smokeBtn.gameObject.SetActive(false);
+
+            smashBtn = (RectTransform)Btn(hud.transform, "smashBtn", new Vector2(0f, 0f), new Vector2(70, 190), new Vector2(280, 150),
+                                          PowerUps.RamColor, Dark, () => OnSmash?.Invoke(), 50).transform;
+            smashImg = smashBtn.GetComponent<Image>();
+            smashLabel = smashBtn.GetComponentInChildren<Text>();
+            smashBtn.gameObject.SetActive(false);
 
             // wanted level: five diamonds
             var wanted = Box(hud.transform, rounded, Pill, tc, new Vector2(0, -38), new Vector2(470, 94), 47);
@@ -689,11 +703,35 @@ namespace Chase
             tutorialText.text = text ?? "";
         }
 
-        public void ShowSmoke(bool on)
+        /// <summary>
+        /// The SMOKE button: light and tappable when ready, grey with the seconds left while it recharges,
+        /// and pulsing when police are close behind (the moment it helps most).
+        /// </summary>
+        public void ShowSmoke(bool on, bool ready, bool pulse, float cooldownLeft)
         {
             if (smokeBtn.gameObject.activeSelf != on) smokeBtn.gameObject.SetActive(on);
-            if (on) smokeBtn.localScale = Vector3.one * (1f + .06f * Mathf.Sin(Time.unscaledTime * 9f)); // a gentle pulse
+            if (!on) return;
+            smokeImg.color = ready ? SmokeColor : SmokeWait;
+            smokeLabel.text = ready ? Loc.T("smoke") : Loc.T("smokeWait", Mathf.CeilToInt(cooldownLeft));
+            smokeLabel.color = ready ? Dark : Muted;
+            smokeBtn.localScale = Vector3.one * (pulse ? 1f + .08f * Mathf.Sin(Time.unscaledTime * 9f) : 1f);
         }
+
+        /// <summary>The SMASH button: orange and pulsing when ready, grey with the seconds left while it recharges.</summary>
+        public void ShowSmash(bool on, bool ready, bool smashing, float cooldownLeft)
+        {
+            if (smashBtn.gameObject.activeSelf != on) smashBtn.gameObject.SetActive(on);
+            if (!on) return;
+            bool lit = ready || smashing;
+            smashImg.color = lit ? PowerUps.RamColor : SmokeWait;
+            smashLabel.text = lit ? Loc.T("smashBtn") : Loc.T("smashWait", Mathf.CeilToInt(cooldownLeft));
+            smashLabel.color = lit ? Dark : Muted;
+            smashBtn.localScale = Vector3.one * (ready ? 1f + .08f * Mathf.Sin(Time.unscaledTime * 9f) : 1f);
+        }
+
+        /// <summary>Is this screen point on the SMASH button (so the tap doesn't also steer)?</summary>
+        public bool OverSmash(Vector2 screen) =>
+            smashBtn && smashBtn.gameObject.activeInHierarchy && RectTransformUtility.RectangleContainsScreenPoint(smashBtn, screen, null);
 
         /// <summary>Is this screen point on the SMOKE button (so the tap doesn't also steer)?</summary>
         public bool OverSmoke(Vector2 screen) =>
@@ -709,7 +747,8 @@ namespace Chase
         }
 
         /// <summary>The charged ram's meter: filling while both sides are held, then the burst and the recharge.</summary>
-        public void UpdateCharge(float level, bool charging, float burstLeft, float cooldownLeft)
+        public void UpdateCharge(float level, bool charging, float burstLeft, float cooldownLeft,
+                                 float cooldownTotal = Charge.BurstSeconds + Charge.CooldownSeconds)
         {
             bool on = charging || burstLeft > 0f || cooldownLeft > 0f;
             chargeBar.gameObject.SetActive(on);
@@ -723,7 +762,7 @@ namespace Chase
             }
             else
             {
-                w = 1f - cooldownLeft / (Charge.BurstSeconds + Charge.CooldownSeconds); // recharging
+                w = 1f - cooldownLeft / Mathf.Max(.01f, cooldownTotal); // recharging
                 chargeFillImg.color = Dim;
                 chargeText.text = Loc.T("chargeWait");
             }
