@@ -1294,6 +1294,11 @@ namespace Chase
         void GameOver()
         {
             state = State.Over;
+            // a run that ends mid slow-mo or shadow: drop the tint and the deep music, which only TickPowers clears
+            slowMoLeft = shadowLeft = 0f;
+            player.ghost = 0f;
+            Sfx.SlowMo(false);
+            ui.SetTint(Color.clear, 0f);
             Debris.Burst(CityGrid.ToWorld(player.pos), 24);
             Effects.Wreck(CityGrid.ToWorld(player.pos));
             Sfx.Play(Sound.Crash);
