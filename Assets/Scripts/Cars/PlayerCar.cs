@@ -41,7 +41,7 @@ namespace Chase
 
         public Vector2 Dir => new Vector2(Mathf.Cos(heading), Mathf.Sin(heading));
 
-        public void Init(CarDef def, CarStats stats)
+        public void Init(CarDef def, CarStats stats, Color? paint = null)
         {
             Def = def;
             Stats = stats;
@@ -53,7 +53,7 @@ namespace Chase
             hearts = stats.Hearts;
             invulnerable = 1.5f;
             if (model) Prims.Recycle(model.gameObject);
-            model = CarModel.Build(transform, def.Color, false, CopKind.Car, def.Id).model;
+            model = CarModel.Build(transform, def.Color, false, CopKind.Car, def.Id, paint).model;
             if (!ring)
             {
                 // a glowing ring under the car while the ram or the magnet is on

@@ -41,7 +41,7 @@ namespace Chase
         readonly float[] powerPopAge = { 9f, 9f, 9f, 9f, 9f };
         Image tintImg; // a light full-screen tint while slow-mo or shadow is on
         Text hudBestText; // "BEST 1:23" under the time, then "NEW RECORD"
-        public event Action<string> OnSelectCar;
+        public event Action<string> OnSelectCar, OnPaint;
         public event Action<int> OnUpgrade;
 
         static readonly Color Gold = Prims.Hex("#ffc533"), Ink = Prims.Hex("#f4f5f7"), Muted = Prims.Hex("#a9b1bd");
@@ -53,7 +53,7 @@ namespace Chase
 
         Font font;
         Sprite rounded, circle, arrow;
-        RectTransform safe, carGrid, missionList, upgradeRow, arrowLayer;
+        RectTransform safe, carGrid, missionList, upgradeRow, paintRow, arrowLayer;
         GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew;
         GameObject removeAdsBtn, restoreBtn;
         Text removeAdsText, offerBuyText, storeNote;
@@ -301,6 +301,9 @@ namespace Chase
             abilityText.fontStyle = Heavy;
             upgradeRow = NewRect("Upgrades", rightCol, false);
             Place(upgradeRow, right, new Vector2(0, -40), new Vector2(820, 210));
+            // paints (see Core/Paints.cs): a row of swatches between the upgrades and DRIVE
+            paintRow = NewRect("Paints", rightCol, false);
+            Place(paintRow, right, new Vector2(0, -188), new Vector2(620, 72));
             Btn(rightCol, "drive", right, new Vector2(0, -300), new Vector2(560, 140), Gold, Dark, () => OnStart?.Invoke(), 64);
             // the one in-app purchase, under DRIVE; both stay hidden until the store can sell (see SetShop)
             var removeAds = Btn(rightCol, "", right, new Vector2(-200, -445), new Vector2(420, 84), CardHi, Gold, () => OnBuyRemoveAds?.Invoke(), 30);
@@ -640,6 +643,23 @@ namespace Chase
                 name.fontStyle = Heavy;
                 Label(b.transform, line2, tex != null ? 24 : 28, selected || !own ? Gold : Muted, edge, new Vector2(textX, -28),
                       new Vector2(textW + 10, 46), align);
+            }
+
+            // paints: the worn one ringed, the ones not owned yet with their price
+            Clear(paintRow);
+            var mid = new Vector2(.5f, .5f);
+            for (int i = 0; i < Paints.All.Length; i++)
+            {
+                var p = Paints.All[i];
+                bool owns = Paints.Owns(save.paintsOwned, p.Id), worn = save.paint == p.Id;
+                var x = new Vector2((i - (Paints.All.Length - 1) * .5f) * 100f, 0);
+                if (worn) Box(paintRow, circle, Gold, mid, x, new Vector2(76, 76), 0);
+                var sw = Box(paintRow, circle, Prims.Hex(p.Hex), mid, x, new Vector2(64, 64), 0);
+                var img = sw.GetComponent<Image>();
+                img.raycastTarget = true;
+                string id = p.Id;
+                sw.gameObject.AddComponent<Button>().onClick.AddListener(() => OnPaint?.Invoke(id));
+                if (!owns) Label(sw, p.Price.ToString(), 20, Dark, mid, Vector2.zero, new Vector2(64, 30)).fontStyle = Heavy;
             }
 
             // upgrades for the selected car

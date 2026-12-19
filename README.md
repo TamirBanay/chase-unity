@@ -46,6 +46,7 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - A gentle first 45 seconds of each chase: police come one at a time (from three up to seven) and the wanted level climbs more slowly
 - Road pick-ups: a power cell (fills the power bar by 15) and a magnet (pulls coins in for a few seconds)
 - A garage with four cars and upgrades for speed, handling, and armor
+- Paints for the cars, bought with coins (two taps: the first shows the price); one paint is worn by every car
 - Three daily missions with coin rewards, and a list of your top runs
 - Arrows at the screen edge pointing at off-screen police
 - Sound effects and music generated in code, and iPhone haptics

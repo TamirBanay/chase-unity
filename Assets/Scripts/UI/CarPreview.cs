@@ -16,6 +16,7 @@ namespace Chase
         readonly List<Camera> cameras = new List<Camera>();
         readonly List<Transform> turntables = new List<Transform>();
         bool active;
+        Color paint = Color.white;
 
         const int Width = 320, Height = 220;
         static readonly Vector3 Stage = new Vector3(0f, -1000f, 0f);
@@ -52,7 +53,7 @@ namespace Chase
                 var turntable = new GameObject(car.Id).transform;
                 turntable.SetParent(transform, false);
                 turntable.position = spot;
-                CarModel.Build(turntable, car.Color, false, CopKind.Car, car.Id);
+                CarModel.Build(turntable, car.Color, false, CopKind.Car, car.Id, paint);
                 turntables.Add(turntable);
 
                 var rt = new RenderTexture(Width, Height, 24) { antiAliasing = 4, name = "Preview " + car.Id };
@@ -73,6 +74,22 @@ namespace Chase
                 data.renderPostProcessing = false;
                 data.renderShadows = false;
                 cameras.Add(cam);
+            }
+        }
+
+        /// <summary>Builds the garage cars again in a new paint (see Core/Paints.cs).</summary>
+        public static void Repaint(Color paint)
+        {
+            var p = Ensure();
+            p.paint = paint;
+            for (int i = 0; i < p.turntables.Count; i++)
+            {
+                var t = p.turntables[i];
+                for (int c = t.childCount - 1; c >= 0; c--) Destroy(t.GetChild(c).gameObject);
+                var rotation = t.rotation;
+                t.rotation = Quaternion.identity; // build upright, then turn back
+                CarModel.Build(t, Cars.All[i].Color, false, CopKind.Car, Cars.All[i].Id, paint);
+                t.rotation = rotation;
             }
         }
 

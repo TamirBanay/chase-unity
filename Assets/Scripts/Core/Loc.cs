@@ -46,6 +46,7 @@ namespace Chase
             ["ramPower"] = "RAM",
             ["magnet"] = "MAGNET",
             ["cellGot"] = "+POWER",
+            ["paintAsk"] = "Tap again to buy this paint for {0} coins",
             ["missionDone"] = "MISSION DONE +{0}",
             ["spotted"] = "SPOTTED!",
             ["roadblock"] = "ROADBLOCK!",

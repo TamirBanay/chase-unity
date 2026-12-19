@@ -41,6 +41,8 @@ namespace Chase
         public List<string> hintsSeen = new List<string>(); // first-time hint cards already shown (see GameManager.Hint)
         public int tutorialSeen; // the Tutorial.Version last finished or skipped; 0 runs the tutorial (see WhatsNew)
         public List<RunStats> runLog = new List<RunStats>(); // the last RunStats.Keep runs, for tuning (stays on the device)
+        public string paint = Paints.Stock;                     // the paint every car wears (see Core/Paints.cs)
+        public List<string> paintsOwned = new List<string>();
         public int whatsNewSeen; // the WhatsNew.Version whose card was last shown (or skipped by doing the tutorial)
         public bool muted;
         public bool noAds; // bought "Remove ads": no interstitials (rewarded ads stay optional)

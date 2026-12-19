@@ -113,6 +113,7 @@ namespace Chase
             Screen.orientation = ScreenOrientation.AutoRotation;
 
             save = SaveData.Load();
+            if (save.paint != Paints.Stock) CarPreview.Repaint(Prims.Hex(Paints.Get(save.paint).Hex)); // the garage in the worn paint
             Missions.EnsureToday(save);
 
             var camera = Camera.main;
@@ -160,6 +161,7 @@ namespace Chase
             ui.OnResume += Resume;
             ui.OnQuit += () => { BankCoins(); ToMenu(); };
             ui.OnSelectCar += SelectCar;
+            ui.OnPaint += TapPaint;
             ui.OnUpgrade += Upgrade;
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnSkipTutorial += SkipTutorial;
@@ -1261,7 +1263,7 @@ namespace Chase
         void InitPlayer()
         {
             var def = Cars.Get(save.car);
-            player.Init(def, Cars.Stats(def, save.UpgradesFor(def.Id)));
+            player.Init(def, Cars.Stats(def, save.UpgradesFor(def.Id)), Prims.Hex(Paints.Get(save.paint).Hex));
         }
 
         void Pause()
@@ -1442,6 +1444,30 @@ namespace Chase
                 ui.ShowHud();
                 ui.Popup(Loc.T("getReady"), PopBlue);
             });
+        }
+
+        string paintAsked = ""; // the paint whose price was shown by the first tap (see Paints.OnTap)
+
+        /// <summary>A paint swatch in the garage: wear it, or (two taps) buy it.</summary>
+        void TapPaint(string id)
+        {
+            if (state != State.Menu) return;
+            int coins = save.coins;
+            string worn = save.paint;
+            var result = Paints.OnTap(id, save.paintsOwned, ref coins, ref worn, ref paintAsked);
+            var p = Paints.Get(id);
+            switch (result)
+            {
+                case Paints.Tap.AskToBuy: ui.ShowMenu(save, Loc.T("paintAsk", p.Price)); return;
+                case Paints.Tap.TooPoor: ui.ShowMenu(save, Loc.T("need", p.Price - save.coins)); return;
+            }
+            if (result == Paints.Tap.Bought) Sfx.Play(Sound.Mission); else Sfx.Play(Sound.Click);
+            save.coins = coins;
+            save.paint = worn;
+            save.Save();
+            InitPlayer();
+            CarPreview.Repaint(Prims.Hex(p.Hex));
+            ui.ShowMenu(save);
         }
 
         void SelectCar(string id)

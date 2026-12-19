@@ -41,7 +41,8 @@ namespace Chase
         static readonly Color SwatTint = Prims.Hex("#6f7fa8"); // darkens the SUV into an armoured look
         static readonly Color BossTint = Prims.Hex("#8a3a44"); // the interceptor: a big dark-red SUV
 
-        public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan")
+        public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan",
+                                     Color? paint = null)
         {
             if (police && kind == CopKind.Bike) return BuildBike(parent);
 
@@ -51,18 +52,18 @@ namespace Chase
                 ? kind == CopKind.Boss ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.7f, BossTint)
                 : kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.1f, SwatTint)
                                        : ModelLibrary.Spawn(CarsFolder + "police", parent, 3.4f)
-                : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 3.4f);
+                : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 3.4f, paint); // a paint tints the whole model
             if (fit.root) return WithLights(fit, police, kind == CopKind.Swat || kind == CopKind.Boss);
 
             if (police && (kind == CopKind.Swat || kind == CopKind.Boss)) return BuildSwat(parent);
 
             var model = new GameObject("Model").transform;
             model.SetParent(parent, false);
-            var paint = police ? CopWhite : body;
+            var bodyColor = police ? CopWhite : body * (paint ?? Color.white);
 
-            Prims.Box(model, new Vector3(0f, .52f, 0f), new Vector3(1.6f, .5f, 2.8f), paint);             // body
+            Prims.Box(model, new Vector3(0f, .52f, 0f), new Vector3(1.6f, .5f, 2.8f), bodyColor);             // body
             Prims.Box(model, new Vector3(0f, 1f, -.12f), new Vector3(1.38f, .48f, 1.5f), Glass);          // cabin windows
-            Prims.Box(model, new Vector3(0f, 1.27f, -.15f), new Vector3(1.42f, .1f, 1.3f), paint);        // roof
+            Prims.Box(model, new Vector3(0f, 1.27f, -.15f), new Vector3(1.42f, .1f, 1.3f), bodyColor);        // roof
             Prims.Box(model, new Vector3(0f, .34f, 1.43f), new Vector3(1.64f, .2f, .12f), Trim);          // bumpers
             Prims.Box(model, new Vector3(0f, .34f, -1.43f), new Vector3(1.64f, .2f, .12f), Trim);
             foreach (var x in new[] { -.5f, .5f })
