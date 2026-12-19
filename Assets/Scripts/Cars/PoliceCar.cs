@@ -20,6 +20,9 @@ namespace Chase
         public CopRole role;     // chaser, interceptor or flanker (see Core/PoliceTactics.cs)
         public bool closeCall;   // came near the player without touching (for the near-miss bonus)
         public bool paidCloseCall;
+        // Pursuit (see Core/Pursuit.cs): only a few police press at once; the rest hold back outside the screen
+        public bool pressing = true;
+        public float lastDist = -1f; // distance to the player last frame (how fast it is closing in)
         public int hp = 1;          // the boss takes several hits
         float hitCooldown;
 
@@ -28,6 +31,7 @@ namespace Chase
         CarParts parts;
         float flashTimer;
         bool flash;
+        Transform threatRing; // a red ring under it while it is about to reach you (Pursuit.Threats)
         Renderer halo; // at night: the sirens' red/blue light on the road under the car, so police are easy to see
         static readonly Color HaloRed = new Color(.75f, .1f, .16f), HaloBlue = new Color(.14f, .32f, .95f);
 
@@ -61,6 +65,8 @@ namespace Chase
             parts = CarModel.Build(transform, Color.white, true, k);
             flashTimer = Random.value * .16f;
             halo = null;
+            threatRing = null;
+            pressing = true; lastDist = -1f;
             Apply();
         }
 
@@ -88,7 +94,7 @@ namespace Chase
                 aim = pos + Dir * 10f; // can't see you: straight on through the smoke
                 hasTarget = false;
             }
-            else if (dist < 6f || (dist < 32f && sameRoad))
+            else if (dist < 6f || (pressing && dist < 32f && sameRoad))
             {
                 aim = player.pos + player.Dir * player.speed * .25f; // aim a little ahead of the player
                 hasTarget = false;
@@ -98,7 +104,7 @@ namespace Chase
                 // where it is heading for: you (a chaser), or a junction ahead of you (an interceptor or flanker),
                 // picked again once it gets there or you have driven past it
                 Vector2 dest = player.pos;
-                if (role != CopRole.Chaser)
+                if (role != CopRole.Chaser && pressing) // a holding car just trails you, it doesn't cut you off
                 {
                     var pd = player.Dir;
                     // got to its junction: from there it hunts you like any other police car
@@ -109,7 +115,7 @@ namespace Chase
                         goal = new Vector2(gx, gy);
                         hasGoal = true;
                     }
-                    if (role != CopRole.Chaser) dest = goal;
+                    if (role != CopRole.Chaser && pressing) dest = goal;
                 }
                 if (!hasTarget) { target = CityGrid.Snap(pos); hasTarget = true; }
                 else if ((target - pos).magnitude < 4.5f)
@@ -133,6 +139,8 @@ namespace Chase
             // following the roads: slow down into each junction so the turn there doesn't end in a building
             if (hasTarget) wantSpeed = Mathf.Min(wantSpeed, 12f + (target - pos).magnitude);
             if (confused > 0f) wantSpeed = Mathf.Min(wantSpeed, top * .55f);
+            // holding back: slower than you the nearer it gets, so it trails at about HoldDistance until it gets a slot
+            if (!pressing && dist < Pursuit.HoldDistance) wantSpeed = Mathf.Min(wantSpeed, player.speed * .9f * dist / Pursuit.HoldDistance);
             speed = Mathf.MoveTowards(speed, wantSpeed, Cfg.CopAccel * dt);
             pos += Dir * speed * dt;
 
@@ -150,6 +158,18 @@ namespace Chase
             Apply();
             return crashed;
         }
+
+        /// <summary>Shows or hides the red "about to hit you" ring under the car (it pulses while on).</summary>
+        public void SetThreat(bool on)
+        {
+            if (on && !threatRing)
+                threatRing = Prims.GlowBox(parts.model, new Vector3(0f, .09f, 0f), new Vector3(4.4f, .02f, 4.4f), ThreatColor, 1.8f,
+                                           PrimitiveType.Cylinder).transform;
+            if (!threatRing) return;
+            threatRing.gameObject.SetActive(on);
+            if (on) threatRing.localScale = new Vector3(4.4f, .02f, 4.4f) * (1f + .12f * Mathf.Sin(Time.time * 12f));
+        }
+        public static readonly Color ThreatColor = new Color(1f, .18f, .22f);
 
         void Flash(float dt)
         {

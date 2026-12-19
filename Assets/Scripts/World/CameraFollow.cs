@@ -9,6 +9,8 @@ namespace Chase
         public PlayerCar target;
         public CityBuilder city;
         public float halfView = 16f; // how many units you see on each side of the car (close enough to see the models)
+        public float viewScale = 1f; // set by the game: pulls back as the wanted level rises (Pursuit.ViewScale)
+        float scale = 1f;            // eases toward viewScale
 
         static readonly Vector3 LookDir = new Vector3(0f, -1f, .62f); // about 58 degrees down: buildings show their fronts
         Camera cam;
@@ -22,12 +24,15 @@ namespace Chase
         /// <summary>A quick zoom-in that springs back: makes a crash land harder.</summary>
         public void Punch(float amount) => punch = Mathf.Min(1f, punch + amount);
 
-        public void Snap() => transform.position = Desired(out _);
+        public void Snap() { ResetView(); transform.position = Desired(out _); }
+
+        /// <summary>A new run starts close in, without the last chase's pull-back.</summary>
+        public void ResetView() => scale = viewScale = 1f;
 
         Vector3 Desired(out float height)
         {
             // Pull the camera higher on a narrow (portrait) screen so the width you see stays the same.
-            height = halfView * (1f - .1f * punch) / Mathf.Tan(BaseFov * .5f * Mathf.Deg2Rad) / Mathf.Min(1f, cam.aspect);
+            height = halfView * scale * (1f - .1f * punch) / Mathf.Tan(BaseFov * .5f * Mathf.Deg2Rad) / Mathf.Min(1f, cam.aspect);
             var focus = CityGrid.ToWorld(target.pos + target.Dir * 4f);
             var dir = LookDir.normalized;
             float distance = height / -dir.y; // back off along the view direction until we are 'height' above the street
@@ -37,6 +42,7 @@ namespace Chase
         void LateUpdate()
         {
             if (!target) return;
+            scale = Mathf.MoveTowards(scale, viewScale, .08f * Time.unscaledDeltaTime); // a slow, unnoticed pull back
             var want = Desired(out float height);
             transform.position = Vector3.Lerp(transform.position, want, 1f - Mathf.Exp(-6f * Time.unscaledDeltaTime));
             transform.rotation = Quaternion.LookRotation(LookDir);

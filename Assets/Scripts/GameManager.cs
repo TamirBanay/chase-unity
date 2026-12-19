@@ -265,6 +265,7 @@ namespace Chase
                 if (spotted) boost *= Cfg.SpottedCopBoost;
             }
 
+            TickPursuit(dt, stars);
             foreach (var cop in cops)
             {
                 if (hidden && !cop.parked) cop.confused = Mathf.Max(cop.confused, .25f); // lost you: straight on, slower
@@ -466,6 +467,36 @@ namespace Chase
             ui.Popup(Loc.T("lostThem"), PopBlue);
             Sfx.Play(Sound.Mission, .7f);
             Haptics.Play(Haptic.Success);
+        }
+
+        readonly List<PoliceCar> chasing = new List<PoliceCar>();
+        readonly List<PursuitCop> pursuit = new List<PursuitCop>();
+
+        /// <summary>
+        /// 0.2.9 tester: late in a run the police were chaos. Only a few police press at once (the rest hold back
+        /// outside the screen), the one or two about to reach you get a red ring, and the camera pulls back with the
+        /// wanted level. See Core/Pursuit.cs.
+        /// </summary>
+        void TickPursuit(float dt, int stars)
+        {
+            chasing.Clear(); pursuit.Clear();
+            foreach (var cop in cops)
+            {
+                if (cop.dead || cop.parked) { cop.SetThreat(false); continue; }
+                float d = Vector2.Distance(cop.pos, player.pos);
+                float closing = cop.lastDist < 0f || dt <= 0f ? 0f : (cop.lastDist - d) / dt;
+                cop.lastDist = d;
+                chasing.Add(cop);
+                pursuit.Add(new PursuitCop { Distance = d, Closing = closing, Pressing = cop.pressing, Always = cop.kind == CopKind.Boss });
+            }
+            var press = Pursuit.Assign(pursuit, Pursuit.Slots(stars));
+            var threat = Pursuit.Threats(pursuit, press);
+            for (int i = 0; i < chasing.Count; i++)
+            {
+                chasing[i].pressing = press[i];
+                chasing[i].SetThreat(threat[i]);
+            }
+            cam.viewScale = Pursuit.ViewScale(stars);
         }
 
         /// <summary>Where the player's car is on the screen, in pixels (the flying coins start there).</summary>
@@ -1258,6 +1289,7 @@ namespace Chase
             state = State.Playing;
             ui.ShowHud();
             ui.SnapCoins(0);
+            cam.ResetView();
             ShowTutorialStep();
             ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
             if (dailyRun) ui.Popup(DailyText(daily), PopGold);

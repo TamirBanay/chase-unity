@@ -34,10 +34,11 @@ namespace Chase
         public bool DriftBoostNow { get; private set; }
 
         Transform model, ring, shadow; // shadow: a dark disc on the road while the car is in the air
-        // "this is you": a soft white disc under the car and a chevron on the road in front of it, always on, so the
+        // "this is you": a soft lime disc under the car and a chevron on the road in front of it, always on, so the
         // player's car stands out among the police (0.2.9 tester: "it isn't clear who I am")
         Transform marker, markerDisc;
-        public static readonly Color YouColor = new Color(.96f, .97f, 1f);
+        // lime: no police car, siren, power or coin uses it (white was lost among the white police cars)
+        public static readonly Color YouColor = Prims.Hex("#b6ff3b");
         float smokeTimer;
 
         static readonly float[] Probes = { .6f, -.6f }; // along the car, from its centre
@@ -69,12 +70,12 @@ namespace Chase
             {
                 marker = new GameObject("You marker").transform;
                 marker.SetParent(transform, false);
-                markerDisc = Prims.GlowBox(marker, new Vector3(0f, .03f, 0f), new Vector3(4.2f, .02f, 4.2f), YouColor, .55f,
+                markerDisc = Prims.GlowBox(marker, new Vector3(0f, .07f, 0f), new Vector3(4.2f, .02f, 4.2f), YouColor, .45f,
                                            PrimitiveType.Cylinder).transform;
                 // a "V" pointing the way the car is going, just past its nose
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    var arm = Prims.GlowBox(marker, new Vector3(.42f * side, .05f, 3.05f), new Vector3(.34f, .03f, 1.25f), YouColor, 1.4f).transform;
+                    var arm = Prims.GlowBox(marker, new Vector3(.42f * side, .09f, 3.05f), new Vector3(.34f, .03f, 1.25f), YouColor, 1.4f).transform;
                     arm.localRotation = Quaternion.Euler(0f, -38f * side, 0f);
                 }
             }

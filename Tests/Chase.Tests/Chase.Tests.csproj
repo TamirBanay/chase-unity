@@ -30,6 +30,7 @@
     <Compile Include="../../Assets/Scripts/Core/PowerBar.cs" Link="Game/PowerBar.cs" />
     <Compile Include="../../Assets/Scripts/Core/CoinTicker.cs" Link="Game/CoinTicker.cs" />
     <Compile Include="../../Assets/Scripts/Core/ArrowGroups.cs" Link="Game/ArrowGroups.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Pursuit.cs" Link="Game/Pursuit.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

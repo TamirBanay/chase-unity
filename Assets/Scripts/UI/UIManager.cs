@@ -1124,11 +1124,16 @@ namespace Chase
         /// Puts an arrow on the screen edge, pointing toward a viewport point outside the screen.
         /// topLimit: how far up from the centre it may go (the bottom edge is always .43).
         /// </summary>
-        void EdgeArrow(Image img, Vector3 vp, float topLimit)
+        const float PowerBandHalfWidth = .24f; // the power bar and buttons span the bottom middle of the screen...
+        const float PowerBandLimit = .25f;     // ...up to about a quarter of its height: arrows stay above that
+                void EdgeArrow(Image img, Vector3 vp, float topLimit)
         {
             float dx = vp.x - .5f, dy = vp.y - .5f;
             float yLimit = dy > 0f ? topLimit : .43f;
             float k = Mathf.Min(.46f / Mathf.Max(Mathf.Abs(dx), 1e-4f), yLimit / Mathf.Max(Mathf.Abs(dy), 1e-4f));
+            // police behind you: keep the arrow above the power bar and buttons in the bottom middle, not hidden under them
+            if (dy < 0f && Mathf.Abs(dx * k) < PowerBandHalfWidth)
+                k = Mathf.Min(.46f / Mathf.Max(Mathf.Abs(dx), 1e-4f), PowerBandLimit / Mathf.Max(Mathf.Abs(dy), 1e-4f));
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(.5f + dx * k, .5f + dy * k);
             rt.anchoredPosition = Vector2.zero;

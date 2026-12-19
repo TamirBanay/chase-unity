@@ -22,7 +22,7 @@ namespace Chase
     /// </summary>
     public static class ArrowGroups
     {
-        public const float MergeRadians = 16f * (float)Math.PI / 180f; // police within this angle of a group's nearest car join it
+        public const float MergeRadians = 24f * (float)Math.PI / 180f; // police within this angle of a group's nearest car join it (16 left the arrows for police behind you bunched up)
         public const int MaxArrows = 5;                                // at most this many police arrows on screen
         public const float FreshSeconds = 1.6f;                        // a police car counts as just arrived for this long
 
