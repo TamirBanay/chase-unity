@@ -1,0 +1,25 @@
+Assets/Branding/Splash.png.meta
+  s_f65a1eedb9a4e2::t_7aa48c630b9141 1-130
+Assets/Branding/SplashTimer.png.meta
+  s_f65a1eedb9a4e2::t_a40071e53ae014 1-130
+Assets/Scripts/Editor/BrandingSetup.cs
+  s_f65a1eedb9a4e2::t_e4330fb763bebf 18-21,26,28,41,43-47,56-62,67,70-73,76
+ProjectSettings/ProjectSettings.asset
+  s_f65a1eedb9a4e2::t_4c19a3591eb7a4 23,43-44,806-808
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "cf1e882a17230830d3ad7db1522f9a3bdd5ffe93",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
