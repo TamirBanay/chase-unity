@@ -23,6 +23,7 @@ namespace Chase
         UIManager ui;
         IAdsService ads;
         IPurchasesService shop;
+        ILeaderboard board; // the daily challenge's leaderboard (see Services/LeaderboardService.cs)
         readonly RemoveAdsOffer removeAdsOffer = new RemoveAdsOffer();
         bool offerOpen; // the Remove ads offer is on screen, between an interstitial and the next run
         bool whatsNewOpen; // the "what's new" card is on screen, over the menu
@@ -182,6 +183,11 @@ namespace Chase
             shop = gameObject.AddComponent<GooglePlayPurchases>();
 #else
             shop = new NoPurchases(); // iOS: later, with an Apple developer account
+#endif
+#if UNITY_EDITOR
+            board = new EditorLeaderboard();
+#else
+            board = new NoLeaderboard(); // until Play Games / Game Center are set up (docs/14-improvements.md)
 #endif
             shop.OnRemoveAds += RemoveAdsOwned;
             shop.OnNote += key => { if (state == State.Menu) ui.MenuNote(key, key == "restored"); };
@@ -1314,7 +1320,12 @@ namespace Chase
             save.Save();
             Debug.Log("[RunStats] " + run.Summary() + "\n[RunStats] " + RunStats.Averages(save.runLog));
             recorded = seconds;
-            if (dailyRun) save.dailyBest = Mathf.Max(save.dailyBest, Daily.Progress(daily, seconds, runHeists, runCrashes));
+            if (dailyRun)
+            {
+                int progress = Daily.Progress(daily, seconds, runHeists, runCrashes);
+                save.dailyBest = Mathf.Max(save.dailyBest, progress);
+                if (board.Ready) board.SubmitDaily(progress);
+            }
             GrantXp(seconds);
             StartCoroutine(ShowOverLater(seconds, newBest));
         }
