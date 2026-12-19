@@ -16,7 +16,7 @@ namespace Chase
     /// <summary>
     /// Off-screen police shown as a few clear arrows instead of a fan of overlapping ones.
     /// 0.2.9 tester feedback: "at some point it is too much: it isn't clear who I am, who is coming at me and from where".
-    /// Police in nearly the same direction share one arrow with a count ("x3"), the nearest groups come first, and a
+    /// Police in nearly the same direction share one arrow, the nearest groups come first, and a
     /// group with a car that has just arrived is marked fresh so its arrow can blink.
     /// Plain C# with no Unity types, so it is unit-tested (Tests/Chase.Tests).
     /// </summary>

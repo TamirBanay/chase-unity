@@ -113,10 +113,9 @@ namespace Chase
         public void SpeedLines(float amount) => linesWant = amount;
 
         // arrows at the screen edge pointing at police that are off screen: police from about the same direction share
-        // one arrow with a count, and an arrow blinks while a police car it stands for has just arrived (see Core/ArrowGroups.cs)
+        // one arrow (no count: Tamir found the numbers confusing), and an arrow blinks while a police car it stands for has just arrived (see Core/ArrowGroups.cs)
         static int MaxArrows => ArrowGroups.MaxArrows;
         readonly List<Image> arrows = new List<Image>();
-        readonly List<Text> arrowCounts = new List<Text>();
         readonly List<(float angle, float distance, float age, bool heavy)> arrowScratch = new List<(float, float, float, bool)>();
 
         // money moments (0.2.9): coins fly from the car, the coin counter counts up with ticks (see Core/CoinTicker.cs),
@@ -378,11 +377,6 @@ namespace Chase
             {
                 var a = Box(arrowLayer, arrow, Red, new Vector2(.5f, .5f), Vector2.zero, new Vector2(70, 70), 0);
                 arrows.Add(a.GetComponent<Image>());
-                var count = Label(arrowLayer, "", 34, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(120, 48));
-                count.fontStyle = Heavy;
-                AddShadow(count, 3);
-                count.gameObject.SetActive(false);
-                arrowCounts.Add(count);
                 a.gameObject.SetActive(false);
             }
 
@@ -1144,8 +1138,8 @@ namespace Chase
         }
 
         /// <summary>
-        /// Points arrows at the police that are off screen: police from about the same direction share one arrow with a
-        /// count ("x3"), the nearest few directions only, and an arrow blinks white while one of its police cars has just
+        /// Points arrows at the police that are off screen: police from about the same direction share one
+        /// arrow, the nearest few directions only, and an arrow blinks white while one of its police cars has just
         /// arrived, so you can tell what is coming and from where. Each target is (position, seconds since it arrived,
         /// heavy). Pass null to hide them all.
         /// </summary>
@@ -1169,8 +1163,7 @@ namespace Chase
             for (int i = 0; i < arrows.Count; i++)
             {
                 var img = arrows[i];
-                var count = arrowCounts[i];
-                if (i >= groups.Count) { img.gameObject.SetActive(false); count.gameObject.SetActive(false); continue; }
+                if (i >= groups.Count) { img.gameObject.SetActive(false); continue; }
                 var g = groups[i];
                 // a viewport point far out along the group's direction: EdgeArrow pins it to the screen edge
                 var vp = new Vector3(.5f + Mathf.Cos(g.Angle) * 1000f / Screen.width, .5f + Mathf.Sin(g.Angle) * 1000f / Screen.height, 1f);
@@ -1184,23 +1177,11 @@ namespace Chase
                 col.a = g.Fresh ? 1f : .45f + .55f * close;
                 img.color = col;
                 img.gameObject.SetActive(true);
-
-                bool many = g.Count > 1;
-                count.gameObject.SetActive(many);
-                if (many)
-                {
-                    var at = rt.anchorMin;
-                    var crt = count.rectTransform;
-                    crt.anchorMin = crt.anchorMax = at;
-                    crt.anchoredPosition = Inward(at, 58f * scale + 20f);
-                    count.text = "x" + g.Count;
-                    count.color = col;
-                }
             }
             if (groups.Count > 0)
             {
                 var at = arrows[0].rectTransform.anchorMin;
-                ShowLabel(policeLabel, Loc.T("lblPolice"), Red, at, Inward(at, 80f + (arrowCounts[0].gameObject.activeSelf ? 50f : 0f)));
+                ShowLabel(policeLabel, Loc.T("lblPolice"), Red, at, Inward(at, 80f));
             }
             else policeLabel.gameObject.SetActive(false);
         }

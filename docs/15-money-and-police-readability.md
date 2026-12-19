@@ -23,7 +23,7 @@ Ordinary coin pickups count up silently.
   (it hides in the air). A "YOU" label over the car was tried and dropped:
   Tamir didn't like it.
 - **Who is coming and from where:** off-screen police are grouped by direction (`Core/ArrowGroups.cs`, unit-tested):
-  police within 24° share one arrow with a count ("x3"), at most 5 arrows, nearest first. An arrow blinks white and grows
+  police within 24° share one arrow (a count like "x3" next to it was tried and dropped: confusing), at most 5 arrows, nearest first. An arrow blinks white and grows
   for 1.6 s when one of its police cars has just arrived; SWAT vans and the interceptor make their arrow bigger.
 - **Fewer cars appearing at once:** at the peak a new police car came every 0.25 s; now at most every 0.5 s
   (`Cfg.SpawnEveryMin`). How many police may chase you is unchanged, so the game stays as hard; they just arrive one by one.
