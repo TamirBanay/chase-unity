@@ -94,10 +94,10 @@ Ready to upload, in [`app-store-art/`](app-store-art). They come from the iOS Si
 
 ## Build and upload
 
-1. Unity: **Chase → Build iOS for the App Store (real ads)**. It writes a separate Xcode project to `Builds-AppStore/`, with real ad units. In batch mode, run `Unity -batchmode -buildTarget iOS -projectPath . -executeMethod Chase.EditorTools.BuildScripts.IOSStore`. The `-buildTarget iOS` matters: without it the iOS post-build steps don't run.
+1. Unity: **Chase → Build iOS for the App Store**. It writes a separate Xcode project to `Builds-AppStore/`, with real ad units once `StoreBuildsUseRealAds` in `Assets/Scripts/Editor/BuildScripts.cs` is true (test ads until then). In batch mode, run `Unity -batchmode -buildTarget iOS -projectPath . -executeMethod Chase.EditorTools.BuildScripts.IOSStore`. The `-buildTarget iOS` matters: without it the iOS post-build steps don't run.
 2. Xcode → Settings → Accounts: sign in with the Apple account that has the paid membership.
 3. Run `tools/ios-archive.sh <TEAM_ID>`. It archives with a fresh build number and uploads to App Store Connect. The Team ID is on developer.apple.com → Account → Membership details.
-4. After about 15 minutes the build appears in App Store Connect under **TestFlight**. Install it on the iPhone through the TestFlight app. This build shows real ads: **never tap your own real ads**, or AdMob may suspend the account.
+4. After about 15 minutes the build appears in App Store Connect under **TestFlight**. Install it on the iPhone through the TestFlight app. With real ads on, **never tap your own real ads**, or AdMob may suspend the account.
 
 ## App Store Connect checklist (first release)
 

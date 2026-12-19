@@ -24,28 +24,18 @@ namespace Chase.Tests
         }
 
         [Fact]
-        public void LaysSmokeThenRecharges()
+        public void LaysSmokeThenCanGoAgainWithNoRecharge()
         {
             var s = new Smoke();
             Assert.True(s.Use());
             Assert.True(s.Emitting);
-            Assert.False(s.Ready); // not again while it's going or recharging
+            Assert.False(s.Ready); // not again while it's going
             Assert.False(s.Suggested(6));
             Assert.False(s.Use());
 
             s.Tick(Smoke.EmitSeconds + .01f);
             Assert.False(s.Emitting);
-            Assert.False(s.Ready);
-            Assert.True(s.CooldownLeft > 0f && s.CooldownLeft <= Smoke.CooldownSeconds);
-
-            s.Tick(Smoke.CooldownSeconds);
-            Assert.True(s.Ready);
-        }
-
-        [Fact]
-        public void RechargesFasterThanBefore()
-        {
-            Assert.True(Smoke.CooldownSeconds <= 12f);
+            Assert.True(s.Ready); // the power bar pays for it now, so there is no recharge
         }
 
         [Fact]

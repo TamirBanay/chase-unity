@@ -56,7 +56,7 @@ namespace Chase.Tests
         }
 
         [Fact]
-        public void RobThenDepositThenPoliceThenChargeThenWaysOutThenDone()
+        public void RobThenDepositThenPoliceThenPowerThenWaysOutThenDone()
         {
             var t = Started();
             Run(t, Tutorial.SteerMaxSeconds + .1f);
@@ -71,12 +71,12 @@ namespace Chase.Tests
             Assert.True(t.Active);
 
             Run(t, Tutorial.PoliceSeconds + .1f);
-            Assert.Equal(TutorialStage.Charge, t.Stage);
+            Assert.Equal(TutorialStage.Power, t.Stage);
             Assert.Equal(4, t.Number);
-            Assert.True(t.Burst());
+            Assert.True(t.BoughtPower());
             Assert.Equal(TutorialStage.Escape, t.Stage);
             Assert.Equal(0, t.Number);
-            Assert.False(t.Burst());
+            Assert.False(t.BoughtPower());
 
             Run(t, Tutorial.EscapeSeconds + .1f);
             Assert.Equal(TutorialStage.Done, t.Stage);
@@ -84,14 +84,21 @@ namespace Chase.Tests
         }
 
         [Fact]
-        public void TheChargeStepMovesOnByItself()
+        public void ThePowerStepMovesOnByItself()
         {
             var t = Started();
             t.Grabbed(); t.Delivered();
             Run(t, Tutorial.PoliceSeconds + .1f);
-            Assert.Equal(TutorialStage.Charge, t.Stage);
-            Run(t, Tutorial.ChargeMaxSeconds + .1f);
+            Assert.Equal(TutorialStage.Power, t.Stage);
+            Run(t, Tutorial.PowerMaxSeconds + .1f);
             Assert.Equal(TutorialStage.Escape, t.Stage);
+        }
+
+        [Fact]
+        public void HasFourSteps()
+        {
+            Assert.Equal(4, Tutorial.Stages);
+            Assert.True(Tutorial.Version >= 7); // testers who saw the old tutorial (with the charge step) see the new one once
         }
 
         [Fact]
