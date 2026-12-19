@@ -71,6 +71,7 @@ namespace Chase
         bool labelArrows, shopHinted;                // the tutorial run puts words next to the arrows
         readonly AdPacing pacing = new AdPacing();
         int lastPlace, recorded;
+        int copSerial;                 // police cars spawned this run, for their roles (see Core/PoliceTactics.cs)
         RunStats run = new RunStats(); // this run's numbers, logged at the end (see Core/RunStats.cs)
         string lastHit = "";           // what hurt the player last: the cause if it ended the run
 
@@ -1006,7 +1007,10 @@ namespace Chase
             if (kind == CopKind.Bike) { speed *= 1.14f; turn *= 1.35f; }
             if (kind == CopKind.Swat) { speed *= .92f; turn *= .85f; }
 
-            cop.Init(p, facing, speed, turn, kind);
+            // plain police cars play a part: some cut you off at the junction ahead, some come from the side street
+            var role = kind == CopKind.Car ? PoliceTactics.RoleFor(copSerial, stars) : CopRole.Chaser;
+            copSerial++;
+            cop.Init(p, facing, speed, turn, kind, false, role);
             cops.Add(cop);
             if (kind == CopKind.Swat) Hint("swat");
         }
@@ -1213,7 +1217,7 @@ namespace Chase
             Time.timeScale = 1f;
             ClearWorld();
             InitPlayer();
-            run = new RunStats(); lastHit = "";
+            run = new RunStats(); lastHit = ""; copSerial = 0;
             elapsed = 0f; chaseStart = 0f; runCoins = 0; banked = 0; spawnTimer = Ramp.FirstCopAfter; continues = 0; doubled = false; doubleBonus = 0;
             roadblockTimer = Cfg.RoadblockEvery; crashPay.Reset(); rampPlaced = false;
             spikesTimer = Cfg.SpikesEvery; bossTimer = Cfg.BossFirstAt; styleCooldown = 0f;
