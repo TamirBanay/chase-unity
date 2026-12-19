@@ -41,3 +41,7 @@ Step 4 (charge) is only about holding both sides. New step 5, POWER BAR: the bar
 - Unit tests for the bar (filling, the full event, prices, buying, the tutorial's gift) and the new tutorial step; smoke tests updated for no recharge.
 - Compile-checked outside Unity against UnityEngine 2021.3 modules with stubs for uGUI, the Input System and URP.
 - Not yet played in Unity or on a phone: the prices, fill speed and layout need a real run.
+
+## Test ads during the closed test
+
+Tamir's call (Dec 19): while the game is in closed testing, the Google Play build shows Google's test ads, so testers still see where the ads go and how CONTINUE and x2 COINS work, with no risk to the AdMob account. The switch is `StoreBuildsUseRealAds` in `Assets/Scripts/Editor/BuildScripts.cs` (false now); set it to true when the game goes public.
