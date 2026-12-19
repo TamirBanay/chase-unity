@@ -1,0 +1,33 @@
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_36c6f392d24e32 130-135
+Assets/Scripts/Core/SaveData.cs
+  s_f65a1eedb9a4e2::t_e55f5222735dd4 42-43
+Assets/Scripts/Core/WhatsNew.cs
+  s_f65a1eedb9a4e2::t_a511b47d49fbff 1-25
+Assets/Scripts/Core/WhatsNew.cs.meta
+  s_f65a1eedb9a4e2::t_0493ef312015ff 1-2
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_0f75ed12743494 28,186,209,742,1171-1181,1214
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_5c4032c9bbae95 19,57,206-217,1051-1052,1063
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_e8488218f5288f 11
+Tests/Chase.Tests/WhatsNewTests.cs
+  s_f65a1eedb9a4e2::t_99c446c8950638 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "8676504661646a32853c6b1c1380dc311c5a152e",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
