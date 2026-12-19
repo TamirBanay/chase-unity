@@ -18,9 +18,9 @@ namespace Chase
     public class PowerBar
     {
         public const float Max = 100f;
-        public const float CoinFill = 3f;        // per coin: BOOST takes 9 coins, SMASH 14, SHADOW 27
-        public const float HeistFill = 12f;      // robbing a heist (the gold beam): worth 4 coins
-        public const float DepositFill = 25f;    // depositing the loot (the green beam): a BOOST on its own
+        public const float CoinFill = 1.5f;      // per coin: BOOST takes 17 coins, SMASH 27, SHADOW 54 (3 filled far too fast)
+        public const float HeistFill = 8f;       // robbing a heist (the gold beam): worth 5 or 6 coins
+        public const float DepositFill = 15f;    // depositing the loot (the green beam): worth 10 coins
 
         // what the powers do
         public const float BoostSeconds = 3f;

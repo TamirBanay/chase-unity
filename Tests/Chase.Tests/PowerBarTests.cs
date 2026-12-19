@@ -19,13 +19,13 @@ namespace Chase.Tests
             var b = new PowerBar();
             Assert.Equal(0f, b.Level);
             Assert.False(b.CanBuy(PowerChoice.Boost));
-            b.AddCoins(8);
-            Assert.False(b.CanBuy(PowerChoice.Boost)); // 8 coins: not yet
+            b.AddCoins(16);
+            Assert.False(b.CanBuy(PowerChoice.Boost)); // 16 coins: not yet
             b.AddCoins(1);
-            Assert.True(b.CanBuy(PowerChoice.Boost));  // 9 coins buy a boost
+            Assert.True(b.CanBuy(PowerChoice.Boost));  // 17 coins buy a boost
             Assert.False(b.CanBuy(PowerChoice.Smash));
             Assert.False(b.AddCoins(0));
-            Assert.Equal(9 * PowerBar.CoinFill, b.Level);
+            Assert.Equal(17 * PowerBar.CoinFill, b.Level);
         }
 
         [Fact]
@@ -33,14 +33,14 @@ namespace Chase.Tests
         {
             Assert.True(PowerBar.HeistFill > PowerBar.CoinFill);
             Assert.True(PowerBar.DepositFill > PowerBar.HeistFill);
-            Assert.True(PowerBar.DepositFill >= PowerBar.Cost(PowerChoice.Boost)); // a deposit alone buys a boost
+            Assert.True(PowerBar.HeistFill + PowerBar.DepositFill < PowerBar.Cost(PowerChoice.Boost)); // one heist alone buys nothing
         }
 
         [Fact]
-        public void ShadowTakesAboutTwentySevenCoins()
+        public void ShadowTakesAboutFiftyFourCoins()
         {
             var b = new PowerBar();
-            b.AddCoins(26);
+            b.AddCoins(53);
             Assert.False(b.CanBuy(PowerChoice.Shadow));
             b.AddCoins(1);
             Assert.True(b.CanBuy(PowerChoice.Shadow));
@@ -55,7 +55,7 @@ namespace Chase.Tests
             Assert.True(b.Full);
             Assert.Equal(PowerBar.Max, b.Level); // never over the top
             Assert.False(b.Add(5f));
-            Assert.False(b.AddCoins(3));
+            Assert.False(b.AddCoins(5));
         }
 
         [Fact]
