@@ -1,0 +1,23 @@
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_30c1c6f335ebe4 141,143
+Assets/Scripts/Core/Tutorial.cs
+  s_f65a1eedb9a4e2::t_f52bf7ae6ed5be 11-12,19
+ProjectSettings/ProjectSettings.asset
+  s_f65a1eedb9a4e2::t_d5de884df74ab2 147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "4873e5a8729359b4d10120d4275bac39a4cdfe6d",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
