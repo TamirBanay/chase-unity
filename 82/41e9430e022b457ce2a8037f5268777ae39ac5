@@ -1,0 +1,29 @@
+Assets/Scripts/Core/GarageStats.cs
+  s_f65a1eedb9a4e2::t_4c1d1772133a0f 1-37
+Assets/Scripts/Core/GarageStats.cs.meta
+  s_f65a1eedb9a4e2::t_7dc2c330c9f4ae 1-2
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_289c89c20d5658 22,92-99
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_2a4940b5363fc6 57,301-304,594-613,631-637,695,704,710-711,713-723
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_a85a5f08b45352 16
+Tests/Chase.Tests/GarageStatsTests.cs
+  s_f65a1eedb9a4e2::t_cd4e665d00ac90 1-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "8241e9430e022b457ce2a8037f5268777ae39ac5",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
