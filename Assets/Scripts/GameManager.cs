@@ -1038,7 +1038,7 @@ namespace Chase
             smokeTrail.Clear();
             smoke.Reset();
             copsNear = 0; smokePressed = false;
-            ui.ShowSmoke(false);
+            ui.ShowSmoke(false, true, false, 0f);
             ui.UpdateCharge(0f, false, 0f, 0f);
             ui.ShowSmash(false, true, false, 0f);
             smashPressed = false;
