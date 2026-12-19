@@ -29,6 +29,14 @@ namespace Chase.Tests
         }
 
         [Fact]
+        public void HeistsAndDepositsFillMoreThanACoin()
+        {
+            Assert.True(PowerBar.HeistFill > PowerBar.CoinFill);
+            Assert.True(PowerBar.DepositFill > PowerBar.HeistFill);
+            Assert.True(PowerBar.DepositFill >= PowerBar.Cost(PowerChoice.Boost)); // a deposit alone buys a boost
+        }
+
+        [Fact]
         public void ShadowTakesAboutTwentySevenCoins()
         {
             var b = new PowerBar();

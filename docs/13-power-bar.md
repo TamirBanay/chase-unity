@@ -47,7 +47,7 @@ Tamir's call (Dec 19): while the game is in closed testing, the Google Play buil
 
 ## After the first play on a phone
 
-- The bar filled far too fast. It now fills **only from coins**: 3 per coin, so BOOST takes 9 coins, SMOKE 10, SMASH 14 and SHADOW 27. The fill over time and the bonuses for wrecks, head-ons, close calls, jumps, heists and escapes are gone.
+- The bar filled far too fast. It now fills **only from coins, heists and deposits**: 3 per coin, 12 for robbing a heist, 25 for depositing the loot, so BOOST takes 9 coins, SMOKE 10, SMASH 14 and SHADOW 27. The fill over time and the bonuses for wrecks, head-ons, close calls, jumps, heists and escapes are gone.
 - SLOW-MO is removed: four powers are left (keys 1 to 4 in the editor).
 - The police were no real threat, so there are more of them: 7 allowed at the start of the normal rule (was 5), one more every 3 s of pressure (was 4), a new one every 1.2 s at the start (was 1.6), and the gentle start climbs from 3 to 7 police (was 2 to 5).
 - A run that ends mid shadow clears its tint.

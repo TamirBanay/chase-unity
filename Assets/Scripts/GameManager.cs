@@ -465,6 +465,7 @@ namespace Chase
                     Sfx.Play(Sound.Alert, .7f);
                     Haptics.Play(Haptic.Medium);
                     cam.Shake(.3f);
+                    FillBar(PowerBar.HeistFill);
                     if (tutorial.Grabbed()) ShowTutorialStep();
                     break;
                 case HeistEvent.Delivered:
@@ -474,6 +475,7 @@ namespace Chase
                     Sfx.Play(Sound.Mission);
                     Haptics.Play(Haptic.Success);
                     Mission(MissionKind.Heist, 1);
+                    FillBar(PowerBar.DepositFill);
                     if (tutorial.Delivered()) TutorialFirstWin();
                     break;
             }
@@ -1128,7 +1130,7 @@ namespace Chase
             if (picked > 0)
             {
                 runCoins += style.Apply(picked);
-                FillBar(picked * PowerBar.CoinFill); // the power bar fills only from coins
+                FillBar(picked * PowerBar.CoinFill); // the power bar fills from coins, heists and deposits
                 Sfx.Play(Sound.Coin, .55f);
                 Mission(MissionKind.Coins, picked);
             }

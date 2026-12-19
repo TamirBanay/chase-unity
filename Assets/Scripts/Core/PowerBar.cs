@@ -6,8 +6,8 @@ namespace Chase
     public enum PowerChoice { Boost, Smoke, Smash, Shadow }
 
     /// <summary>
-    /// The power bar (0.2.7, from tester feedback): it fills only from the coins the player picks up while the police
-    /// are out, CoinFill for each coin, so going for coins under pressure is how you earn a power.
+    /// The power bar (0.2.7, from tester feedback): it fills only from what the player goes for while the police are out:
+    /// CoinFill for each coin, more for robbing a heist (HeistFill) and most for depositing the loot (DepositFill).
     /// (The first version also filled every second and for wrecks, jumps and heists: far too fast.)
     /// The player spends it on the power they choose; stronger powers cost more:
     ///   BOOST 25 (nitro for BoostSeconds), SMOKE 30 (the smoke screen), SMASH 40 (a burst that wrecks anything,
@@ -19,6 +19,8 @@ namespace Chase
     {
         public const float Max = 100f;
         public const float CoinFill = 3f;        // per coin: BOOST takes 9 coins, SMASH 14, SHADOW 27
+        public const float HeistFill = 12f;      // robbing a heist (the gold beam): worth 4 coins
+        public const float DepositFill = 25f;    // depositing the loot (the green beam): a BOOST on its own
 
         // what the powers do
         public const float BoostSeconds = 3f;

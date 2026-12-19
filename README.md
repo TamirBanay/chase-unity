@@ -39,7 +39,7 @@ Controls in the editor: arrow keys or A/D to steer, P or Esc to pause, Enter to 
 - A daily challenge, the same for everyone on a given day, with its own rule and a reward
 - Close calls, crash combos, and coins
 - Fight back: drive your nose into a police car to wreck it for a bonus; a police car that hits your side or tail costs a life and coins
-- A power bar (bottom centre) that fills only from the coins you pick up while the police are out (3 per coin), with a sound when it is full. Spend it on the power you choose; stronger ones cost more: BOOST 25, SMOKE 30 (lay smoke, then turn inside it), SMASH 40 (a burst through anything, roadblocks and SWAT too; it pulses when one is ahead), SHADOW 80 (5 s invisible: the police lose you and pass through you)
+- A power bar (bottom centre) that fills only from coins (3 each), heists (12) and deposits (25) while the police are out, with a sound when it is full. Spend it on the power you choose; stronger ones cost more: BOOST 25, SMOKE 30 (lay smoke, then turn inside it), SMASH 40 (a burst through anything, roadblocks and SWAT too; it pulses when one is ahead), SHADOW 80 (5 s invisible: the police lose you and pass through you)
 - Ways past a roadblock or a SWAT truck that take skill: ramps in front of some roadblocks (hit one straight and fast to jump the block), SMASH from the power bar, or a charged ram (hold both sides of the screen for half a second, let go to burst through anything)
 - NEW RECORD: the moment a run passes your best time, a flash, a fanfare and "NEW RECORD!" (the best time shows under the clock, and pulses when you're close)
 - First-time hint cards that explain roadblocks, ramps, SWAT, side hits, and the ram the first time you meet them

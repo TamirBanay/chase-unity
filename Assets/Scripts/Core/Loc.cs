@@ -140,7 +140,7 @@ namespace Chase
             ["tut_Charge"] = "SMASH",
             ["tutText_Charge"] = "HOLD BOTH SIDES till the meter is full, then LET GO: you smash through anything for a moment.",
             ["tut_Power"] = "POWER BAR",
-            ["tutText_Power"] = "Coins fill the bar. Tap a power: BOOST 25, SMOKE 30, SMASH 40, SHADOW 80. Try one now!",
+            ["tutText_Power"] = "Coins, heists and deposits fill the bar. Tap a power: BOOST 25, SMOKE 30, SMASH 40, SHADOW 80.",
             ["tut_Escape"] = "WAYS OUT",
             ["tutText_Escape"] = "Roadblock? RAMP, GAP or SMASH. Police behind? SMOKE, then turn. Beat your best time for a NEW RECORD!",
             ["smash"] = "SMASH!",
