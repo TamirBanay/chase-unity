@@ -132,7 +132,7 @@ namespace Chase
             ["whatsNew1"] = "POWER BAR: coins, heists and deposits fill it. Spend it on BOOST, SMOKE, SMASH or SHADOW.",
             ["whatsNew2"] = "Smarter police: they cut you off at junctions and come at you from the side streets.",
             ["whatsNew3"] = "NEW RECORD! the moment you beat your best time. And new paints in the garage.",
-            ["whatsNew4"] = "Two fingers on the screen just drive straight now. SMASH is on the power bar.",
+            ["whatsNew4"] = "Gold power cells on the road fill the bar. Two fingers just drive straight now.",
             ["whatsNewOk"] = "GOT IT",
             ["tutStep"] = "STEP {0}/{1}  ·  {2}",
             ["tutSkip"] = "SKIP",
