@@ -1,0 +1,39 @@
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_6fadb71de7c362 37,40-41,73,78
+Assets/Scripts/Cars/PoliceCar.cs
+  s_f65a1eedb9a4e2::t_a66d8a0e2c8ac1 23-25,34,68-69,97,107,118,142-143,162-173
+Assets/Scripts/Core/ArrowGroups.cs
+  s_f65a1eedb9a4e2::t_5fa6f785278275 25
+Assets/Scripts/Core/Pursuit.cs
+  s_f65a1eedb9a4e2::t_24d1c04882ac80 1-75
+Assets/Scripts/Core/Pursuit.cs.meta
+  s_f65a1eedb9a4e2::t_1a01f927ddb285 1-2
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_d1652f8f78bb35 268,472-501,1292
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_f9bd1ec876631e 1127-1129,1134-1136
+Assets/Scripts/World/CameraFollow.cs
+  s_f65a1eedb9a4e2::t_29976749471160 12-13,27-30,35,45
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_4a94ca8bb7efa0 33
+Tests/Chase.Tests/PursuitTests.cs
+  s_f65a1eedb9a4e2::t_663cc8a659381a 1-94
+docs/15-money-and-police-readability.md
+  s_f65a1eedb9a4e2::t_5eec4ef0a22a96 22,26,31-47,52-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "264de999a9daee17426124ba802658d5bca54b3c",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
