@@ -1,0 +1,39 @@
+Assets/Resources/Models/Cars/Textures/colormap-paint.png.meta
+  s_f65a1eedb9a4e2::t_b5a21b5b35c9e5 1-130
+Assets/Resources/Models/Cars/sedan-sports.fbx.meta
+  s_f65a1eedb9a4e2::t_ba32b8bd294474 34
+Assets/Resources/Models/Cars/sedan.fbx.meta
+  s_f65a1eedb9a4e2::t_ea698f2a7b8135 34
+Assets/Resources/Models/Cars/taxi.fbx.meta
+  s_f65a1eedb9a4e2::t_4d59a22432eecd 34
+Assets/Resources/Models/Cars/van.fbx.meta
+  s_f65a1eedb9a4e2::t_f88132cba68ee6 34
+Assets/Scripts/Cars/CarModel.cs
+  s_f65a1eedb9a4e2::t_11b41b70ef662b 41-51,56,66-69,76
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_32e96b3b5c2021 44
+Assets/Scripts/Core/Paints.cs
+  s_f65a1eedb9a4e2::t_86d23baba03144 15-16,28-32
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_5b655ed3b6fc67 117,1272,1480
+Assets/Scripts/UI/CarPreview.cs
+  s_f65a1eedb9a4e2::t_fc189930a2963a 19,81
+Assets/Scripts/World/ModelLibrary.cs
+  s_f65a1eedb9a4e2::t_823c671f89988f 82-149,156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "cde42c9bb74b61493d768c425c200a17de193d75",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
