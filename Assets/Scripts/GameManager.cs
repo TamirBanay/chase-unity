@@ -677,11 +677,14 @@ namespace Chase
         {
             switch (kind)
             {
-                case PowerKind.Nitro: player.nitro = Cfg.NitroSeconds; Sfx.Play(Sound.Nitro); ui.Popup(Loc.T("nitro"), PowerUps.NitroColor); break;
-                case PowerKind.Ram: player.ram = Cfg.RamSeconds; Sfx.Play(Sound.PowerUp); ui.BigPop(Loc.T("ramGot"), PowerUps.RamColor); Hint("ram"); break;
+                case PowerKind.Cell:
+                    FillBar(PowerBar.CellFill);
+                    run.Cell();
+                    Sfx.Play(Sound.PowerUp);
+                    ui.Popup(Loc.T("cellGot"), PowerUps.CellColor);
+                    break;
                 default: player.magnet = Cfg.MagnetSeconds; Sfx.Play(Sound.PowerUp); ui.Popup(Loc.T("magnet"), PowerUps.MagnetColor); break;
             }
-            if (kind == PowerKind.Nitro) cam.Shake(.25f);
             Haptics.Play(Haptic.Medium);
             Mission(MissionKind.PowerUps, 1);
         }

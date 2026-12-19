@@ -38,6 +38,7 @@ namespace Chase
 
         // Power-ups
         public const int PowerUpsOnMap = 2;
+        public const float CellShare = .65f;         // share of road pick-ups that are power cells (the rest are magnets)
         public const float PowerUpPickupDistance = 2.8f;
         public const float NitroSeconds = 4f, NitroSpeed = 1.45f;
         public const float ChargeSlow = .45f;     // top speed while charging the ram (both sides held)
