@@ -232,10 +232,10 @@ namespace Chase
         {
             elapsed += dt;
             int stars = Stars;
-            float steer = ReadSteer(out bool bothHeld);
+            float steer = ReadSteer(out _);
             if (tutorial.Active) TutorialTick(dt, steer);
-            TickCharge(dt, bothHeld);
-            player.Tick(dt, charge.Charging ? 0f : steer, charge.Charging);
+            TickThreats();
+            player.Tick(dt, steer, false);
             TickRamps();
             if (player.KerbNow) cam.Shake(.12f);
             TickHint(dt);
@@ -706,7 +706,7 @@ namespace Chase
             if (tutorial.Stage == TutorialStage.Power) powerBar.FillTo(PowerBar.TutorialGift); // enough for a first power
             string key = tutorial.Stage.ToString();
             ui.ShowTutorialStep(tutorial.Number, Tutorial.Stages, Loc.T("tut_" + key), Loc.T("tutText_" + key),
-                                tutorial.Stage == TutorialStage.Steer || tutorial.Stage == TutorialStage.Charge);
+                                tutorial.Stage == TutorialStage.Steer);
         }
 
         /// <summary>The first deposit: a win to remember, then the chase starts from one star.</summary>
@@ -769,8 +769,11 @@ namespace Chase
 
         // ---------------- charged ram, ramps and first-time hints ----------------
 
-        /// <summary>Hold both sides to brake and fill the meter; let go when it's full for a burst that smashes anything.</summary>
-        void TickCharge(float dt, bool bothHeld)
+        /// <summary>
+        /// Looks for a roadblock or an armoured van in the car's path, so the SMASH power pulses.
+        /// (Holding both sides used to charge a smash; it went in 0.2.7: SMASH is bought from the power bar only.)
+        /// </summary>
+        void TickThreats()
         {
             // a roadblock or an armoured van in the car's path: the power bar's SMASH button pulses
             smashThreat = false;
@@ -780,21 +783,9 @@ namespace Chase
                 var to = cop.pos - player.pos;
                 if (Charge.InPath(player.Dir.x, player.Dir.y, to.x, to.y)) { smashThreat = true; break; }
             }
-
-            switch (charge.Tick(dt, bothHeld && !player.Airborne))
-            {
-                case ChargeEvent.Burst:
-                    player.burst = Charge.BurstSeconds;
-                    Burst();
-                    break;
-                case ChargeEvent.Fizzle:
-                    if (charge.Released > .35f) Hint("chargeEarly"); // let go well before full (not a quick two-thumb overlap)
-                    break;
-            }
-            ui.UpdateCharge(charge.Level, charge.Charging, charge.BurstLeft, charge.CooldownLeft, charge.CooldownTotal);
         }
 
-        /// <summary>The start of a smashing burst, from the charge or the power bar's SMASH.</summary>
+        /// <summary>The start of a smashing burst, from the power bar's SMASH.</summary>
         void Burst()
         {
             Sfx.Play(Sound.Nitro);
@@ -802,7 +793,6 @@ namespace Chase
             cam.Punch(.5f);
             ui.Flash(PowerUps.RamColor, .25f);
             ui.BigPop(Loc.T("smash"), PowerUps.RamColor);
-            if (tutorial.Burst()) ShowTutorialStep();
         }
 
         /// <summary>Takes off from a ramp when the car is on it straight and fast enough; pays on landing.</summary>

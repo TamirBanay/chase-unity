@@ -51,3 +51,5 @@ Tamir's call (Dec 19): while the game is in closed testing, the Google Play buil
 - SLOW-MO is removed: four powers are left (keys 1 to 4 in the editor).
 - The police were no real threat, so there are more of them: 7 allowed at the start of the normal rule (was 5), one more every 3 s of pressure (was 4), a new one every 1.2 s at the start (was 1.6), and the gentle start climbs from 3 to 7 police (was 2 to 5).
 - A run that ends mid shadow clears its tint.
+- Holding both sides of the screen no longer charges a smash: two fingers on the screen happened by accident and set it off. SMASH is bought from the power bar only. The tutorial's charge step is gone (four steps now, `Tutorial.Version` 7).
+- Robbing a heist adds 12 to the bar and depositing the loot 25.
