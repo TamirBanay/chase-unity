@@ -54,7 +54,7 @@ namespace Chase
 
         Font font;
         Sprite rounded, circle, arrow;
-        RectTransform safe, carGrid, missionList, upgradeRow, paintRow, arrowLayer;
+        RectTransform safe, carGrid, missionList, upgradeRow, paintRow, perkChip, arrowLayer;
         GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew;
         GameObject removeAdsBtn, restoreBtn;
         Text removeAdsText, offerBuyText, storeNote;
@@ -298,7 +298,10 @@ namespace Chase
             carGrid = NewRect("Cars", rightCol, false);
             Place(carGrid, right, new Vector2(0, 275), new Vector2(820, 300));
             // the selected car's ability, above its upgrades
-            abilityText = Label(rightCol, "", 28, Muted, right, new Vector2(0, 92), new Vector2(820, 50));
+            // the selected car's power: a chip in the power's colour (Core/CarPerks.cs), then its ability
+            perkChip = NewRect("Perk", rightCol, false);
+            Place(perkChip, right, new Vector2(0, 92), new Vector2(820, 50));
+            abilityText = Label(rightCol, "", 26, Muted, right, new Vector2(140, 92), new Vector2(520, 50), TextAnchor.MiddleLeft);
             abilityText.fontStyle = Heavy;
             upgradeRow = NewRect("Upgrades", rightCol, false);
             Place(upgradeRow, right, new Vector2(0, -40), new Vector2(820, 210));
@@ -588,6 +591,26 @@ namespace Chase
 
         // ---------- what GameManager calls ----------
 
+        /// <summary>The stats card's bars (speed, handling, lives) for a car, scaled to the best any car reaches fully upgraded.</summary>
+        static StatRow[] StatRows(CarDef car, CarUpgrades up)
+        {
+            var full = new CarUpgrades { speed = Cfg.MaxUpgrade, handling = Cfg.MaxUpgrade, armor = Cfg.MaxArmor };
+            float maxSpeed = 0f, maxTurn = 0f, maxHearts = 0f;
+            foreach (var c in Cars.All)
+            {
+                var f = Cars.Stats(c, full);
+                maxSpeed = Mathf.Max(maxSpeed, f.Speed); maxTurn = Mathf.Max(maxTurn, f.Turn); maxHearts = Mathf.Max(maxHearts, f.Hearts);
+            }
+            var stock = Cars.Stats(car, new CarUpgrades());
+            var now = Cars.Stats(car, up);
+            return new[]
+            {
+                GarageStats.Row(stock.Speed, now.Speed, maxSpeed, false),
+                GarageStats.Row(stock.Turn, now.Turn, maxTurn, false),
+                GarageStats.Row(stock.Hearts, now.Hearts, maxHearts, true),
+            };
+        }
+
         /// <summary>Puts every fixed label back in the current language.</summary>
         public void Relabel()
         {
@@ -605,7 +628,13 @@ namespace Chase
             soundText.text = Loc.T(save.muted ? "soundOff" : "soundOn");
             int rank = Ranks.RankOf(save.xp);
             rankText.text = Loc.T("rank", rank, Ranks.NameOf(rank)) + "     " + Loc.T("rankXp", save.xp, Ranks.XpFor(rank + 1));
-            abilityText.text = Loc.T("ability", Loc.T("ab_" + save.car));
+            abilityText.text = Loc.T("ab_" + save.car);
+            Clear(perkChip);
+            var sig = CarPerks.Signature(save.car);
+            var chip = Box(perkChip, rounded, PowerColor(sig), new Vector2(0f, .5f), new Vector2(20, 0), new Vector2(220, 48), 24);
+            Box(chip, circle, PowerGold, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(24, 24), 0);
+            Label(chip, Loc.T("perk_" + save.car), 26, sig == PowerChoice.Shadow ? Ink : Dark, new Vector2(0f, .5f), new Vector2(44, 0),
+                  new Vector2(170, 48), TextAnchor.MiddleLeft).fontStyle = Heavy;
 
             // cars
             Clear(carGrid);
@@ -663,7 +692,7 @@ namespace Chase
                 img.raycastTarget = true;
                 string id = p.Id;
                 sw.gameObject.AddComponent<Button>().onClick.AddListener(() => OnPaint?.Invoke(id));
-                if (!owns) Label(sw, p.Price.ToString(), 20, Dark, mid, Vector2.zero, new Vector2(64, 30)).fontStyle = Heavy;
+                if (!owns) Label(sw, p.Price.ToString(), 20, Prims.Hex(p.Hex).grayscale < .4f ? Ink : Dark, mid, Vector2.zero, new Vector2(64, 30)).fontStyle = Heavy;
             }
 
             // upgrades for the selected car
@@ -672,15 +701,26 @@ namespace Chase
             string[] keys = { "up_speed", "up_handling", "up_armor" };
             int[] levels = { up.speed, up.handling, up.armor };
             int[] maxes = { Cfg.MaxUpgrade, Cfg.MaxUpgrade, Cfg.MaxArmor };
+            var rows = StatRows(Cars.Get(save.car), up);
             for (int s = 0; s < 3; s++)
             {
                 int stat = s, level = levels[s], max = maxes[s];
                 int slot = s;
                 var tile = Box(upgradeRow, rounded, Card, new Vector2(.5f, .5f), new Vector2((slot - 1) * 275, 0), new Vector2(260, 210), 28);
-                var n = Label(tile, Loc.T(keys[s]), 34, Ink, new Vector2(.5f, 1f), new Vector2(0, -36), new Vector2(240, 50));
+                // the stat: name and value, and a bar with the upgrades' part in gold (Core/GarageStats.cs)
+                var n = Label(tile, Loc.T(keys[s]), 30, Ink, new Vector2(0f, 1f), new Vector2(18, -34), new Vector2(150, 46), TextAnchor.MiddleLeft);
                 n.fontStyle = Heavy;
-                for (int k = 0; k < max; k++)
-                    Box(tile, circle, k < level ? Gold : Dim, new Vector2(.5f, 1f), new Vector2((k - (max - 1) / 2f) * 40, -92), new Vector2(26, 26), 0);
+                var row = rows[s];
+                var v = Label(tile, row.Value.ToString(), 32, Ink, new Vector2(1f, 1f), new Vector2(row.Bonus > 0 ? -66 : -18, -34),
+                              new Vector2(90, 46), TextAnchor.MiddleRight);
+                v.fontStyle = Heavy;
+                if (row.Bonus > 0)
+                    Label(tile, "+" + row.Bonus, 26, Gold, new Vector2(1f, 1f), new Vector2(-16, -34), new Vector2(54, 46), TextAnchor.MiddleRight).fontStyle = Heavy;
+                const float BarW = 224f;
+                var track = Box(tile, rounded, Dim, new Vector2(.5f, 1f), new Vector2(0, -86), new Vector2(BarW, 16), 8);
+                if (row.Fill > row.BaseFill)
+                    Box(track, rounded, Gold, new Vector2(0f, .5f), Vector2.zero, new Vector2(BarW * row.Fill, 16), 8);
+                Box(track, rounded, Ink, new Vector2(0f, .5f), Vector2.zero, new Vector2(BarW * row.BaseFill, 16), 8);
 
                 bool maxed = level >= max;
                 int price = maxed ? 0 : Cfg.UpgradePrice[level];

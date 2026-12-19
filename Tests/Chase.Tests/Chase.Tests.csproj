@@ -13,6 +13,7 @@
     <Compile Include="../../Assets/Scripts/Core/PoliceTactics.cs" Link="Game/PoliceTactics.cs" />
     <Compile Include="../../Assets/Scripts/Core/Paints.cs" Link="Game/Paints.cs" />
     <Compile Include="../../Assets/Scripts/Core/CarPerks.cs" Link="Game/CarPerks.cs" />
+    <Compile Include="../../Assets/Scripts/Core/GarageStats.cs" Link="Game/GarageStats.cs" />
     <Compile Include="../../Assets/Scripts/Core/RemoveAds.cs" Link="Game/RemoveAds.cs" />
     <Compile Include="../../Assets/Scripts/Core/AdRewards.cs" Link="Game/AdRewards.cs" />
     <Compile Include="../../Assets/Scripts/Core/CrashPay.cs" Link="Game/CrashPay.cs" />
