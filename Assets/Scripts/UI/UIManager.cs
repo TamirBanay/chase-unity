@@ -303,8 +303,8 @@ namespace Chase
             Place(upgradeRow, right, new Vector2(0, -40), new Vector2(820, 210));
             // paints (see Core/Paints.cs): a row of swatches between the upgrades and DRIVE
             paintRow = NewRect("Paints", rightCol, false);
-            Place(paintRow, right, new Vector2(0, -188), new Vector2(620, 72));
-            Btn(rightCol, "drive", right, new Vector2(0, -300), new Vector2(560, 140), Gold, Dark, () => OnStart?.Invoke(), 64);
+            Place(paintRow, right, new Vector2(0, -190), new Vector2(620, 70));
+            Btn(rightCol, "drive", right, new Vector2(0, -308), new Vector2(560, 128), Gold, Dark, () => OnStart?.Invoke(), 64);
             // the one in-app purchase, under DRIVE; both stay hidden until the store can sell (see SetShop)
             var removeAds = Btn(rightCol, "", right, new Vector2(-200, -445), new Vector2(420, 84), CardHi, Gold, () => OnBuyRemoveAds?.Invoke(), 30);
             removeAdsBtn = removeAds.gameObject;
@@ -653,8 +653,8 @@ namespace Chase
                 var p = Paints.All[i];
                 bool owns = Paints.Owns(save.paintsOwned, p.Id), worn = save.paint == p.Id;
                 var x = new Vector2((i - (Paints.All.Length - 1) * .5f) * 100f, 0);
-                if (worn) Box(paintRow, circle, Gold, mid, x, new Vector2(76, 76), 0);
-                var sw = Box(paintRow, circle, Prims.Hex(p.Hex), mid, x, new Vector2(64, 64), 0);
+                if (worn) Box(paintRow, circle, Gold, mid, x, new Vector2(70, 70), 0);
+                var sw = Box(paintRow, circle, Prims.Hex(p.Hex), mid, x, new Vector2(58, 58), 0);
                 var img = sw.GetComponent<Image>();
                 img.raycastTarget = true;
                 string id = p.Id;

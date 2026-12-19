@@ -74,7 +74,10 @@ namespace Chase
             Vector2 aim;
             var toPlayer = player.pos - pos;
             float dist = toPlayer.magnitude;
-            bool sameRoad = Mathf.Abs(toPlayer.x) < R * .8f || Mathf.Abs(toPlayer.y) < R * .8f;
+            // on the same road: lined up with you AND driving on that road, not on the parallel street behind a block
+            // (a flanker beside you on the next street is lined up across the buildings, and would drive into them)
+            bool onNS = Mathf.Abs(pos.x - Mathf.Round(pos.x / C) * C) < R, onEW = Mathf.Abs(pos.y - Mathf.Round(pos.y / C) * C) < R;
+            bool sameRoad = (Mathf.Abs(toPlayer.x) < R * .8f && onNS) || (Mathf.Abs(toPlayer.y) < R * .8f && onEW);
 
             // Straight at you only when it is close on the same road (or right on top of you). Aiming straight
             // across a corner sent most police into a building on their own, so few ever reached you.
@@ -97,14 +100,15 @@ namespace Chase
                 if (role != CopRole.Chaser)
                 {
                     var pd = player.Dir;
-                    if (!hasGoal || (goal - pos).magnitude < PoliceTactics.RetargetDistance
-                        || PoliceTactics.Behind(goal.x, goal.y, player.pos.x, player.pos.y, pd.x, pd.y))
+                    // got to its junction: from there it hunts you like any other police car
+                    if (hasGoal && (goal - pos).magnitude < PoliceTactics.RetargetDistance) role = CopRole.Chaser;
+                    else if (!hasGoal || PoliceTactics.Behind(goal.x, goal.y, player.pos.x, player.pos.y, pd.x, pd.y))
                     {
                         PoliceTactics.Goal(role, player.pos.x, player.pos.y, pd.x, pd.y, pos.x, pos.y, C, out float gx, out float gy);
                         goal = new Vector2(gx, gy);
                         hasGoal = true;
                     }
-                    dest = goal;
+                    if (role != CopRole.Chaser) dest = goal;
                 }
                 if (!hasTarget) { target = CityGrid.Snap(pos); hasTarget = true; }
                 else if ((target - pos).magnitude < 4.5f)
