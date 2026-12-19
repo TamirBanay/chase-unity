@@ -147,7 +147,7 @@ namespace Chase
         Text policeLabel;
 
         /// <summary>Puts a word next to each goal arrow and the nearest police arrow, saying what it points at.</summary>
-        public bool LabelArrows { get; set; }
+        public bool LabelArrows { get; set; } // the first run: the POLICE word next to the red arrows too
 
         // style multiplier under the coins, rain streaks, rank line, ability line, the extra game-over line
         Text styleText, rankText, abilityText, overExtraText;
@@ -387,7 +387,7 @@ namespace Chase
                 a.gameObject.SetActive(false);
             }
 
-            // words next to the arrows (and above a goal beam that is on screen), while LabelArrows is on
+            // words next to the arrows (and above a goal beam that is on screen): goals always, POLICE on the first run
             for (int i = 0; i < MaxGoalArrows; i++) goalLabels.Add(ArrowLabel(Gold));
             policeLabel = ArrowLabel(Red);
 
@@ -1183,7 +1183,7 @@ namespace Chase
             if (groups.Count > 0)
             {
                 var at = arrows[0].rectTransform.anchorMin;
-                ShowLabel(policeLabel, Loc.T("lblPolice"), Red, at, Inward(at, 80f));
+                ShowLabel(policeLabel, LabelArrows ? Loc.T("lblPolice") : "", Red, at, Inward(at, 80f)); // first run only: it would jump between red arrows
             }
             else policeLabel.gameObject.SetActive(false);
         }
@@ -1198,10 +1198,14 @@ namespace Chase
             return t;
         }
 
-        /// <summary>Shows a word at a screen point (0 to 1 on each axis), nudged by 'offset' canvas units, while LabelArrows is on.</summary>
+        /// <summary>
+        /// Shows a word at a screen point (0 to 1 on each axis), nudged by 'offset' canvas units; an empty word hides it.
+        /// The goal words (ROB, DEPOSIT, REPAIR) are always on, so the arrow colours never need remembering (testers
+        /// didn't know the blue one); POLICE only while LabelArrows is on (the first run).
+        /// </summary>
         void ShowLabel(Text label, string word, Color color, Vector2 at, Vector2 offset)
         {
-            bool on = LabelArrows && !string.IsNullOrEmpty(word);
+            bool on = !string.IsNullOrEmpty(word);
             label.gameObject.SetActive(on);
             if (!on) return;
             var rt = label.rectTransform;
