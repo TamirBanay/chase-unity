@@ -1,0 +1,29 @@
+Assets/Scripts/Cars/PoliceCar.cs
+  s_f65a1eedb9a4e2::t_e6248e309bec40 6-7,19,25-26,51-52,54-55,94-108,113-114
+Assets/Scripts/Core/PoliceTactics.cs
+  s_f65a1eedb9a4e2::t_2def2478879208 1-61
+Assets/Scripts/Core/PoliceTactics.cs.meta
+  s_f65a1eedb9a4e2::t_1bdd2a5b4a9f08 1-2
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_045c566178251c 74,1010-1013,1220
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_3c75a671c6af47 13
+Tests/Chase.Tests/PoliceTacticsTests.cs
+  s_f65a1eedb9a4e2::t_ccc546bcc6696a 1-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "2d917fe9c7b1d28feb74e245608d36fa43626c7f",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
