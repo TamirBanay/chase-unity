@@ -1,0 +1,33 @@
+Assets/Scripts/Core/GameConfig.cs
+  s_f65a1eedb9a4e2::t_3baba1fb11e032 41
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_9cd0e2330da6d1 48
+Assets/Scripts/Core/PowerBar.cs
+  s_f65a1eedb9a4e2::t_45eaebd1ba9424 23
+Assets/Scripts/Core/RunStats.cs
+  s_f65a1eedb9a4e2::t_fce2b8d69ae3f4 18,26,44,46
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_65eab0fd579a73 680-685
+Assets/Scripts/World/PowerUps.cs
+  s_f65a1eedb9a4e2::t_dd59cc82fd2159 6-7,10-12,20,22,55,65-67
+README.md
+  s_f65a1eedb9a4e2::t_11f15a91660fb2 45,47
+Tests/Chase.Tests/PowerBarTests.cs
+  s_f65a1eedb9a4e2::t_27e25df866a788 39-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "58d1609b22854dce894c69a0847e7ddf7a699ae6",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
