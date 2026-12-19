@@ -8,15 +8,15 @@ namespace Chase
     /// 2. Rob: follow the gold arrow and drive through the gold beam.
     /// 3. Deposit: follow the green arrow and drive through the green beam to bank the loot.
     /// Then: the police arrive (red arrows) and a card explains hits (head-on wrecks them, side and rear cost you).
-    /// 4. Charge: hold both sides until the bar is full and let go (or wait ChargeMaxSeconds).
-    /// Last, a card on the ways out: ramps and gaps in roadblocks, the pavement, and the smoke screen.
+    /// 4. Charge: hold both sides until the bar is full and let go, or tap the SMASH button (or wait ChargeMaxSeconds).
+    /// Last, a card on the ways out: ramps, gaps and SMASH for roadblocks, the pavement, and the SMOKE button.
     /// The police stay away until the first deposit, so the player gets a first win before the chase starts.
     /// Plain C# with no Unity types, so it is unit-tested (Tests/Chase.Tests).
     /// </summary>
     public class Tutorial
     {
         /// <summary>Bump this when the tutorial changes, so players who saw an older one see it once more.</summary>
-        public const int Version = 4; // 4: added the charge step and the ways-out card
+        public const int Version = 5; // 5: the charge step and the ways-out card point to the SMASH and SMOKE buttons
 
         public const float SteerMinSeconds = 2f;   // the steer stage lasts at least this long...
         public const float SteerMaxSeconds = 10f;  // ...and at most this long, even if the player never steered both ways
