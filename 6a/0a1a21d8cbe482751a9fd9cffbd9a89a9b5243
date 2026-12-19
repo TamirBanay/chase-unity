@@ -1,0 +1,29 @@
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_0811826927258f 15
+Assets/Scripts/Core/Charge.cs
+  s_f65a1eedb9a4e2::t_e49980fdb32b29 6-9,12,14-15
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_2b5300b0dd8b5a 234,294,428,743-744,767,915
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_aecd32d3a5e5fc 262,268-269
+README.md
+  s_f65a1eedb9a4e2::t_1211f576c74a11 46
+Tests/Chase.Tests/ChargeJumpTests.cs
+  s_f65a1eedb9a4e2::t_c690869ebda356 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "6a0a1a21d8cbe482751a9fd9cffbd9a89a9b5243",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
