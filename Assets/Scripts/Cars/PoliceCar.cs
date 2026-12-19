@@ -15,6 +15,7 @@ namespace Chase
         public float heading, speed, maxSpeed, turn;
         public float confused;  // seconds left lost in the smoke screen: slows down and drives straight on
         public bool dead, parked;
+        public float bornAt;    // run time when it arrived (its edge arrow blinks for a moment, see Core/ArrowGroups.cs)
         public CopKind kind;
         public CopRole role;     // chaser, interceptor or flanker (see Core/PoliceTactics.cs)
         public bool closeCall;   // came near the player without touching (for the near-miss bonus)
