@@ -1,0 +1,21 @@
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_01bee59e49b29c 137-140
+Assets/Scripts/Core/WhatsNew.cs
+  s_f65a1eedb9a4e2::t_9e31569143501b 13-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "4ca5b0cfe8d3918f54553a5d46b12b4701183218",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
