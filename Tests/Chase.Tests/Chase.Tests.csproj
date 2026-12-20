@@ -28,6 +28,8 @@
     <Compile Include="../../Assets/Scripts/Core/Smoke.cs" Link="Game/Smoke.cs" />
     <Compile Include="../../Assets/Scripts/Core/Jump.cs" Link="Game/Jump.cs" />
     <Compile Include="../../Assets/Scripts/Core/PowerBar.cs" Link="Game/PowerBar.cs" />
+    <Compile Include="../../Assets/Scripts/Core/CoinTicker.cs" Link="Game/CoinTicker.cs" />
+    <Compile Include="../../Assets/Scripts/Core/ArrowGroups.cs" Link="Game/ArrowGroups.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />

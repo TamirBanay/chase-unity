@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Chase
 {
-    public enum Sound { Coin, Crash, Hurt, PowerUp, NearMiss, Click, Mission, Nitro, Alert, BarFull, Record, Shadow }
+    public enum Sound { Coin, Crash, Hurt, PowerUp, NearMiss, Click, Mission, Nitro, Alert, BarFull, Record, Shadow, Steal, Deposit }
 
     /// <summary>
     /// All sound in the game, synthesised in code when the game starts (no audio files):
@@ -13,8 +13,9 @@ namespace Chase
         const int Rate = 22050;
         static Sfx I;
 
-        AudioSource oneShot, engine, siren, heli, music;
+        AudioSource oneShot, tick, engine, siren, heli, music;
         AudioClip[] clips;
+        AudioClip tickClip;
 
         public static void Create(GameObject host, bool muted)
         {
@@ -30,6 +31,17 @@ namespace Chase
         public static void Play(Sound s, float volume = 1f)
         {
             if (I) I.oneShot.PlayOneShot(I.clips[(int)s], volume);
+        }
+
+        /// <summary>
+        /// One tick of the coin counter counting up after a deposit. 'rise' (0 to 1, how far through the count)
+        /// lifts the pitch, so the ticks climb like a slot machine paying out.
+        /// </summary>
+        public static void CoinTick(float rise)
+        {
+            if (!I) return;
+            I.tick.pitch = .9f + .7f * Mathf.Clamp01(rise);
+            I.tick.PlayOneShot(I.tickClip, .35f);
         }
 
         /// <summary>Called every frame: engine pitch from speed, siren from the nearest cop, helicopter on or off.</summary>
@@ -67,6 +79,12 @@ namespace Chase
             clips[(int)Sound.Record] = Clip("record", 1.2f, Record);
             // shadow: a soft dark whoosh that falls away
             clips[(int)Sound.Shadow] = Clip("shadow", .7f, Shadow);
+            // stealing: a cash-register "ka-ching" with a bag of coins landing under it
+            clips[(int)Sound.Steal] = Clip("steal", .75f, Steal);
+            // depositing: a cascade of coins rising into a big bright chord and a bell; bigger than the steal on purpose
+            clips[(int)Sound.Deposit] = Clip("deposit", 1.3f, Deposit);
+            tick = NewSource(false);
+            tickClip = Clip("tick", .045f, (t, i) => (Tone(2349f, t) * .6f + Tone(3136f, t) * .3f) * Env(t, .045f, 70f) * .6f);
 
             engine = NewSource(true, Clip("engine", .5f, Engine));
             siren = NewSource(true, Clip("siren", 2f, Siren));
@@ -152,6 +170,41 @@ namespace Chase
             float lead = (Square(f, t) * .18f + Tri(f, t) * .3f) * (t < .3f ? Mathf.Exp(-(t % .1f) * 12f) : Mathf.Exp(-(t - .3f) * 1.8f));
             float pad = (Tone(523f, t) + Tone(659f, t) + Tone(784f, t)) * .08f * Mathf.Clamp01(t * 3f);
             return (lead + pad) * Env(t, 1.2f, .6f);
+        }
+
+        /// <summary>A bright bell: a few inharmonic partials that ring and fade, like a cash register or a coin.</summary>
+        static float Bell(float f, float t, float decay) =>
+            (Tone(f, t) * .55f + Tone(f * 2.76f, t) * .25f * Mathf.Exp(-t * 6f) + Tone(f * 5.4f, t) * .12f * Mathf.Exp(-t * 12f))
+            * Mathf.Min(1f, t * 600f) * Mathf.Exp(-t * decay);
+
+        static float Steal(float t, int i)
+        {
+            // "ka": a short metal clack; "ching": two bells, the second higher; under it a low thump of the bag
+            float clack = t < .035f ? Noise() * .55f * (1f - t / .035f) : 0f;
+            float ching = t >= .07f ? Bell(1568f, t - .07f, 7f) * .55f + Bell(2093f, t - .07f, 5f) * .45f : 0f;
+            float jingle = t >= .12f && t < .5f ? Tone(t % .06f < .03f ? 3520f : 2960f, t) * .08f * Mathf.Exp(-(t - .12f) * 7f) : 0f;
+            float thump = Tone(120f - 60f * t, t) * .45f * Mathf.Exp(-t * 14f);
+            return (clack + ching + jingle + thump) * Env(t, .75f, .6f);
+        }
+
+        static float Deposit(float t, int i)
+        {
+            // coins pouring in: eight quick rising coin blips, then a held major chord with a bell on top
+            const float Step = .05f;
+            float c = 0f;
+            if (t < 8 * Step)
+            {
+                float f = Arp(t, Step, 1047f, 1175f, 1319f, 1568f, 1760f, 2093f, 2349f, 2637f);
+                c = (Tone(f, t) * .5f + Tone(f * 1.5f, t) * .15f) * Mathf.Exp(-(t % Step) * 40f);
+            }
+            float u = t - .4f, chord = 0f, bell = 0f;
+            if (u >= 0f)
+            {
+                chord = (Tri(523f, u) + Tri(659f, u) + Tri(784f, u) + Tone(1047f, u)) * .11f * Mathf.Min(1f, u * 30f) * Mathf.Exp(-u * 1.6f);
+                bell = Bell(2093f, u, 3f) * .4f + Bell(3136f, u, 4f) * .2f;
+            }
+            float thump = u >= 0f ? Tone(90f - 40f * u, u) * .5f * Mathf.Exp(-u * 10f) : 0f;
+            return (c + chord + bell + thump) * Env(t, 1.3f, .2f);
         }
 
         static float Shadow(float t, int i)

@@ -24,7 +24,7 @@ namespace Chase
         public const float SecondsPerExtraCop = 3f;  // one more police car allowed every this many seconds (was 4)
         public const int MaxCops = 32;               // never more than this at once
         public const float SpawnEveryAtStart = 1.2f;  // seconds between new police cars at the start (was 1.6)
-        public const float SpawnEveryMin = .25f;    // ...shrinking to this
+        public const float SpawnEveryMin = .5f;     // ...shrinking to this (was .25: at the peak a new police car every quarter second read as chaos to 0.2.9 testers; the cap on how many is unchanged)
         public const float SpawnSpeedUp = .02f;      // seconds taken off the gap for every second survived
 
         // Special police

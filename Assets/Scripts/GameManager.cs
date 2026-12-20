@@ -32,7 +32,7 @@ namespace Chase
 
         readonly List<PoliceCar> cops = new List<PoliceCar>();
         readonly List<Transform> coins = new List<Transform>();
-        readonly List<Vector3> arrowTargets = new List<Vector3>();
+        readonly List<(Vector3 pos, float age, bool heavy)> arrowTargets = new List<(Vector3, float, bool)>();
         PowerUps powerUps;
         Objectives objectives;
         readonly Heat heat = new Heat();
@@ -378,9 +378,11 @@ namespace Chase
 
             arrowTargets.Clear();
             foreach (var cop in cops)
-                if (!cop.parked) arrowTargets.Add(CityGrid.ToWorld(cop.pos));
-            ui.UpdateArrows(arrowTargets, cam.GetComponent<Camera>(), CityGrid.ToWorld(player.pos));
+                if (!cop.parked && !cop.dead) arrowTargets.Add((CityGrid.ToWorld(cop.pos), elapsed - cop.bornAt, cop.Heavy));
+            var camera = cam.GetComponent<Camera>();
+            ui.UpdateArrows(arrowTargets, camera, CityGrid.ToWorld(player.pos));
             UpdateGoalHud();
+            ui.SetLoot(objectives.Carrying ? objectives.Loot : 0);
 
             Sfx.Drive(true, Mathf.Clamp01(player.speed / 30f), nearest, heli != null, player.nitro > 0f);
         }
@@ -466,16 +468,21 @@ namespace Chase
             Haptics.Play(Haptic.Success);
         }
 
+        /// <summary>Where the player's car is on the screen, in pixels (the flying coins start there).</summary>
+        Vector3 CarScreen() => cam.GetComponent<Camera>().WorldToScreenPoint(CityGrid.ToWorld(player.pos));
+
         void TickObjectives(float dt)
         {
             switch (objectives.TickHeist(dt, player.pos, Cfg.HeistBase + Cfg.HeistPerStar * Stars))
             {
                 case HeistEvent.Grabbed:
                     heat.AddStar();
-                    ui.Popup(Loc.T("loot", objectives.Loot), PopGold);
-                    Sfx.Play(Sound.Alert, .7f);
+                    // 0.2.9 tester: stealing should sound and look like you just got money
+                    ui.Stolen(objectives.Loot, CarScreen());
+                    Sfx.Play(Sound.Steal);
                     Haptics.Play(Haptic.Medium);
                     cam.Shake(.3f);
+                    cam.Punch(.35f);
                     FillBar(PowerBar.HeistFill);
                     run.Heist();
                     if (tutorial.Grabbed()) ShowTutorialStep();
@@ -483,9 +490,12 @@ namespace Chase
                 case HeistEvent.Delivered:
                     runCoins += objectives.Loot;
                     runHeists++;
-                    ui.Popup(Loc.T("heistDone", objectives.Loot), PopGold);
-                    Sfx.Play(Sound.Mission);
+                    // the pay-off, bigger than the steal: coins pour into the counter, which counts up with ticks
+                    ui.Deposited(objectives.Loot, CarScreen());
+                    Sfx.Play(Sound.Deposit);
                     Haptics.Play(Haptic.Success);
+                    cam.Punch(.55f);
+                    Debris.Sparks(CityGrid.ToWorld(player.pos), 16);
                     Mission(MissionKind.Heist, 1);
                     FillBar(PowerBar.DepositFill);
                     run.Deposit();
@@ -579,6 +589,7 @@ namespace Chase
             var cop = new GameObject("Interceptor").AddComponent<PoliceCar>();
             float facing = Mathf.Atan2(player.pos.y - p.y, player.pos.x - p.x);
             cop.Init(p, facing, 25f * (1f + .06f * Cfg.MaxStars) * 1.06f, (2.3f + .15f * Cfg.MaxStars) * 1.1f, CopKind.Boss);
+            cop.bornAt = elapsed;
             cops.Add(cop);
             ui.Popup(Loc.T("boss"), PopRed);
             Sfx.Play(Sound.Alert);
@@ -1006,6 +1017,7 @@ namespace Chase
             var role = kind == CopKind.Car ? PoliceTactics.RoleFor(copSerial, stars) : CopRole.Chaser;
             copSerial++;
             cop.Init(p, facing, speed, turn, kind, false, role);
+            cop.bornAt = elapsed; // its arrow blinks for a moment: a new police car is coming from there
             cops.Add(cop);
             if (kind == CopKind.Swat) Hint("swat");
         }
@@ -1245,6 +1257,7 @@ namespace Chase
             Missions.EnsureToday(save);
             state = State.Playing;
             ui.ShowHud();
+            ui.SnapCoins(0);
             ShowTutorialStep();
             ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
             if (dailyRun) ui.Popup(DailyText(daily), PopGold);

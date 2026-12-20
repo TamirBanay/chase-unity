@@ -34,6 +34,10 @@ namespace Chase
         public bool DriftBoostNow { get; private set; }
 
         Transform model, ring, shadow; // shadow: a dark disc on the road while the car is in the air
+        // "this is you": a soft white disc under the car and a chevron on the road in front of it, always on, so the
+        // player's car stands out among the police (0.2.9 tester: "it isn't clear who I am")
+        Transform marker, markerDisc;
+        public static readonly Color YouColor = new Color(.96f, .97f, 1f);
         float smokeTimer;
 
         static readonly float[] Probes = { .6f, -.6f }; // along the car, from its centre
@@ -61,6 +65,20 @@ namespace Chase
                                      PrimitiveType.Cylinder).transform;
             }
             ring.gameObject.SetActive(false);
+            if (!marker)
+            {
+                marker = new GameObject("You marker").transform;
+                marker.SetParent(transform, false);
+                markerDisc = Prims.GlowBox(marker, new Vector3(0f, .03f, 0f), new Vector3(4.2f, .02f, 4.2f), YouColor, .55f,
+                                           PrimitiveType.Cylinder).transform;
+                // a "V" pointing the way the car is going, just past its nose
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    var arm = Prims.GlowBox(marker, new Vector3(.42f * side, .05f, 3.05f), new Vector3(.34f, .03f, 1.25f), YouColor, 1.4f).transform;
+                    arm.localRotation = Quaternion.Euler(0f, -38f * side, 0f);
+                }
+            }
+            marker.gameObject.SetActive(true);
             if (!shadow)
             {
                 shadow = Prims.Box(null, Vector3.zero, new Vector3(2.4f, .02f, 3.6f), Prims.Hex("#14161b"), PrimitiveType.Cylinder).transform;
@@ -156,6 +174,10 @@ namespace Chase
             }
             bool ringOn = Smashing || magnet > 0f || ghost > 0f;
             ring.gameObject.SetActive(ringOn);
+            // the marker stays on the road: hidden in the air, and its disc gives way to a power's coloured ring
+            marker.gameObject.SetActive(!Airborne);
+            markerDisc.gameObject.SetActive(!ringOn);
+            if (!ringOn) markerDisc.localScale = new Vector3(4.2f, .02f, 4.2f) * (1f + .05f * Mathf.Sin(Time.time * 4f));
             if (ringOn)
             {
                 var c = Smashing ? PowerUps.RamColor : ghost > 0f ? UIManager.ShadowColor : PowerUps.MagnetColor;
