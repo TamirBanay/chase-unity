@@ -15,14 +15,17 @@ namespace Chase.EditorTools
         public void OnPreprocessBuild(UnityEditor.Build.Reporting.BuildReport report) => Apply(); // also right before every build
 
         const string IconPath = "Assets/Branding/AppIcon.png";
+        const string SplashPath = "Assets/Branding/Splash.png"; // the icon art turned sideways, for the landscape screen
+        // A see-through logo: Unity shows the splash only as long as its logos, so this keeps the art on screen.
+        const string TimerPath = "Assets/Branding/SplashTimer.png";
+        const float SplashSeconds = 2f;
         static readonly Color Background = new Color(.047f, .067f, .114f); // #0c111d, the bottom of the icon
 
         static BrandingSetup() => EditorApplication.delayCall += Apply;
 
-        [MenuItem("Chase/Apply Icon and Splash")]
-        static void Apply()
+        static void ImportAsSprite(string path)
         {
-            var importer = AssetImporter.GetAtPath(IconPath) as TextureImporter;
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
             if (importer == null) return;
             if (importer.textureType != TextureImporterType.Sprite || importer.spriteImportMode != SpriteImportMode.Single
                 || importer.alphaSource != TextureImporterAlphaSource.None)
@@ -35,7 +38,13 @@ namespace Chase.EditorTools
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.SaveAndReimport();
             }
+        }
 
+        [MenuItem("Chase/Apply Icon and Splash")]
+        static void Apply()
+        {
+            ImportAsSprite(IconPath);
+            ImportAsSprite(SplashPath);
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(IconPath);
             var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(IconPath);
             if (tex == null) return;
@@ -44,19 +53,27 @@ namespace Chase.EditorTools
             if (current.Length == 0 || current[0] != tex)
                 PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { tex }, IconKind.Any);
 
-            // Splash: the icon on a dark background, without the Unity logo.
-            if (sprite != null && (PlayerSettings.SplashScreen.logos.Length != 1 || PlayerSettings.SplashScreen.logos[0].logo != sprite))
+            // Splash: the art fills the whole screen (cropped to the road band), no logo on top.
+            var splash = AssetDatabase.LoadAssetAtPath<Sprite>(SplashPath);
+            var timer = AssetDatabase.LoadAssetAtPath<Sprite>(TimerPath);
+            var logos = PlayerSettings.SplashScreen.logos;
+            if (splash != null && timer != null && (PlayerSettings.SplashScreen.background != splash
+                || logos.Length != 1 || logos[0].logo != timer || logos[0].duration != SplashSeconds
+                || PlayerSettings.SplashScreen.blurBackgroundImage))
             {
                 PlayerSettings.SplashScreen.show = true;
                 PlayerSettings.SplashScreen.showUnityLogo = false;
                 PlayerSettings.SplashScreen.drawMode = PlayerSettings.SplashScreen.DrawMode.AllSequential;
-                PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Dolly;
+                PlayerSettings.SplashScreen.animationMode = PlayerSettings.SplashScreen.AnimationMode.Static;
                 PlayerSettings.SplashScreen.unityLogoStyle = PlayerSettings.SplashScreen.UnityLogoStyle.LightOnDark;
                 PlayerSettings.SplashScreen.backgroundColor = Background;
-                PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(1.6f, sprite) };
+                PlayerSettings.SplashScreen.background = splash;         // landscape and default
+                PlayerSettings.SplashScreen.backgroundPortrait = splash;
+                PlayerSettings.SplashScreen.blurBackgroundImage = false;
+                PlayerSettings.SplashScreen.logos = new[] { PlayerSettings.SplashScreenLogo.Create(SplashSeconds, timer) };
                 PlayerSettings.SplashScreen.overlayOpacity = 0f;
                 AssetDatabase.SaveAssets();
-                Debug.Log("Chase: app icon and splash screen set.");
+                Debug.Log("Chase: app icon and full-screen splash set.");
             }
         }
     }
