@@ -10,8 +10,11 @@ namespace Chase
     /// </summary>
     public static class WhatsNew
     {
-        /// <summary>The card's version. 1: the power bar, NEW RECORD, smarter police and paints (0.2.8).</summary>
-        public const int Version = 1;
+        /// <summary>
+        /// The card's version. 1: the power bar, NEW RECORD, smarter police and paints (0.2.8).
+        /// 2: money moments, fewer police at once, red ring, labelled arrows, easier power buttons (0.2.9).
+        /// </summary>
+        public const int Version = 2;
 
         /// <summary>The number of lines on the card (Loc keys whatsNew1 to whatsNewLines).</summary>
         public const int Lines = 4;
