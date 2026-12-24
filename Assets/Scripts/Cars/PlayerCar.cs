@@ -62,8 +62,7 @@ namespace Chase
             if (!ring)
             {
                 // a glowing ring under the car while the ram or the magnet is on
-                ring = Prims.GlowBox(transform, new Vector3(0f, .05f, 0f), new Vector3(4.6f, .03f, 4.6f), PowerUps.RamColor, 1.6f,
-                                     PrimitiveType.Cylinder).transform;
+                ring = Prims.SoftFlat(transform, new Vector3(0f, .1f, 0f), Vector2.one * 6f, RingMat(PowerUps.RamColor)).transform;
             }
             ring.gameObject.SetActive(false);
             if (!marker)
@@ -80,13 +79,14 @@ namespace Chase
             marker.gameObject.SetActive(true);
             if (!shadow)
             {
-                shadow = Prims.Box(null, Vector3.zero, new Vector3(2.4f, .02f, 3.6f), Prims.Hex("#14161b"), PrimitiveType.Cylinder).transform;
-                shadow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                shadow = Prims.SoftFlat(null, Vector3.zero, new Vector2(3.4f, 5f), Prims.SoftMat(new Color(.02f, .02f, .05f, .85f), Prims.SoftShape.Box, false)).transform;
             }
             shadow.gameObject.SetActive(false);
             gameObject.SetActive(true);
             Apply();
         }
+
+        static Material RingMat(Color c) => Prims.SoftMat(new Color(c.r * 1.6f, c.g * 1.6f, c.b * 1.6f, 1f), Prims.SoftShape.Ring, false);
 
         /// <summary>Takes off from a ramp.</summary>
         public void StartJump() => air = Jump.AirSeconds;
@@ -178,10 +178,10 @@ namespace Chase
             {
                 var c = Smashing ? PowerUps.RamColor : ghost > 0f ? UIManager.ShadowColor : PowerUps.MagnetColor;
                 float left = burst > 0f ? 9f : ram > 0f ? ram : ghost > 0f ? ghost : magnet;
-                ring.GetComponent<Renderer>().sharedMaterial = Prims.Glow(c, 1.6f);
+                ring.GetComponent<Renderer>().sharedMaterial = RingMat(c);
                 bool blink = left < 1.5f && Mathf.FloorToInt(left * 8f) % 2 == 0; // blinks when about to run out
-                float size = (Smashing ? 4.6f : 3.6f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
-                ring.localScale = blink ? Vector3.zero : new Vector3(size, .03f, size);
+                float size = (Smashing ? 7f : 5.8f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
+                ring.localScale = blink ? Vector3.zero : new Vector3(size, size, 1f);
             }
 
             invulnerable -= dt;
@@ -206,9 +206,9 @@ namespace Chase
                 float h = Jump.HeightAt(t);
                 // the camera looks down, so the height alone barely shows: a shadow on the road and a bigger car sell it
                 shadow.position = p + Vector3.up * .06f;
-                shadow.rotation = r;
+                shadow.rotation = r * Quaternion.Euler(90f, 0f, 0f);
                 float s = 1f - .35f * h / Jump.Height;
-                shadow.localScale = new Vector3(2.4f * s, .02f, 3.6f * s);
+                shadow.localScale = new Vector3(3.4f * s, 5f * s, 1f);
                 p.y += h;
                 scale = 1f + .22f * h / Jump.Height;
                 r *= Quaternion.Euler(Mathf.Lerp(-12f, 10f, t), 0f, 0f); // nose up on the way up, down on the way down

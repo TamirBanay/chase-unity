@@ -85,6 +85,13 @@ namespace Chase
             root.SetParent(transform, false);
             var fit = ModelLibrary.Spawn("Models/Cars/" + Models[Random.Range(0, Models.Length)], root, 3.4f, Tints[Random.Range(0, Tints.Length)]);
             if (!fit.root) Prims.Box(root, new Vector3(0f, .6f, 0f), new Vector3(1.6f, .8f, 2.8f), Tints[Random.Range(0, Tints.Length)]);
+            CarModel.GroundShade(root);
+            if (Weather.Current != WeatherKind.Clear)
+            {
+                // headlights on the road ahead, and red behind
+                Prims.SoftFlat(root, new Vector3(0f, .07f, 5.2f), new Vector2(5f, 9f), Prims.SoftMat(new Color(1.1f, .95f, .7f, .55f), Prims.SoftShape.Disc, true));
+                Prims.SoftFlat(root, new Vector3(0f, .07f, -2.4f), new Vector2(4f, 3.4f), Prims.SoftMat(new Color(1.2f, .1f, .08f, .6f), Prims.SoftShape.Disc, true));
+            }
             var car = new Car { t = root, center = p, dir = dir, speed = Random.Range(Cfg.TrafficSpeedMin, Cfg.TrafficSpeedMax) };
             root.position = CityGrid.ToWorld(car.Pos);
             root.rotation = CityGrid.Rotation(Mathf.Atan2(dir.y, dir.x));

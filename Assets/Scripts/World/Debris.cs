@@ -15,9 +15,10 @@ namespace Chase
 
         public static void Burst(Vector3 at, int count = 16)
         {
+            Effects.Blast(at + Vector3.up, Mathf.Clamp(count / 16f, .6f, 1.4f));
             for (int k = 0; k < count; k++)
             {
-                float size = Random.Range(.3f, .7f);
+                float size = Random.Range(.18f, .45f);
                 var g = Prims.GlowBox(null, at + Vector3.up, Vector3.one * size, Colors[k % Colors.Length], k % 4 == 3 ? .4f : 2.5f);
                 var d = g.AddComponent<Debris>();
                 d.size = size;

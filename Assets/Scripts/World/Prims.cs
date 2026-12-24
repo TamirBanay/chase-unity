@@ -40,6 +40,48 @@ namespace Chase
             return g;
         }
 
+        public enum SoftShape { Disc, Ring, Beam, Puff, Box }
+        static Material softMat;
+        static readonly Dictionary<(Color, SoftShape, bool), Material> softCache = new Dictionary<(Color, SoftShape, bool), Material>();
+
+        /// <summary>
+        /// A see-through material with soft edges (Shaders/ChaseSoft). 'adds' makes it light: it brightens what is
+        /// behind it; otherwise it covers it, with the colour's alpha as its strength.
+        /// </summary>
+        public static Material SoftMat(Color c, SoftShape shape, bool adds)
+        {
+            if (softCache.TryGetValue((c, shape, adds), out var m)) return m;
+            if (softMat == null) softMat = Resources.Load<Material>("ChaseSoft");
+            m = new Material(softMat) { enableInstancing = true };
+            m.SetColor("_Color", c);
+            m.SetFloat("_Shape", (float)shape);
+            m.SetFloat("_Dst", (float)(adds ? UnityEngine.Rendering.BlendMode.One : UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha));
+            return softCache[(c, shape, adds)] = m;
+        }
+
+        /// <summary>A soft shape lying flat on the ground: 'size' is its width (X) and length (Z).</summary>
+        public static GameObject SoftFlat(Transform parent, Vector3 localPos, Vector2 size, Material soft)
+        {
+            var g = Box(parent, localPos, new Vector3(size.x, size.y, 1f), Color.white, PrimitiveType.Quad);
+            g.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            var r = g.GetComponent<Renderer>();
+            r.sharedMaterial = soft;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            return g;
+        }
+
+        static readonly Dictionary<(Color, float, float), Material> patterns = new Dictionary<(Color, float, float), Material>();
+
+        /// <summary>The base material with a ground pattern (1 paving stones, 2 grass) or another shine.</summary>
+        public static Material PatternMat(Color c, float pattern, float smoothness = .15f)
+        {
+            if (patterns.TryGetValue((c, pattern, smoothness), out var m)) return m;
+            m = new Material(Mat(c)) { enableInstancing = true };
+            m.SetFloat("_Pattern", pattern);
+            m.SetFloat("_Smoothness", smoothness);
+            return patterns[(c, pattern, smoothness)] = m;
+        }
+
         public static Material Mat(Color c)
         {
             if (baseMat == null)

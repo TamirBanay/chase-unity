@@ -52,8 +52,22 @@ namespace Chase
         static readonly Color SwatTint = Prims.Hex("#6f7fa8"); // darkens the SUV into an armoured look
         static readonly Color BossTint = Prims.Hex("#8a3a44"); // the interceptor: a big dark-red SUV
 
+        static readonly Color Shade = new Color(.02f, .02f, .05f, .8f);
+
+        /// <summary>A soft dark patch under a car, so it sits on the road instead of floating over it.</summary>
+        public static void GroundShade(Transform parent, float width = 2.7f, float length = 4.5f) =>
+            Prims.SoftFlat(parent, new Vector3(0f, .03f, 0f), new Vector2(width, length), Prims.SoftMat(Shade, Prims.SoftShape.Box, false));
+
         public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan",
                                      string paint = null)
+        {
+            var parts = BuildCar(parent, body, police, kind, carId, paint);
+            bool big = kind == CopKind.Swat || kind == CopKind.Boss;
+            GroundShade(parts.model, kind == CopKind.Bike ? 1.3f : big ? 3.3f : 2.7f, kind == CopKind.Bike ? 2.8f : big ? 5.6f : 4.5f);
+            return parts;
+        }
+
+        static CarParts BuildCar(Transform parent, Color body, bool police, CopKind kind, string carId, string paint)
         {
             if (police && kind == CopKind.Bike) return BuildBike(parent);
 

@@ -21,28 +21,18 @@ namespace Chase
             data.renderPostProcessing = true;
             data.renderShadows = true;
 
-            // Warm late-afternoon sun with long, soft-edged shadows.
+            // The sun; its colour and strength, the ambient light and the haze come from the weather (Weather.Apply).
             var sun = Object.FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional)
                 sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Prims.Hex("#ffe2bd");
-            sun.intensity = 1.6f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .65f;
-            sun.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
-
-            // Cool sky light from above, warm bounce from below: soft, colourful shading.
+            sun.shadowStrength = .82f;
+            sun.transform.rotation = Quaternion.Euler(46f, -42f, 0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Prims.Hex("#b4d4f5");
-            RenderSettings.ambientEquatorColor = Prims.Hex("#a3abbd");
-            RenderSettings.ambientGroundColor = Prims.Hex("#5a4f4a");
-            // a light haze far up the screen gives depth to the tilted view
-            RenderSettings.fog = true;
+            RenderSettings.fog = true; // a haze far up the screen gives depth to the tilted view
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Prims.Hex("#a9b8cc");
-            RenderSettings.fogStartDistance = 70f;
-            RenderSettings.fogEndDistance = 170f;
+            Weather.Apply(WeatherKind.Clear);
 
             AddPostProcessing();
         }
@@ -60,21 +50,21 @@ namespace Chase
             tone.mode.Override(TonemappingMode.Neutral);
 
             var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(1.05f);
-            bloom.intensity.Override(1.1f);
-            bloom.scatter.Override(.6f);
+            bloom.threshold.Override(1f);
+            bloom.intensity.Override(.9f);
+            bloom.scatter.Override(.68f);
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.saturation.Override(20f);
-            color.contrast.Override(10f);
-            color.postExposure.Override(.3f);
+            color.saturation.Override(12f);
+            color.contrast.Override(16f);
+            color.postExposure.Override(.2f);
 
             var lift = profile.Add<LiftGammaGain>(true); // warm highlights, cool shadows
             lift.lift.Override(new Vector4(.96f, .98f, 1.04f, 0f));
             lift.gain.Override(new Vector4(1.04f, 1.01f, .96f, 0f));
 
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(.22f);
+            vignette.intensity.Override(.28f);
             vignette.smoothness.Override(.45f);
         }
     }

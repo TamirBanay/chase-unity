@@ -1177,6 +1177,8 @@ namespace Chase
             {
                 var p = CityGrid.RandomRoadPoint(player.pos, 18f, 85f);
                 var coin = Prims.GlowBox(null, CityGrid.ToWorld(p, 1.2f), new Vector3(1.4f, .12f, 1.4f), CoinColor, 1.8f, PrimitiveType.Cylinder);
+                Prims.SoftFlat(coin.transform, new Vector3(0f, -9f, 0f), Vector2.one * 3f,
+                               Prims.SoftMat(new Color(1.3f, .9f, .25f, .7f), Prims.SoftShape.Disc, true)); // its light on the road
                 coin.name = "Coin"; // a flat disc, so the top-down camera sees a full circle
                 coins.Add(coin.transform);
             }

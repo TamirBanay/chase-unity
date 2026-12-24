@@ -163,11 +163,11 @@ namespace Chase
         public void SetThreat(bool on)
         {
             if (on && !threatRing)
-                threatRing = Prims.GlowBox(parts.model, new Vector3(0f, .09f, 0f), new Vector3(4.4f, .02f, 4.4f), ThreatColor, 1.8f,
-                                           PrimitiveType.Cylinder).transform;
+                threatRing = Prims.SoftFlat(parts.model, new Vector3(0f, .12f, 0f), Vector2.one * 6f,
+                                            Prims.SoftMat(ThreatColor * 1.7f + new Color(0f, 0f, 0f, 1f), Prims.SoftShape.Ring, false)).transform;
             if (!threatRing) return;
             threatRing.gameObject.SetActive(on);
-            if (on) threatRing.localScale = new Vector3(4.4f, .02f, 4.4f) * (1f + .12f * Mathf.Sin(Time.time * 12f));
+            if (on) threatRing.localScale = new Vector3(6f, 6f, 1f) * (1f + .12f * Mathf.Sin(Time.time * 12f));
         }
         public static readonly Color ThreatColor = new Color(1f, .18f, .22f);
 
@@ -179,15 +179,20 @@ namespace Chase
             flash = !flash;
             parts.red.sharedMaterial = CarModel.LightMat(CarModel.RedOn, CarModel.RedOff, flash);
             parts.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, !flash);
-            bool night = Weather.Current == WeatherKind.Night;
-            if (night && !halo)
-                halo = Prims.GlowBox(parts.model, new Vector3(0f, .04f, 0f), new Vector3(6.5f, .01f, 6.5f), HaloRed, 1.2f,
-                                     PrimitiveType.Cylinder).GetComponent<Renderer>();
-            if (halo)
-            {
-                halo.gameObject.SetActive(night);
-                halo.sharedMaterial = Prims.Glow(flash ? HaloRed : HaloBlue, 1.2f);
-            }
+            // the siren lights up the road around the car: faint by day, strong at night
+            if (!halo)
+                halo = Prims.SoftFlat(parts.model, new Vector3(0f, .06f, 0f), Vector2.one * 13f, HaloMat(true)).GetComponent<Renderer>();
+            halo.sharedMaterial = HaloMat(flash);
+            halo.transform.localPosition = new Vector3(flash ? -1.2f : 1.2f, .06f, 0f);
+        }
+
+        static Material HaloMat(bool red)
+        {
+            var kind = Weather.Current;
+            float k = kind == WeatherKind.Night ? 2.2f : kind == WeatherKind.Rain ? 1.1f : .5f;
+            var c = (red ? HaloRed : HaloBlue) * k;
+            c.a = .6f;
+            return Prims.SoftMat(c, Prims.SoftShape.Disc, true);
         }
 
         void Apply()

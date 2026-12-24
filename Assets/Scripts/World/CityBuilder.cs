@@ -10,9 +10,11 @@ namespace Chase
         public int radius = 6; // set by CameraFollow to match what the camera can see
 
         static readonly Color Asphalt = Prims.Hex("#363a42");
-        static readonly Color Paint = Prims.Hex("#f1ede4");
-        static readonly Color Sidewalk = Prims.Hex("#bdb5a8");
-        static readonly Color Grass = Prims.Hex("#78c467");
+        static readonly Color Sidewalk = Prims.Hex("#a9a49c");
+        static readonly Color KerbStone = Prims.Hex("#cfcbc2");
+        static readonly Color Soil = Prims.Hex("#4a3a2e");
+        static readonly Color HydrantRed = Prims.Hex("#d23b34");
+        static readonly Color Grass = Prims.Hex("#6fae55");
         static readonly Color Path = Prims.Hex("#e4d3a6");
         static readonly Color Trunk = Prims.Hex("#7a5a3c");
         static readonly Color[] Leaves = { Prims.Hex("#3f9e4f"), Prims.Hex("#5dbb5c"), Prims.Hex("#2f8a55") };
@@ -40,17 +42,24 @@ namespace Chase
         Vector2Int lastCenter = new Vector2Int(int.MinValue, int.MinValue);
         int lastRadius;
         Transform ground;
+        const float RoadTile = Cfg.Cell * 2f, GroundSize = RoadTile * 16f; // even: a tile's edge sits at the quad's centre
 
         void Start()
         {
-            ground = Prims.Box(transform, Vector3.zero, new Vector3(600f, .1f, 600f), Asphalt).transform;
+            // one big quad with the road texture (made by Editor/RoadBaker): lanes, crossings and wear for the whole city
+            ground = Prims.SoftFlat(transform, Vector3.zero, Vector2.one * GroundSize, Prims.Mat(Asphalt)).transform;
+            var road = Resources.Load<Material>("ChaseRoad");
+            if (!road) return;
+            road = new Material(road) { color = new Color(.58f, .58f, .6f), mainTextureScale = Vector2.one * (GroundSize / RoadTile) };
+            ground.GetComponent<Renderer>().sharedMaterial = road;
         }
 
         void LateUpdate()
         {
             if (!target) return;
             var tp = target.position;
-            ground.position = new Vector3(tp.x, -.05f, tp.z);
+            // it follows the car in whole tiles, so the texture stays put on the streets
+            ground.position = new Vector3(Mathf.Round(tp.x / RoadTile) * RoadTile, 0f, Mathf.Round(tp.z / RoadTile) * RoadTile);
 
             var c = new Vector2Int(Mathf.FloorToInt(tp.x / Cfg.Cell), Mathf.FloorToInt(tp.z / Cfg.Cell));
             LowerBuildingsInFront(tp, c);
@@ -141,20 +150,9 @@ namespace Chase
             root.SetParent(transform, false);
             root.position = new Vector3(i * C + half, 0f, j * C + half);
 
-            // dashed centre lines on this cell's lower and left roads, and zebra crossings by the junction
-            foreach (float a in new[] { -2f, 1f, 4f })
-            {
-                Flat(root, new Vector3(a, .02f, -half), new Vector3(1.8f, .02f, .22f), Paint);
-                Flat(root, new Vector3(-half, .02f, a), new Vector3(.22f, .02f, 1.8f), Paint);
-            }
-            foreach (float b in new[] { -2.7f, -.9f, .9f, 2.7f })
-            {
-                Flat(root, new Vector3(-half + R + .9f, .02f, -half + b), new Vector3(1.4f, .02f, .7f), Paint);
-                Flat(root, new Vector3(-half + b, .02f, -half + R + .9f), new Vector3(.7f, .02f, 1.4f), Paint);
-            }
-
             // pavement and a street lamp on its corner
-            Flat(root, new Vector3(0f, .1f, 0f), new Vector3(s + 1.2f, .2f, s + 1.2f), Sidewalk);
+            Flat(root, new Vector3(0f, .08f, 0f), new Vector3(s + 1.5f, .16f, s + 1.5f), KerbStone);
+            Flat(root, new Vector3(0f, .1f, 0f), new Vector3(s + 1.15f, .2f, s + 1.15f), Sidewalk).GetComponent<Renderer>().sharedMaterial = Prims.PatternMat(Sidewalk, 1f);
             var lampAt = new Vector3(-s / 2f - .2f, 0f, -s / 2f - .2f);
             var lamp = new GameObject("Lamp").transform;
             lamp.SetParent(root, false);
@@ -168,22 +166,33 @@ namespace Chase
                 Prims.GlowBox(lamp, new Vector3(0f, 3.25f, 0f), new Vector3(.55f, .2f, .55f), LampLight, 3f);
             }
 
+            Prims.SoftFlat(root, lampAt + new Vector3(-1.2f, .23f, -1.2f), Vector2.one * 11f, Weather.LampPool);
+
+            // a traffic light on the opposite corner
+            Prop(root, "Models/Roads/traffic-light", new Vector3(s / 2f + .25f, .2f, s / 2f + .25f), 3.6f, 45f);
+
             float h = CityGrid.Hash(i, j), h2 = CityGrid.Hash(j * 7 + 3, i * 13 + 1);
             if (CityGrid.IsPark(i, j)) BuildPark(root, i, j, s);
             else
             {
                 var key = new Vector2Int(i, j);
                 BuildBuilding(root, key, s, h, h2);
-                RecordFootprint(key);
+                var house = RecordFootprint(key);
+                // the house's own shade on the pavement around it
+                Prims.SoftFlat(root, new Vector3(house.center.x - root.position.x, .215f, house.center.y - root.position.z), house.size + Vector2.one * 2.4f,
+                               Prims.SoftMat(new Color(.05f, .05f, .1f, .62f), Prims.SoftShape.Box, false));
+                Dress(root, i, j, s);
             }
             return root.gameObject;
         }
 
         void BuildPark(Transform root, int i, int j, float s)
         {
-            Flat(root, new Vector3(0f, .22f, 0f), new Vector3(s, .1f, s), Grass);
-            Flat(root, new Vector3(0f, .28f, 0f), new Vector3(s, .04f, 1.4f), Path);
-            Flat(root, new Vector3(0f, .28f, 0f), new Vector3(1.4f, .04f, s), Path);
+            Flat(root, new Vector3(0f, .22f, 0f), new Vector3(s, .1f, s), Grass).GetComponent<Renderer>().sharedMaterial = Prims.PatternMat(Grass, 2f, .05f);
+            foreach (var size in new[] { new Vector3(s, .04f, 1.4f), new Vector3(1.4f, .05f, s) })
+                Flat(root, new Vector3(0f, .28f, 0f), size, Path).GetComponent<Renderer>().sharedMaterial = Prims.PatternMat(Path, 1f);
+            Flat(root, new Vector3(0f, .32f, 0f), new Vector3(3.4f, .06f, 3.4f), KerbStone);
+            Prop(root, "Models/Suburban/planter", new Vector3(0f, .35f, 0f), 1.1f, 0f);
             for (int k = 0; k < 4; k++)
             {
                 // one tree in each quarter, away from the paths
@@ -201,6 +210,38 @@ namespace Chase
                 Prims.Box(root, new Vector3(tx, 1.6f + size * .45f, tz), Vector3.one * size, Leaves[k % Leaves.Length],
                           PrimitiveType.Sphere);
             }
+        }
+
+        /// <summary>A small model by the road, for looks only: cars drive past it as if it wasn't there.</summary>
+        static void Prop(Transform root, string path, Vector3 at, float height, float yaw)
+        {
+            var holder = new GameObject("Prop").transform;
+            holder.SetParent(root, false);
+            holder.localPosition = at;
+            ModelLibrary.Spawn(path, holder, height, null, yaw, ModelLibrary.FitBy.Height);
+        }
+
+        /// <summary>
+        /// Street trees at the edge of the pavement and a fire hydrant. They hang on the cell, not on the building, so
+        /// they are never squashed with it or counted as its walls.
+        /// </summary>
+        void Dress(Transform root, int i, int j, float s)
+        {
+            float edge = s / 2f + .2f;
+            for (int k = 0; k < 2; k++)
+            {
+                float roll = CityGrid.Hash(i * 11 + k, j * 7 + 5);
+                if (roll > .62f) continue;
+                float along = (roll / .62f - .5f) * 6f;
+                var at = k == 0 ? new Vector3(edge, .2f, along) : new Vector3(along, .2f, edge); // the sides away from the camera
+                Flat(root, at + Vector3.up * .01f, new Vector3(1f, .03f, 1f), Soil);
+                Prop(root, "Models/Suburban/tree-small", at, 2.9f + roll, roll * 900f);
+            }
+            if (CityGrid.Hash(i * 3 + 9, j * 5 + 2) > .55f) return;
+            var hydrant = new Vector3(-edge, .2f, 2.6f);
+            Prims.Box(root, hydrant + Vector3.up * .32f, new Vector3(.3f, .32f, .3f), HydrantRed, PrimitiveType.Cylinder);
+            Prims.Box(root, hydrant + Vector3.up * .66f, new Vector3(.34f, .26f, .34f), HydrantRed, PrimitiveType.Sphere);
+            Prims.Box(root, hydrant + Vector3.up * .42f, new Vector3(.56f, .14f, .14f), KerbStone);
         }
 
         void BuildBuilding(Transform root, Vector2Int key, float s, float h, float h2)
@@ -235,11 +276,11 @@ namespace Chase
 
         const float MaxBuildingHeight = 30f; // taller towers are squashed a little so the street stays in view
 
-        // bright facade colours; the atlas walls are light grey, so the tint goes a little over 1 to stay vivid
+        // facade colours of a real street: brick, sandstone, cream, slate, sage, clay, plum, white
         static readonly Color[] Facades =
         {
-            new Color(1.25f, 1.02f, .78f), new Color(.82f, 1.05f, 1.3f), new Color(1.3f, .86f, .8f), new Color(.86f, 1.22f, .94f),
-            new Color(1.1f, .92f, 1.3f), new Color(1.28f, 1.2f, .82f), new Color(.8f, 1.18f, 1.18f), new Color(1.3f, 1.3f, 1.3f),
+            new Color(1.12f, .62f, .48f), new Color(1.22f, 1f, .72f), new Color(1.28f, 1.18f, .98f), new Color(.62f, .78f, 1.02f),
+            new Color(.74f, 1f, .84f), new Color(1.24f, .8f, .58f), new Color(.86f, .7f, .94f), new Color(1.25f, 1.25f, 1.28f),
         };
 
         static readonly string[] Shops =
@@ -281,9 +322,9 @@ namespace Chase
         /// Tells CityGrid how much of the block the building really covers, so the player can drive on the
         /// pavement beside it. Never more than the block, so a wall is never further out than it used to be.
         /// </summary>
-        void RecordFootprint(Vector2Int key)
+        Rect RecordFootprint(Vector2Int key)
         {
-            if (!buildings.TryGetValue(key, out var b)) return;
+            if (!buildings.TryGetValue(key, out var b)) return default;
             bool any = false;
             var box = new Bounds();
             foreach (var r in b.pivot.GetComponentsInChildren<Renderer>())
@@ -293,9 +334,10 @@ namespace Chase
             }
             const float C = Cfg.Cell, R = Cfg.Road;
             float x0 = key.x * C + R, z0 = key.y * C + R, x1 = key.x * C + C - R, z1 = key.y * C + C - R;
-            if (!any) { CityGrid.SetFootprint(key, Rect.MinMaxRect(x0, z0, x1, z1)); return; }
-            CityGrid.SetFootprint(key, Rect.MinMaxRect(Mathf.Max(x0, box.min.x), Mathf.Max(z0, box.min.z),
-                                                       Mathf.Min(x1, box.max.x), Mathf.Min(z1, box.max.z)));
+            var rect = any ? Rect.MinMaxRect(Mathf.Max(x0, box.min.x), Mathf.Max(z0, box.min.z), Mathf.Min(x1, box.max.x), Mathf.Min(z1, box.max.z))
+                           : Rect.MinMaxRect(x0, z0, x1, z1);
+            CityGrid.SetFootprint(key, rect);
+            return rect;
         }
 
         /// <summary>A flat or thin piece that should not cast a shadow (paint, pavement, windows).</summary>
