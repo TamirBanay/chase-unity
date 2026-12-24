@@ -1,0 +1,31 @@
+Assets/Scripts/Editor/PosterShot.cs.meta
+  s_99196cc19075b9::t_8c8e196e8b6bf6 1-2
+Assets/Branding/Splash.png.meta
+  s_f65a1eedb9a4e2::t_f5c98b79a88137 72,75
+Assets/Scripts/Editor/PosterShot.cs
+  s_f65a1eedb9a4e2::t_bb610a52273340 1-125
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "e73420fcda63295c2742d383e4a205804f7d6d09",
+  "prompts": {},
+  "sessions": {
+    "s_99196cc19075b9": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "e28c7b74-7e5f-4c8a-b66d-51d8582d1733",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    },
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
