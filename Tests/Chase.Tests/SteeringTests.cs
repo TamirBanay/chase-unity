@@ -19,7 +19,7 @@ public class SteeringTests
     }
 
     [Fact]
-    public void ATapIsANudge() => Assert.InRange(TurnedDegrees(.1f), 2f, 7f); // it used to be 17 degrees
+    public void ATapIsANudge() => Assert.InRange(TurnedDegrees(.1f), 7f, 13f); // it used to be 17 degrees
 
     [Fact]
     public void AHoldTakesACornerInUnderASecond()
@@ -27,7 +27,7 @@ public class SteeringTests
         float hold = 0f;
         while (TurnedDegrees(hold) < 90f) hold += .01f;
         output.WriteLine($"90 degrees after {hold:0.00} s");
-        Assert.InRange(hold, .6f, .95f);
+        Assert.InRange(hold, .5f, .8f);
     }
 
     [Fact]
@@ -52,9 +52,9 @@ public class SteeringTests
     public void ACarLeftAloneStraightensAlongTheStreetButNotFromADiagonal()
     {
         var s = new Steering();
-        float heading = (float)Math.PI / 2f + .25f, diagonal = .7f;
-        for (int i = 0; i < 120; i++) { heading += s.Straighten(Dt, heading); diagonal += s.Straighten(Dt, diagonal); }
-        Assert.InRange(heading, Math.PI / 2 - .01, Math.PI / 2 + .01);
+        float heading = (float)Math.PI / 2f + .15f, diagonal = .7f;
+        for (int i = 0; i < 180; i++) { heading += s.Straighten(Dt, heading); diagonal += s.Straighten(Dt, diagonal); }
+        Assert.InRange(heading, Math.PI / 2 - .02, Math.PI / 2 + .02);
         Assert.Equal(.7f, diagonal);
     }
 

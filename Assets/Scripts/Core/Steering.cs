@@ -4,18 +4,18 @@ namespace Chase
 {
     /// <summary>
     /// How a finger on the screen becomes a turn. From behind the car a full turn at the first touch felt twitchy, so the
-    /// wheel turns in over a third of a second (a tap is a nudge, a hold is a corner), springs back faster, and a car left
+    /// wheel turns in over a fifth of a second (a tap is a nudge, a hold is a corner), springs back faster, and a car left
     /// alone nearly along the street straightens itself out.
     /// Plain C# with no Unity types, so it is unit-tested (Tests/Chase.Tests).
     /// </summary>
     public class Steering
     {
-        public const float TurnScale = .74f;      // of the car's own handling, at full wheel
-        public const float FirstTouch = .22f;     // the wheel jumps this far at once, so a touch is felt
-        public const float InPerSecond = 2.6f;    // then turns in to full in .3 s
-        public const float BackPerSecond = 7f;    // and springs back in .14 s
-        public const float AlignWithin = .38f;    // radians (22 degrees) from the street's direction
-        public const float AlignRate = 2.6f;      // how firmly it straightens, per second
+        public const float TurnScale = .88f;      // of the car's own handling, at full wheel
+        public const float FirstTouch = .3f;     // the wheel jumps this far at once, so a touch is felt
+        public const float InPerSecond = 3.6f;    // then turns in to full in .2 s
+        public const float BackPerSecond = 8f;    // and springs back in .13 s
+        public const float AlignWithin = .2f;     // radians (11 degrees) from the street's direction
+        public const float AlignRate = 1.4f;      // how firmly it straightens, per second
 
         /// <summary>-1 full left, 1 full right.</summary>
         public float Wheel { get; private set; }

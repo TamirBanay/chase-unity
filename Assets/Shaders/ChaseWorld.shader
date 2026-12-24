@@ -16,6 +16,8 @@ Shader "Chase/World"
         _WorldTile("World units per texture tile; 0 uses the mesh UV", Float) = 0
         _Joints("Paving joints, units apart; 0 none", Float) = 0
         _Facade("Facade: columns, rows, tile width, tile height", Vector) = (0,0,0,0)
+        [Toggle(_ALPHATEST_ON)] _Leaves("Leaves: cut out by alpha", Float) = 0
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
         _Vehicle("Car: colours and surface kinds in the vertices", Float) = 0
     }
     SubShader
@@ -33,13 +35,17 @@ Shader "Chase/World"
             float _WorldTile;
             float _Joints;
             half _Vehicle;
+            half _Leaves;
+            half _Cull;
         CBUFFER_END
+        TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
         ENDHLSL
 
         Pass
         {
             Name "ForwardLit"
             Tags { "LightMode"="UniversalForward" }
+            Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
@@ -47,10 +53,14 @@ Shader "Chase/World"
             #pragma multi_compile _ _ADDITIONAL_LIGHTS_VERTEX _ADDITIONAL_LIGHTS
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
+            #pragma shader_feature_local _ALPHATEST_ON
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareDepthTexture.hlsl"
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/DeclareOpaqueTexture.hlsl"
 
-            TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_ChaseAsphaltNormal); TEXTURECUBE(_ChaseCity); SAMPLER(sampler_ChaseCity);
+            half _ChaseMirror, _ChaseCityReady;
             TEXTURE2D(_ChaseAsphalt); TEXTURE2D(_ChaseSigns);
             half4 _ChaseSkyTop, _ChaseSkyLow, _ChaseLamp;
             half _ChaseWet, _ChaseNight;
@@ -110,6 +120,42 @@ Shader "Chase/World"
                 return k < 1 ? half3(1, .12, .34) : k < 2 ? half3(.08, .75, 1) : k < 3 ? half3(1, .5, .08) : k < 4 ? half3(.55, .2, 1) : half3(.95, .95, 1);
             }
 
+            // What the wet road mirrors: follows the reflected ray through the picture until it goes behind something.
+            // a = how sure it is
+            half4 MirrorScene(float3 p, float3 r, float2 pixel)
+            {
+                float t = .5 * (1 + .35 * InterleavedGradientNoise(pixel, 0)), last = 0;
+                for (int k = 0; k < 18; k++)
+                {
+                    float3 q = p + r * t;
+                    float4 c = TransformWorldToHClip(q);
+                    float2 uv = ComputeNormalizedDeviceCoordinates(q, UNITY_MATRIX_VP);
+                    if (c.w <= .1 || any(uv < 0) || any(uv > 1)) break;
+                    float behind = c.w - LinearEyeDepth(SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture, sampler_PointClamp, uv, 0).r, _ZBufferParams);
+                    if (behind > 0 && behind < 1 + t * .4)
+                    {
+                        float a = last, b = t;
+                        for (int m = 0; m < 4; m++)
+                        {
+                            float mid = (a + b) * .5;
+                            q = p + r * mid;
+                            uv = ComputeNormalizedDeviceCoordinates(q, UNITY_MATRIX_VP);
+                            float d = LinearEyeDepth(SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture, sampler_PointClamp, uv, 0).r, _ZBufferParams);
+                            if (TransformWorldToHClip(q).w > d) b = mid; else a = mid;
+                        }
+                        float2 blur = float2(.0012, .004) * min(t, 6);
+                        half3 seen = SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture, sampler_LinearClamp, uv, 0).rgb * .4
+                                   + SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture, sampler_LinearClamp, uv + blur, 0).rgb * .3
+                                   + SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture, sampler_LinearClamp, uv - blur, 0).rgb * .3;
+                        float2 edge = saturate((.5 - abs(uv - .5)) * 9);
+                        return half4(min(seen, 1.6), edge.x * edge.y);
+                    }
+                    last = t;
+                    t *= 1.27;
+                }
+                return 0;
+            }
+
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 p = i.positionWS;
@@ -125,7 +171,7 @@ Shader "Chase/World"
                 {
                     half kind = i.color.a;
                     albedo = i.color.rgb;
-                    if (kind > .9)      { smooth = .88; mirrorBoost = .10; }           // paint
+                    if (kind > .9)      { smooth = .92; mirrorBoost = .13; }           // paint
                     else if (kind > .7) { smooth = .12; }                              // rubber
                     else if (kind > .5) { smooth = .95; mirrorBoost = .30; }           // glass
                     else if (kind > .3) { smooth = .8;  mirrorBoost = .30; }           // chrome
@@ -186,6 +232,10 @@ Shader "Chase/World"
                 {
                     float2 uv = _WorldTile > 0 ? flat2 / _WorldTile : i.uv;
                     half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+                    #if defined(_ALPHATEST_ON)
+                    clip(tex.a - .4);
+                    n = normalize(n + view * .15);
+                    #endif
                     albedo = tex.rgb * _BaseColor.rgb;
                     if (_Facade.x > 0) { albedo = dot(albedo, .33).xxx * .5; }
                     if (_Road > .5)
@@ -197,7 +247,9 @@ Shader "Chase/World"
                         float2 r = p.xz * 2.2;
                         half2 ripple = half2(sin(r.x * 3.1 + _Time.y * 9 + sin(r.y * 2.3) * 2), cos(r.y * 2.9 - _Time.y * 8 + sin(r.x * 2.7) * 2));
                         n = normalize(n + half3(ripple.x, 0, ripple.y) * .007 * _ChaseWet);
-                        mirrorBoost = puddle * .12;
+                        half2 grain = SAMPLE_TEXTURE2D(_ChaseAsphaltNormal, sampler_BaseMap, p.xz / 2.6).rg * 2 - 1;
+                        n = normalize(n + half3(grain.x, 0, grain.y) * lerp(.35, .05, max(puddle, _ChaseWet * .75)));
+                        mirrorBoost = puddle * .22 + _ChaseWet * .07;
                     }
                     else if (_Joints > 0 && top)
                     {
@@ -251,6 +303,16 @@ Shader "Chase/World"
 
                 // the sky mirrored in glass, car paint and wet asphalt; the city glows along its horizon
                 half3 sky = lerp(_ChaseSkyLow.rgb, _ChaseSkyTop.rgb, saturate(r.y * 1.25));
+                if (_Road > .5)
+                {
+                    if (_ChaseMirror > .5 && _ChaseWet > .05)
+                    {
+                        half4 seen = MirrorScene(p, reflect(-view, normalize(lerp(half3(0, 1, 0), n, .35))), i.positionCS.xy);
+                        sky = lerp(sky, seen.rgb, seen.a);
+                    }
+                }
+                else if (_ChaseCityReady > .5 && smooth > .6)
+                    sky = SAMPLE_TEXTURECUBE_LOD(_ChaseCity, sampler_ChaseCity, r, (1 - smooth) * 5).rgb * 1.3;
                 half fresnel = .04 + .96 * pow(1 - saturate(dot(n, view)), 5);
                 half mirror = saturate(fresnel + mirrorBoost) * smooth;
                 half3 color = albedo * light * (1 - mirror) + sky * mirror * lerp(1, ao, .5) + spec + glow;
@@ -270,22 +332,32 @@ Shader "Chase/World"
         {
             Name "ShadowCaster"
             Tags { "LightMode"="ShadowCaster" }
-            ZWrite On ZTest LEqual ColorMask 0
+            ZWrite On ZTest LEqual ColorMask 0 Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
+            #pragma shader_feature_local _ALPHATEST_ON
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Shadows.hlsl"
             float3 _LightDirection;
-            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            float4 Vert(Attributes v) : SV_POSITION
+            struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            Varyings Vert(Attributes v)
             {
+                Varyings o;
                 UNITY_SETUP_INSTANCE_ID(v);
                 float3 p = TransformObjectToWorld(v.positionOS.xyz);
-                float4 c = TransformWorldToHClip(ApplyShadowBias(p, TransformObjectToWorldNormal(v.normalOS), _LightDirection));
-                return ApplyShadowClamping(c);
+                o.positionCS = ApplyShadowClamping(TransformWorldToHClip(ApplyShadowBias(p, TransformObjectToWorldNormal(v.normalOS), _LightDirection)));
+                o.uv = v.uv;
+                return o;
             }
-            half4 Frag() : SV_Target { return 0; }
+            half4 Frag(Varyings i) : SV_Target
+            {
+                #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - .4);
+                #endif
+                return 0;
+            }
             ENDHLSL
         }
 
@@ -293,14 +365,22 @@ Shader "Chase/World"
         {
             Name "DepthOnly"
             Tags { "LightMode"="DepthOnly" }
-            ZWrite On ColorMask R
+            ZWrite On ColorMask R Cull [_Cull]
             HLSLPROGRAM
             #pragma vertex Vert
             #pragma fragment Frag
             #pragma multi_compile_instancing
-            struct Attributes { float4 positionOS : POSITION; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            float4 Vert(Attributes v) : SV_POSITION { UNITY_SETUP_INSTANCE_ID(v); return TransformObjectToHClip(v.positionOS.xyz); }
-            half4 Frag() : SV_Target { return 0; }
+            #pragma shader_feature_local _ALPHATEST_ON
+            struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
+            Varyings Vert(Attributes v) { Varyings o; UNITY_SETUP_INSTANCE_ID(v); o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = v.uv; return o; }
+            half4 Frag(Varyings i) : SV_Target
+            {
+                #if defined(_ALPHATEST_ON)
+                clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - .4);
+                #endif
+                return i.positionCS.z;
+            }
             ENDHLSL
         }
     }

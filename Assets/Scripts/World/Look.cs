@@ -14,6 +14,10 @@ namespace Chase
             {
                 urp.renderScale = 1f;
                 urp.msaaSampleCount = 4;
+                // the wet road mirrors the picture itself; phones with little memory get the sky mirrored instead
+                bool strong = SystemInfo.systemMemorySize > 3500;
+                urp.supportsCameraDepthTexture = urp.supportsCameraOpaqueTexture = strong;
+                Shader.SetGlobalFloat("_ChaseMirror", strong ? 1f : 0f);
                 urp.shadowDistance = CameraFollow.StreetLevel ? 55f : 110f; // a shorter range gives sharper shadows
             }
 
@@ -62,6 +66,10 @@ namespace Chase
             var lift = profile.Add<LiftGammaGain>(true); // film grading: teal shadows, warm highlights
             lift.lift.Override(new Vector4(.94f, 1f, 1.05f, 0f));
             lift.gain.Override(new Vector4(1.04f, 1.01f, .96f, 0f));
+
+            var grain = profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Thin1);
+            grain.intensity.Override(.18f);
 
             var vignette = profile.Add<Vignette>(true);
             vignette.intensity.Override(.34f);

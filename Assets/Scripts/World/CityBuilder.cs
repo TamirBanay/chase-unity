@@ -17,7 +17,6 @@ namespace Chase
         static readonly Color Grass = new Color(.55f, .6f, .5f);
         static readonly Color Path = new Color(.6f, .6f, .62f);
         static readonly Color Trunk = new Color(.3f, .27f, .25f);
-        static readonly Color[] Leaves = { new Color(.5f, .55f, .42f), new Color(.62f, .6f, .4f), new Color(.4f, .5f, .4f) };
         static readonly Color RimGrey = new Color(.5f, .5f, .52f), RoofGrey = new Color(.3f, .31f, .33f), MetalGrey = new Color(.62f, .64f, .67f);
         static readonly Color FanBlack = Prims.Hex("#101216"), SkylightGlow = Prims.Hex("#7a5228");
         static readonly Color Metal = new Color(.3f, .31f, .34f);
@@ -44,7 +43,8 @@ namespace Chase
             Shader.SetGlobalTexture("_ChaseSigns", Resources.Load<Texture2D>("World/Signs"));     // shop names
             var road = Resources.Load<Material>("ChaseRoad");
             if (!road) return;
-            road = new Material(road) { mainTextureScale = Vector2.one * (GroundSize / RoadTile) };
+            Shader.SetGlobalTexture("_ChaseAsphaltNormal", Resources.Load<Texture2D>("World/AsphaltNormal"));
+            road = new Material(road) { renderQueue = 2510, mainTextureScale = Vector2.one * (GroundSize / RoadTile) };
             ground.GetComponent<Renderer>().sharedMaterial = road;
         }
 
@@ -197,41 +197,53 @@ namespace Chase
         }
 
         static Mesh[] crowns;
+        static Material leaves;
 
-        /// <summary>A tree: a trunk and a ragged crown of leaves (three shapes, made once from a sphere).</summary>
+        /// <summary>Three tree crowns: a ball of small cards, each with a picture of a leafy twig, shaded as one round shape.</summary>
+        static void MakeCrowns()
+        {
+            crowns = new Mesh[3];
+            var random = new System.Random(5);
+            float R(float a, float b) => a + (b - a) * (float)random.NextDouble();
+            for (int m = 0; m < crowns.Length; m++)
+            {
+                var v = new List<Vector3>(); var n = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>();
+                for (int c = 0; c < 46; c++)
+                {
+                    var d = new Vector3(R(-1f, 1f), R(-1f, 1f), R(-1f, 1f)).normalized;
+                    var at = Vector3.Scale(d, new Vector3(.40f, .36f, .40f)) * R(.55f, 1f);
+                    var turn = Quaternion.LookRotation(d + new Vector3(R(-.7f, .7f), R(-.7f, .7f), R(-.7f, .7f))) * Quaternion.Euler(0f, 0f, R(0f, 360f));
+                    float half = R(.17f, .25f);
+                    int first = v.Count;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        var corner = new Vector2(k == 0 || k == 3 ? -1f : 1f, k < 2 ? -1f : 1f);
+                        v.Add(at + turn * (Vector3)(corner * half));
+                        n.Add((v[v.Count - 1] + Vector3.up * .12f).normalized); // round shading, not card by card
+                        uv.Add(corner * .5f + Vector2.one * .5f);
+                    }
+                    t.AddRange(new[] { first, first + 1, first + 2, first, first + 2, first + 3 });
+                }
+                crowns[m] = new Mesh { name = "Crown " + m };
+                crowns[m].SetVertices(v); crowns[m].SetNormals(n); crowns[m].SetUVs(0, uv); crowns[m].SetTriangles(t, 0);
+                crowns[m].RecalculateBounds();
+            }
+            leaves = Resources.Load<Material>("ChaseLeaves");
+        }
+
+        /// <summary>A tree: a trunk and a crown of leaves.</summary>
         static void Tree(Transform root, Vector3 at, float height, int seed)
         {
-            if (crowns == null)
-            {
-                crowns = new Mesh[3];
-                var temp = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                var ball = temp.GetComponent<MeshFilter>().sharedMesh;
-                Destroy(temp);
-                for (int m = 0; m < crowns.Length; m++)
-                {
-                    var v = ball.vertices;
-                    for (int q = 0; q < v.Length; q++)
-                    {
-                        var d = v[q].normalized;
-                        float bumps = Mathf.PerlinNoise(d.x * 2.6f + m * 9f + 20f, d.z * 2.6f + d.y * 2f + 20f) * .55f
-                                    + Mathf.PerlinNoise(d.x * 7f + 40f, d.z * 7f + d.y * 6f + m * 5f + 40f) * .35f;
-                        v[q] = d * (.28f + bumps * .5f);
-                    }
-                    crowns[m] = Instantiate(ball);
-                    crowns[m].vertices = v;
-                    crowns[m].RecalculateNormals();
-                    crowns[m].RecalculateBounds();
-                }
-            }
+            if (crowns == null) MakeCrowns();
             seed = Mathf.Abs(seed);
             Prims.Solid(root, at + Vector3.up * height * .32f, new Vector3(.26f, height * .32f, .26f), Prims.Surface("Bricks", Trunk, 2f), PrimitiveType.Cylinder);
             var crown = new GameObject("Crown", typeof(MeshFilter), typeof(MeshRenderer));
             crown.transform.SetParent(root, false);
             crown.transform.localPosition = at + Vector3.up * height * .82f;
             crown.transform.localRotation = Quaternion.Euler(0f, seed * 67f, 0f);
-            crown.transform.localScale = new Vector3(height * .62f, height * .5f, height * .62f);
+            crown.transform.localScale = new Vector3(height * .8f, height * .72f, height * .8f);
             crown.GetComponent<MeshFilter>().sharedMesh = crowns[seed % crowns.Length];
-            crown.GetComponent<MeshRenderer>().sharedMaterial = Prims.Surface("Grass", Leaves[seed % Leaves.Length], 1.6f, .1f);
+            crown.GetComponent<MeshRenderer>().sharedMaterial = leaves;
         }
 
         /// <summary>A small model by the road, for looks only: cars drive past it as if it wasn't there.</summary>

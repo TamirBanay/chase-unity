@@ -66,6 +66,7 @@ namespace Chase
                     }
                 }
             }
+            Round(verts, normals);
             var result = new Mesh { name = model };
             result.SetVertices(verts); result.SetNormals(normals); result.SetColors(colors); result.SetTriangles(tris, 0);
             result.RecalculateBounds();
@@ -76,6 +77,26 @@ namespace Chase
             result.RecalculateBounds();
             result.Optimize();
             return result;
+        }
+
+        /// <summary>Softens gentle bends in the body, so light runs over it as over sheet metal; real edges stay sharp.</summary>
+        static void Round(List<Vector3> verts, List<Vector3> normals)
+        {
+            var at = new Dictionary<Vector3Int, List<int>>();
+            for (int i = 0; i < verts.Count; i++)
+            {
+                var key = Vector3Int.RoundToInt(verts[i] * 500f);
+                if (!at.TryGetValue(key, out var list)) at[key] = list = new List<int>();
+                list.Add(i);
+            }
+            var flat = normals.ToArray();
+            foreach (var list in at.Values)
+                foreach (int i in list)
+                {
+                    var sum = Vector3.zero;
+                    foreach (int j in list) if (Vector3.Dot(flat[i], flat[j]) > .72f) sum += flat[j]; // up to 44 degrees apart
+                    normals[i] = sum.normalized;
+                }
         }
 
         static Color Surface(string name, Color paint)

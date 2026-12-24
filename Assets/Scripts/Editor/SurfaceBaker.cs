@@ -28,6 +28,8 @@ namespace Chase.EditorTools
                 var t = Source(src, "Color");
                 Save(name, t.GetPixels(), t.width, t.height, 512);
             }
+            var normal = Source("Asphalt033", "NormalGL");
+            Save("AsphaltNormal", normal.GetPixels(), normal.width, normal.height, 512, false);
             RoadBaker.Asphalt = Source("Asphalt033", "Color");
             RoadBaker.Bake();
 
@@ -49,7 +51,7 @@ namespace Chase.EditorTools
             return t;
         }
 
-        static void Save(string name, Color[] px, int w, int h, int size)
+        static void Save(string name, Color[] px, int w, int h, int size, bool colour = true)
         {
             var t = new Texture2D(w, h, TextureFormat.RGBA32, false);
             t.SetPixels(px);
@@ -59,6 +61,7 @@ namespace Chase.EditorTools
             AssetDatabase.ImportAsset(path);
             var imp = (TextureImporter)AssetImporter.GetAtPath(path);
             imp.mipmapEnabled = true;
+            imp.sRGBTexture = colour;
             imp.anisoLevel = 4;
             imp.wrapMode = TextureWrapMode.Repeat;
             imp.maxTextureSize = size;

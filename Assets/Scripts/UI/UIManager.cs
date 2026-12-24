@@ -379,6 +379,10 @@ namespace Chase
                 lines.Add((line, img, dir.normalized, UnityEngine.Random.value, UnityEngine.Random.Range(1.6f, 2.6f)));
             }
 
+            var mapAt = NewRect("Minimap", hud.transform, false);
+            Place(mapAt, tl, new Vector2(34, -150), Vector2.one * Minimap.Size);
+            minimap = Minimap.Create(mapAt, circle, rounded, arrow, PlayerCar.YouColor);
+
             arrowLayer = NewRect("Arrows", hud.transform);
             for (int i = 0; i < MaxArrows; i++)
             {
@@ -453,7 +457,7 @@ namespace Chase
             for (int i = 0; i < 3; i++)
             {
                 var col = PowerUps.ColorOf((PowerKind)i);
-                powerPills[i] = Box(hud.transform, rounded, Pill, tl, new Vector2(30, -150 - i * 78), new Vector2(250, 66), 33);
+                powerPills[i] = Box(hud.transform, rounded, Pill, tl, new Vector2(30, -430 - i * 78), new Vector2(250, 66), 33);
                 Box(powerPills[i], circle, col, new Vector2(0, .5f), new Vector2(18, 0), new Vector2(30, 30), 0);
                 powerTexts[i] = Label(powerPills[i], "", 30, col, new Vector2(0, .5f), new Vector2(62, 0), new Vector2(180, 60), TextAnchor.MiddleLeft);
                 powerTexts[i].fontStyle = Heavy;
@@ -1094,7 +1098,7 @@ namespace Chase
                 bool on = left[i] > 0f;
                 powerPills[i].gameObject.SetActive(on);
                 if (!on) continue;
-                powerPills[i].anchoredPosition = new Vector2(30, -150 - row++ * 78);
+                powerPills[i].anchoredPosition = new Vector2(30, -430 - row++ * 78);
                 powerTexts[i].text = (Loc.L(PowerKeys[i]) + "  " + Mathf.CeilToInt(left[i]));
             }
         }
@@ -1132,6 +1136,7 @@ namespace Chase
                 }
                 vp = OffScreen(cam, goals[i].pos, vp);
                 EdgeArrow(img, vp, .24f); // at the top, kept clear of the top bar and the goal line, which they would hide behind
+                if (CameraFollow.StreetLevel) BesideTheCar(i);
                 float pulse = 1f + .08f * Mathf.Sin(Time.unscaledTime * 6f);
                 img.rectTransform.localScale = Vector3.one * pulse;
                 img.color = goals[i].color;
@@ -1168,6 +1173,24 @@ namespace Chase
             float a = Mathf.DeltaAngle(cam.transform.eulerAngles.y, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
             return new Vector3(.5f + Mathf.Sin(a) * 1000f / Screen.width, .5f + Mathf.Cos(a) * 1000f / Screen.height, 1f);
         }
+
+        readonly float[] goalSide = new float[MaxGoalArrows];
+
+        /// <summary>From street level the car is in the bottom middle: a goal behind it is shown to one side, not over the car.</summary>
+        void BesideTheCar(int i)
+        {
+            var rt = goalArrows[i].rectTransform;
+            float dx = rt.anchorMin.x - .5f;
+            if (goalSide[i] == 0f || Mathf.Abs(dx) > .06f) goalSide[i] = dx < 0f ? -1f : 1f; // no jumping when it is right behind
+            if (rt.anchorMin.y > .5f || Mathf.Abs(dx) > .3f) return;
+            var at = new Vector2(.5f + goalSide[i] * .3f, .27f);
+            for (int j = 0; j < i; j++)
+                if (goalArrows[j].gameObject.activeSelf && Vector2.Distance(goalArrows[j].rectTransform.anchorMin, at) < .1f) at.y += .15f;
+            rt.anchorMin = rt.anchorMax = at;
+        }
+
+        Minimap minimap;
+        public void UpdateMap(Vector2 player, float heading, List<(Vector2 pos, Color color, float size)> marks) => minimap.Show(player, heading, marks);
 
         Image threatGlow;
 

@@ -127,7 +127,8 @@ namespace Chase
                 camera = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
                 camera.tag = "MainCamera";
             }
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            RenderSettings.skybox = Resources.Load<Material>("ChaseSky");
+            camera.clearFlags = RenderSettings.skybox ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             camera.backgroundColor = Prims.Hex("#2b3a4a");
             camera.fieldOfView = 45f;
             camera.farClipPlane = 600f;
@@ -386,6 +387,13 @@ namespace Chase
             ui.SpeedLines(player.nitro > 0f ? 1f : 0f);
             ui.SetStyle(style.Multiplier, style.Left / Style.Window);
 
+            mapMarks.Clear();
+            mapMarks.Add((objectives.Shop, Objectives.ShopColor, 20f));
+            if (objectives.Goal.HasValue) mapMarks.Add((objectives.Goal.Value, objectives.GoalColor, 28f));
+            foreach (var cop in cops)
+                if (!cop.dead) mapMarks.Add((cop.pos, PoliceCar.ThreatColor, cop.Heavy ? 24f : 17f));
+            ui.UpdateMap(player.pos, player.heading, mapMarks);
+
             arrowTargets.Clear();
             foreach (var cop in cops)
                 if (!cop.parked && !cop.dead) arrowTargets.Add((CityGrid.ToWorld(cop.pos), elapsed - cop.bornAt, cop.Heavy));
@@ -478,6 +486,7 @@ namespace Chase
             Haptics.Play(Haptic.Success);
         }
 
+        readonly List<(Vector2 pos, Color color, float size)> mapMarks = new List<(Vector2, Color, float)>();
         readonly List<PoliceCar> chasing = new List<PoliceCar>();
         readonly List<PursuitCop> pursuit = new List<PursuitCop>();
 
