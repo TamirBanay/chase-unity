@@ -103,6 +103,11 @@ namespace Chase
         void Awake()
         {
             Application.targetFrameRate = 60;
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-chaseFps") >= 0)
+            {
+                SaveData.Frozen = true;
+                StartCoroutine(MeasureFrames());
+            }
             Debug.developerConsoleEnabled = false; // players never see Unity's error console
 
             // Landscape only: the phone is held sideways, either way round.
@@ -495,11 +500,15 @@ namespace Chase
             }
             var press = Pursuit.Assign(pursuit, Pursuit.Slots(stars));
             var threat = Pursuit.Threats(pursuit, press);
+            PoliceCar nearest = null; // the closest one about to hit you
             for (int i = 0; i < chasing.Count; i++)
             {
                 chasing[i].pressing = press[i];
                 chasing[i].SetThreat(threat[i]);
+                if (threat[i] && (nearest == null || chasing[i].lastDist < nearest.lastDist)) nearest = chasing[i];
             }
+            var view = cam.GetComponent<Camera>();
+            ui.UpdateThreat(nearest ? CityGrid.ToWorld(nearest.pos, 1f) : (Vector3?)null, view);
             cam.viewScale = Pursuit.ViewScale(stars);
         }
 
@@ -1157,6 +1166,7 @@ namespace Chase
             {
                 var c = coins[i];
                 var cp = new Vector2(c.position.x, c.position.z);
+                c.GetChild(0).localRotation = Quaternion.Euler(0f, Time.time * 150f + i * 40f, 0f) * Quaternion.Euler(90f, 0f, 0f);
                 float d = Vector2.Distance(cp, player.pos);
                 if (player.magnet > 0f && d < Cfg.MagnetRange)
                 {
@@ -1176,10 +1186,11 @@ namespace Chase
             while (coins.Count < Cfg.CoinsOnMap)
             {
                 var p = CityGrid.RandomRoadPoint(player.pos, 18f, 85f);
-                var coin = Prims.GlowBox(null, CityGrid.ToWorld(p, 1.2f), new Vector3(1.4f, .12f, 1.4f), CoinColor, 1.8f, PrimitiveType.Cylinder);
-                Prims.SoftFlat(coin.transform, new Vector3(0f, -9f, 0f), Vector2.one * 3f,
-                               Prims.SoftMat(new Color(1.3f, .9f, .25f, .7f), Prims.SoftShape.Disc, true)); // its light on the road
-                coin.name = "Coin"; // a flat disc, so the top-down camera sees a full circle
+                var coin = new GameObject("Coin"); // its first child is the coin, standing up and spinning
+                coin.transform.position = CityGrid.ToWorld(p, 1.2f);
+                Prims.GlowBox(coin.transform, Vector3.zero, new Vector3(1.4f, .09f, 1.4f), CoinColor, 1.8f, PrimitiveType.Cylinder);
+                Prims.SoftFlat(coin.transform, new Vector3(0f, -1.12f, 0f), Vector2.one * 4f,
+                               Prims.SoftMat(new Color(1.3f, .9f, .25f, .6f), Prims.SoftShape.Disc, true)); // its light on the road
                 coins.Add(coin.transform);
             }
             if (picked > 0)
@@ -1218,6 +1229,7 @@ namespace Chase
             spotted = false;
             Effects.Clear();
             ui.UpdateArrows(null, null, Vector3.zero);
+            ui.UpdateThreat(null, null);
             ui.UpdateGoals(null, null, Vector3.zero, "", Color.white, 0f);
         }
 
@@ -1248,6 +1260,37 @@ namespace Chase
         }
 
         void StartRun() => Begin(false);
+
+        /// <summary>
+        /// Started with the argument -chaseFps: drives by itself for 40 seconds at five stars, prints the frame rate, and
+        /// quits. Nothing is saved.
+        /// </summary>
+        IEnumerator MeasureFrames()
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            save.tutorialSeen = 99;
+            StartRun();
+            while (heat.Stars < Cfg.MaxStars) heat.AddStar();
+            var times = new List<float>();
+            float started = Time.realtimeSinceStartup, next = started + 10f;
+            while (Time.realtimeSinceStartup < started + 40f)
+            {
+                player.hearts = 3;
+                if (Time.frameCount % 90 < 30) player.heading -= 1.2f * Time.deltaTime; // wanders through corners
+                times.Add(Time.unscaledDeltaTime);
+                if (Time.realtimeSinceStartup >= next)
+                {
+                    times.Sort();
+                    float sum = 0f;
+                    foreach (float t in times) sum += t;
+                    Debug.Log($"CHASEFPS average {times.Count / sum:0.0} slowest1% {1f / times[times.Count * 99 / 100]:0.0} police {cops.Count} weather {Weather.Current}");
+                    times.Clear();
+                    next += 10f;
+                }
+                yield return null;
+            }
+            Application.Quit();
+        }
 
         void StartDaily() => Begin(true);
 
@@ -1354,6 +1397,7 @@ namespace Chase
             Haptics.Play(Haptic.Fail);
             player.gameObject.SetActive(false);
             ui.UpdateArrows(null, null, Vector3.zero);
+            ui.UpdateThreat(null, null);
             ui.UpdateGoals(null, null, Vector3.zero, "", Color.white, 0f);
             int seconds = Mathf.FloorToInt(elapsed);
             Mission(MissionKind.Survive, seconds);

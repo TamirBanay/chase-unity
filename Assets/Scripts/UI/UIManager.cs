@@ -1130,7 +1130,7 @@ namespace Chase
                     ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, new Vector2(vp.x, vp.y), new Vector2(0, 90));
                     continue;
                 }
-                if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                vp = OffScreen(cam, goals[i].pos, vp);
                 EdgeArrow(img, vp, .24f); // at the top, kept clear of the top bar and the goal line, which they would hide behind
                 float pulse = 1f + .08f * Mathf.Sin(Time.unscaledTime * 6f);
                 img.rectTransform.localScale = Vector3.one * pulse;
@@ -1151,6 +1151,62 @@ namespace Chase
 
             escapeBar.gameObject.SetActive(escape > 0f);
             escapeFill.sizeDelta = new Vector2(EscapeWidth * Mathf.Clamp01(escape), 14);
+        }
+
+        /// <summary>
+        /// Where an arrow should point for something off screen. From street level a compass is clearest: ahead is up,
+        /// behind is down, whatever the camera's tilt.
+        /// </summary>
+        static Vector3 OffScreen(Camera cam, Vector3 at, Vector3 vp)
+        {
+            if (!CameraFollow.StreetLevel)
+            {
+                if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                return vp;
+            }
+            var to = at - cam.transform.position;
+            float a = Mathf.DeltaAngle(cam.transform.eulerAngles.y, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+            return new Vector3(.5f + Mathf.Sin(a) * 1000f / Screen.width, .5f + Mathf.Cos(a) * 1000f / Screen.height, 1f);
+        }
+
+        Image threatGlow;
+
+        /// <summary>
+        /// A red glow at the screen edge on the side of a police car that is about to hit you and that you can't see
+        /// (from street level its red ring is out of view). Null hides it.
+        /// </summary>
+        public void UpdateThreat(Vector3? at, Camera cam)
+        {
+            bool show = false;
+            var vp = Vector3.zero;
+            if (at.HasValue && cam && CameraFollow.StreetLevel)
+            {
+                vp = cam.WorldToViewportPoint(at.Value);
+                show = vp.z < 0f || vp.x < 0f || vp.x > 1f || vp.y < 0f;
+            }
+            if (!show) { if (threatGlow) threatGlow.gameObject.SetActive(false); return; }
+            if (!threatGlow)
+            {
+                const int N = 64;
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float d = Mathf.Clamp01(1f - new Vector2(x - N / 2f + .5f, y - N / 2f + .5f).magnitude / (N / 2f));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, d * d));
+                }
+                tex.Apply();
+                threatGlow = Box(arrowLayer, Sprite.Create(tex, new Rect(0, 0, N, N), Vector2.one * .5f), Red, new Vector2(.5f, .5f), Vector2.zero, new Vector2(1100, 1100), 0).GetComponent<Image>();
+                threatGlow.raycastTarget = false;
+                threatGlow.transform.SetAsFirstSibling(); // behind the arrows
+            }
+            var edge = OffScreen(cam, at.Value, vp) - new Vector3(.5f, .5f, 0f);
+            edge *= .5f / Mathf.Max(Mathf.Abs(edge.x), Mathf.Abs(edge.y), 1e-4f);
+            threatGlow.rectTransform.anchorMin = threatGlow.rectTransform.anchorMax = new Vector2(.5f + edge.x, .5f + edge.y);
+            var c = Red;
+            c.a = .55f + .3f * Mathf.Sin(Time.time * 12f); // in step with the ring
+            threatGlow.color = c;
+            threatGlow.gameObject.SetActive(true);
         }
 
         /// <summary>
@@ -1188,7 +1244,7 @@ namespace Chase
                 {
                     var vp = cam.WorldToViewportPoint(t.pos);
                     if (vp.z > 0f && vp.x > -.02f && vp.x < 1.02f && vp.y > -.02f && vp.y < 1.02f) continue; // on screen
-                    if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                    vp = OffScreen(cam, t.pos, vp);
                     float angle = Mathf.Atan2((vp.y - .5f) * Screen.height, (vp.x - .5f) * Screen.width);
                     arrowScratch.Add((angle, Vector3.Distance(t.pos, player), t.age, t.heavy));
                 }

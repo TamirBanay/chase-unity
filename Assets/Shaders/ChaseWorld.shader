@@ -51,6 +51,7 @@ Shader "Chase/World"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+            TEXTURE2D(_ChaseAsphalt); TEXTURE2D(_ChaseSigns);
             half4 _ChaseSkyTop, _ChaseSkyLow, _ChaseLamp;
             half _ChaseWet, _ChaseNight;
 
@@ -158,13 +159,26 @@ Shader "Chase/World"
                         half3 tint = lerp(RoomLight(s), Neon(s), step(.72, frac(s * 23)) * .7);
                         half edge = step(.05, x) * step(x, .95);
                         half pane = edge * step(.35, p.y) * step(p.y, 2.2) * step(.035, abs(frac(x * 3) - .5) * -1 + .5);
-                        half goods = .55 + .45 * Hash(floor(float2(flat2.x * 3.2, p.y * 2.6)));
+                        // inside: a bright ceiling, and shelves of goods that melt into a plain glow far away
+                        float2 item = float2(flat2.x * 5.5, (p.y - .35) * 2.2);
+                        half far = saturate(max(fwidth(item.x), fwidth(item.y)) * 1.6);
+                        half tall = .35 + .55 * Hash(floor(item) + shop), kindOf = Hash(floor(item) * 3.3 + 5);
+                        half inItem = step(frac(item.y), tall) * step(.12, frac(item.x));
+                        half3 wares = lerp(half3(.22, .19, .15), lerp(half3(.75, .3, .2), half3(.3, .55, .7), kindOf) * (.35 + .6 * frac(kindOf * 9)), inItem);
+                        wares *= step(.08, frac(item.y));
+                        wares = lerp(wares, half3(.3, .27, .24), far);
+                        wares = lerp(wares, half3(1.1, 1.05, 1), smoothstep(1.85, 2.15, p.y));
                         half band = edge * step(2.42, p.y) * step(p.y, 2.96);
-                        half letters = step(.42, Hash(float2(floor(flat2.x * 5.5), shop))) * step(2.54, p.y) * step(p.y, 2.84) * step(.16, x) * step(x, .84);
-                        albedo = half3(.045, .045, .05);
+                        float pick = floor(frac(s * 57) * 16);
+                        float2 suv = float2((x + fmod(pick, 2)) * .5, (saturate((p.y - 2.42) / .54) + floor(pick / 2)) / 8);
+                        bool mirrored = an.x > an.z ? n.x < 0 : n.z > 0; // seen from its own side, the wall runs right to left
+                        if (mirrored) suv.x = ((1 - x) + fmod(pick, 2)) * .5;
+                        half letters = SAMPLE_TEXTURE2D_LOD(_ChaseSigns, sampler_BaseMap, suv, saturate(fwidth(flat2.x) * 30 - .6) * 2).r;
+                        // closed shops have a ribbed shutter
+                        albedo = open > 0 ? half3(.045, .045, .05) : half3(.12, .125, .13) * (.75 + .5 * abs(frac(p.y * 5) - .5) * (1 - far));
                         smooth = lerp(.25, .9, pane);
-                        mirrorBoost = pane * .15;
-                        glow = pane * open * tint * goods * lerp(.35, 1.5, saturate(p.y / 2.2)) + band * open * Neon(s) * (.10 + 2.6 * letters);
+                        mirrorBoost = pane * .12;
+                        glow = pane * open * tint * wares * 1.5 + band * open * Neon(s) * (.05 + 2.4 * letters);
                         ao = .7;
                     }
                 }
@@ -176,6 +190,7 @@ Shader "Chase/World"
                     if (_Facade.x > 0) { albedo = dot(albedo, .33).xxx * .5; }
                     if (_Road > .5)
                     {
+                        albedo *= .35 + .65 * SAMPLE_TEXTURE2D(_ChaseAsphalt, sampler_BaseMap, p.xz / 3.7).r / .32;
                         half puddle = smoothstep(.45, .8, tex.a) * _ChaseWet;
                         smooth = lerp(tex.a * .6 + .15, lerp(.62, .97, puddle), _ChaseWet);
                         albedo *= lerp(1, lerp(.75, .4, puddle), _ChaseWet);
@@ -214,9 +229,12 @@ Shader "Chase/World"
                 spec += lampLight * (pow(saturate(dot(n, normalize(dir + view))), power) * smooth * smooth * 3);
                 if (_Road > .5 && r.y > .05)
                 {
-                    // its mirror image in the wet road, drawn out toward the viewer
-                    float2 q = (p.xz + r.xz * (LAMP_Y / r.y)) - post;
-                    half streak = exp(-q.x * q.x * .9 - q.y * q.y * .045) + .8 * exp(-dot(q, q) * 2.5);
+                    // where the mirrored view passes lamp height, and the lamp nearest to that; drawn out along the view
+                    float2 hit = p.xz + r.xz * ((LAMP_Y - p.y) / r.y);
+                    float2 q = hit - (round((hit - LAMP_AT) / LAMP_CELL) * LAMP_CELL + LAMP_AT);
+                    float2 along = normalize(r.xz + 1e-4);
+                    float da = dot(q, along), dc = dot(q, float2(-along.y, along.x));
+                    half streak = (exp(-dc * dc * .9 - da * da * .045) + .8 * exp(-dot(q, q) * 2.5)) * saturate(1.3 - distance(hit, p.xz) / 70);
                     spec += _ChaseLamp.rgb * streak * smooth * smooth * lerp(.05, .3, _ChaseWet);
                 }
 
@@ -236,6 +254,12 @@ Shader "Chase/World"
                 half fresnel = .04 + .96 * pow(1 - saturate(dot(n, view)), 5);
                 half mirror = saturate(fresnel + mirrorBoost) * smooth;
                 half3 color = albedo * light * (1 - mirror) + sky * mirror * lerp(1, ao, .5) + spec + glow;
+                if (_Vehicle > .5 && i.color.a > .5)
+                {
+                    // street lights sliding over the paint and glass as you drive
+                    half sweep = saturate(sin(r.x * 5 + p.x * .5) * sin(r.z * 5 + p.z * .5));
+                    color += _ChaseLamp.rgb * (sweep * sweep * sweep * (.03 + .25 * fresnel) * smooth * saturate(r.y * 2 + .4));
+                }
                 if (_Vehicle > .5) color += albedo * _ChaseNight * .16 + sky * .05 * pow(1 - saturate(dot(n, view)), 2); // cars stand out from the street
                 return half4(MixFog(color, i.fog), 1);
             }

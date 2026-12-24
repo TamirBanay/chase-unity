@@ -58,8 +58,10 @@ namespace Chase
             RenderSettings.ambientEquatorColor = Prims.Hex(equatorHex);
             RenderSettings.ambientGroundColor = Prims.Hex(groundHex);
             RenderSettings.fogColor = Prims.Hex(fogHex);
-            RenderSettings.fogStartDistance = start;
-            RenderSettings.fogEndDistance = end;
+            bool street = CameraFollow.StreetLevel;
+            RenderSettings.fogStartDistance = street ? 25f : start;
+            RenderSettings.fogEndDistance = street ? 118f : end; // hides where the city ends
+            if (Camera.main) Camera.main.backgroundColor = Prims.Hex(fogHex);
             // read by Shaders/ChaseWorld
             Shader.SetGlobalColor("_ChaseSkyTop", Prims.Hex(mirrorTop).linear);
             Shader.SetGlobalColor("_ChaseSkyLow", Prims.Hex(mirrorLow).linear);

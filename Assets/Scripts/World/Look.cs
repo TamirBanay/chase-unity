@@ -14,7 +14,7 @@ namespace Chase
             {
                 urp.renderScale = 1f;
                 urp.msaaSampleCount = 4;
-                urp.shadowDistance = 110f; // the camera is closer now: a shorter range gives sharper shadows
+                urp.shadowDistance = CameraFollow.StreetLevel ? 55f : 110f; // a shorter range gives sharper shadows
             }
 
             var data = camera.GetUniversalAdditionalCameraData();

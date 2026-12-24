@@ -23,7 +23,7 @@ namespace Chase.EditorTools
                 for (int k = 0; k < px.Length; k++) px[k].a = 1f - Mathf.SmoothStep(0f, 1f, (rough[k].r - .06f) / .12f);
                 Save("Facade" + (i + 1), px, c.width, c.height, 1024);
             }
-            foreach (var (name, src) in new[] { ("Concrete", "Concrete034"), ("Grass", "Grass005"), ("Stones", "PavingStones153"), ("Bricks", "Bricks097") })
+            foreach (var (name, src) in new[] { ("Concrete", "Concrete034"), ("Grass", "Grass005"), ("Stones", "PavingStones153"), ("Bricks", "Bricks097"), ("Asphalt", "Asphalt033") })
             {
                 var t = Source(src, "Color");
                 Save(name, t.GetPixels(), t.width, t.height, 512);

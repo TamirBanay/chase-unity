@@ -33,6 +33,7 @@ namespace Chase.EditorTools
             string dir = "Builds/look";
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length - 1; i++) if (args[i] == "-shotDir") dir = args[i + 1];
+            SessionState.SetInt(Key + ".View", int.TryParse(System.Environment.GetEnvironmentVariable("CHASE_VIEW"), out int view) ? view : (int)CameraFollow.View);
             dir = System.IO.Path.GetFullPath(dir);
             System.IO.Directory.CreateDirectory(dir);
             SessionState.SetString(Key, dir);
@@ -51,6 +52,7 @@ namespace Chase.EditorTools
             IEnumerator Start()
             {
                 Application.runInBackground = true;
+                CameraFollow.View = (CameraFollow.CameraView)SessionState.GetInt(Key + ".View", (int)CameraFollow.View);
                 Time.captureFramerate = 30; // a fixed step per frame, so every run plays out the same
                 yield return Frames(60);
                 yield return Shot("menu");

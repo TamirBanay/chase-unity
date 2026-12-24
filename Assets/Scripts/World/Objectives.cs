@@ -124,10 +124,11 @@ namespace Chase
             var bright = new Color(c.r * 1.8f, c.g * 1.8f, c.b * 1.8f, .9f);
             Prims.SoftFlat(root, new Vector3(0f, .07f, 0f), Vector2.one * 15f, Prims.SoftMat(bright, Prims.SoftShape.Disc, true));  // light on the road
             Prims.SoftFlat(root, new Vector3(0f, .1f, 0f), Vector2.one * 8.4f, Prims.SoftMat(bright, Prims.SoftShape.Ring, false)); // the spot to drive through
-            // the beam: upright and facing the camera, which never turns
-            foreach (var (width, k) in new[] { (5f, .7f), (1.8f, 1.8f) })
+            // the beam: two upright sheets, crossed, so it is seen from every street
+            foreach (float yaw in new[] { 0f, 90f })
+            foreach (var (width, k) in new[] { (5f, .45f), (1.8f, 1.2f) })
                 Prims.SoftFlat(root, new Vector3(0f, 9f, 0f), new Vector2(width, 18f), Prims.SoftMat(new Color(c.r * k, c.g * k, c.b * k, .85f), Prims.SoftShape.Beam, true))
-                     .transform.localRotation = Quaternion.identity;
+                     .transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
             var spin = new GameObject("Spin").transform;
             spin.SetParent(root, false);
             spin.localPosition = new Vector3(0f, 2.2f, 0f);

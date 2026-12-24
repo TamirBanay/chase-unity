@@ -40,6 +40,8 @@ namespace Chase
         {
             // one big quad with the road texture (made by Editor/RoadBaker): lanes, crossings and wear for the whole city
             ground = Prims.SoftFlat(transform, Vector3.zero, Vector2.one * GroundSize, Prims.Mat(Asphalt)).transform;
+            Shader.SetGlobalTexture("_ChaseAsphalt", Resources.Load<Texture2D>("World/Asphalt")); // close-up grain of the road
+            Shader.SetGlobalTexture("_ChaseSigns", Resources.Load<Texture2D>("World/Signs"));     // shop names
             var road = Resources.Load<Material>("ChaseRoad");
             if (!road) return;
             road = new Material(road) { mainTextureScale = Vector2.one * (GroundSize / RoadTile) };
@@ -54,7 +56,7 @@ namespace Chase
             ground.position = new Vector3(Mathf.Round(tp.x / RoadTile) * RoadTile, 0f, Mathf.Round(tp.z / RoadTile) * RoadTile);
 
             var c = new Vector2Int(Mathf.FloorToInt(tp.x / Cfg.Cell), Mathf.FloorToInt(tp.z / Cfg.Cell));
-            LowerBuildingsInFront(tp, c);
+            if (!CameraFollow.StreetLevel) LowerBuildingsInFront(tp, c);
 
             if (c != lastCenter || radius != lastRadius)
             {
@@ -222,14 +224,14 @@ namespace Chase
                 }
             }
             seed = Mathf.Abs(seed);
-            Prims.Solid(root, at + Vector3.up * height * .25f, new Vector3(.28f, height * .25f, .28f), Prims.Surface("Bricks", Trunk, 2f), PrimitiveType.Cylinder);
+            Prims.Solid(root, at + Vector3.up * height * .32f, new Vector3(.26f, height * .32f, .26f), Prims.Surface("Bricks", Trunk, 2f), PrimitiveType.Cylinder);
             var crown = new GameObject("Crown", typeof(MeshFilter), typeof(MeshRenderer));
             crown.transform.SetParent(root, false);
-            crown.transform.localPosition = at + Vector3.up * height * .66f;
+            crown.transform.localPosition = at + Vector3.up * height * .82f;
             crown.transform.localRotation = Quaternion.Euler(0f, seed * 67f, 0f);
-            crown.transform.localScale = new Vector3(height * .85f, height * .8f, height * .85f);
+            crown.transform.localScale = new Vector3(height * .62f, height * .5f, height * .62f);
             crown.GetComponent<MeshFilter>().sharedMesh = crowns[seed % crowns.Length];
-            crown.GetComponent<MeshRenderer>().sharedMaterial = Prims.Surface("Grass", Leaves[seed % Leaves.Length], 3f, .1f);
+            crown.GetComponent<MeshRenderer>().sharedMaterial = Prims.Surface("Grass", Leaves[seed % Leaves.Length], 1.6f, .1f);
         }
 
         /// <summary>A small model by the road, for looks only: cars drive past it as if it wasn't there.</summary>
@@ -303,7 +305,7 @@ namespace Chase
             float tx = x, tz = z;
             if (baseTop < height) { tx = x * .72f; tz = z * .72f; Block(pivot, baseTop, height, tx, tz, wall, rim, roof); }
 
-            // the roof is what the camera sees most
+            if (CameraFollow.StreetLevel && !tower) return; // nobody sees these roofs from the street
             float y = height + .06f;
             float px = (a - .5f) * tx * .4f, pz = (b - .5f) * tz * .35f;
             Prims.Solid(pivot, new Vector3(px, y + .8f, tz * .22f), new Vector3(2.4f, 1.6f, 2f), rim);                         // stair house

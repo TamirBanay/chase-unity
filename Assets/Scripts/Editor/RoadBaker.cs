@@ -72,7 +72,7 @@ namespace Chase.EditorTools
             float smooth = .22f + .6f * Mathf.SmoothStep(0f, 1f, (Noise(x + 23f, z + 7f, 7) - .56f) / .12f); // puddles
 
             // paint, worn away in places
-            float wear = Mathf.Lerp(.45f, 1f, Mathf.SmoothStep(0f, 1f, (Noise(x, z, 130) - .25f) / .35f));
+            float wear = Mathf.Lerp(.72f, 1f, Noise(x, z, 420)) * Mathf.Lerp(.85f, 1f, Noise(x, z, 60));
             var white = new Color(.66f, .67f, .66f); var yellow = new Color(.72f, .5f, .13f);
             float w = 0f, ye = 0f;
             if (onX && !onZ) Lines(ax, az, dx * dz < 0f, ref w, ref ye);
