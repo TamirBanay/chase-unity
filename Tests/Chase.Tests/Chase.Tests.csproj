@@ -26,6 +26,7 @@
     <Compile Include="../../Assets/Scripts/Core/Bump.cs" Link="Game/Bump.cs" />
     <Compile Include="../../Assets/Scripts/Core/Charge.cs" Link="Game/Charge.cs" />
     <Compile Include="../../Assets/Scripts/Core/Smoke.cs" Link="Game/Smoke.cs" />
+    <Compile Include="../../Assets/Scripts/Core/Steering.cs" Link="Game/Steering.cs" />
     <Compile Include="../../Assets/Scripts/Core/Jump.cs" Link="Game/Jump.cs" />
     <Compile Include="../../Assets/Scripts/Core/PowerBar.cs" Link="Game/PowerBar.cs" />
     <Compile Include="../../Assets/Scripts/Core/CoinTicker.cs" Link="Game/CoinTicker.cs" />

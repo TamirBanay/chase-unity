@@ -54,7 +54,7 @@ namespace Chase
         {
             bool driver = View == CameraView.Driver;
             // turns a little after the car, so you see it lean into a corner
-            yaw = Mathf.LerpAngle(yaw * Mathf.Rad2Deg, target.heading * Mathf.Rad2Deg, 1f - Mathf.Exp(-(driver ? 14f : 5.5f) * dt)) * Mathf.Deg2Rad;
+            yaw = Mathf.LerpAngle(yaw * Mathf.Rad2Deg, target.heading * Mathf.Rad2Deg, 1f - Mathf.Exp(-(driver ? 14f : 7f) * dt)) * Mathf.Deg2Rad;
             var flat = new Vector2(Mathf.Cos(yaw), Mathf.Sin(yaw));
             var dir = new Vector3(flat.x, 0f, flat.y);
             var car = CityGrid.ToWorld(target.pos);

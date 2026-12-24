@@ -40,6 +40,7 @@ namespace Chase
         // lime: no police car, siren, power or coin uses it (white was lost among the white police cars)
         public static readonly Color YouColor = Prims.Hex("#b6ff3b");
         float smokeTimer;
+        readonly Steering steering = new Steering();
 
         static readonly float[] Probes = { .6f, -.6f }; // along the car, from its centre
         const float ProbeRadius = 1.05f;
@@ -55,6 +56,7 @@ namespace Chase
             pos = Vector2.zero;
             heading = Mathf.PI / 2f;
             speed = 0f;
+            steering.Reset();
             hearts = stats.Hearts;
             invulnerable = 1.5f;
             if (model) Prims.Recycle(model.gameObject);
@@ -123,7 +125,9 @@ namespace Chase
                 }
                 drift = 0f;
             }
-            heading -= steer * turn * dt * Mathf.Min(1f, speed / 14f + .3f);
+            float wheel = steering.Tick(dt, steer);
+            heading -= wheel * turn * Steering.TurnScale * dt * Mathf.Min(1f, speed / 14f + .3f);
+            heading += steering.Straighten(dt, heading);
             float top = Stats.Speed * Mathf.Lerp(1f, Cfg.DamagedSpeed, wear) * (nitro > 0f ? Cfg.NitroSpeed : 1f);
             bool pave = CityGrid.OnPavement(pos);
             if (pave) top *= Cfg.PavementSpeed;      // the pavement is drivable, but slower than the road
@@ -164,7 +168,7 @@ namespace Chase
             }
 
             nitro -= dt; ram -= dt; magnet -= dt; burst -= dt;
-            Effects.Skid(pos, heading, (Mathf.Abs(steer) > .5f || charging) && speed > 16f);
+            Effects.Skid(pos, heading, (Mathf.Abs(wheel) > .8f || charging) && speed > 16f);
             if (nitro > 0f || burst > 0f) { Effects.Exhaust(pos, heading); Effects.Exhaust(pos, heading); }
             if (hearts == 1 && (smokeTimer -= dt) <= 0f)
             {

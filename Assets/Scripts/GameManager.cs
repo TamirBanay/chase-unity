@@ -103,7 +103,7 @@ namespace Chase
         void Awake()
         {
             Application.targetFrameRate = 60;
-            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-chaseFps") >= 0)
+            if (System.Environment.GetEnvironmentVariable("CHASE_FPS") == "1")
             {
                 SaveData.Frozen = true;
                 StartCoroutine(MeasureFrames());
@@ -1262,7 +1262,7 @@ namespace Chase
         void StartRun() => Begin(false);
 
         /// <summary>
-        /// Started with the argument -chaseFps: drives by itself for 40 seconds at five stars, prints the frame rate, and
+        /// Started with the environment variable CHASE_FPS=1: drives by itself for 40 seconds at five stars, prints the frame rate, and
         /// quits. Nothing is saved.
         /// </summary>
         IEnumerator MeasureFrames()
