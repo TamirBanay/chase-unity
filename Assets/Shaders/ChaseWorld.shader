@@ -18,7 +18,7 @@ Shader "Chase/World"
         _Facade("Facade: columns, rows, tile width, tile height", Vector) = (0,0,0,0)
         [Toggle(_ALPHATEST_ON)] _Leaves("Leaves: cut out by alpha", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull("Cull", Float) = 2
-        _Vehicle("Car: colours and surface kinds in the vertices", Float) = 0
+        _Vehicle("Car: colours and surface kinds in the vertices; 2 also has a texture", Float) = 0
     }
     SubShader
     {
@@ -171,6 +171,7 @@ Shader "Chase/World"
                 {
                     half kind = i.color.a;
                     albedo = i.color.rgb;
+                    if (_Vehicle > 1.5) albedo *= SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb; // a detailed car
                     if (kind > .9)      { smooth = .92; mirrorBoost = .13; }           // paint
                     else if (kind > .7) { smooth = .12; }                              // rubber
                     else if (kind > .5) { smooth = .95; mirrorBoost = .30; }           // glass

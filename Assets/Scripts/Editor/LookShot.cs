@@ -78,6 +78,26 @@ namespace Chase.EditorTools
                         yield return Shot(kind.ToString().ToLower() + shot);
                     }
                 }
+                // the police car from close up: front, side and back
+                var cam = Camera.main;
+                cam.GetComponent<CameraFollow>().enabled = false;
+                gm.enabled = false;
+                player.gameObject.SetActive(false);
+                var show = new GameObject("Show").transform;
+                float street = Mathf.Round(player.transform.position.x / Cfg.Cell) * Cfg.Cell;
+                show.position = new Vector3(street, 0f, (Mathf.Floor(player.transform.position.z / Cfg.Cell) + .5f) * Cfg.Cell);
+                foreach (var r in FindObjectsByType<Renderer>(FindObjectsSortMode.None)) // clear the spot
+                    if (r.bounds.size.magnitude < 14f && r.bounds.max.y < 6f && Vector3.Distance(r.bounds.center, show.position) < 9f) r.enabled = false;
+                var cop = CarModel.Build(show, Color.white, true);
+                cop.red.sharedMaterial = CarModel.LightMat(CarModel.RedOn, CarModel.RedOff, true);
+                cop.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, true);
+                foreach (var (name, from) in new[] { ("copfront", new Vector3(2.4f, 1.3f, 4f)), ("copside", new Vector3(3.6f, 1.1f, 0f)), ("copback", new Vector3(-1.6f, 1.5f, -4f)) })
+                {
+                    cam.transform.position = show.position + from;
+                    cam.transform.LookAt(show.position + Vector3.up * .5f);
+                    yield return Frames(5);
+                    yield return Shot(name);
+                }
                 SessionState.EraseString(Key);
                 EditorApplication.Exit(0);
             }

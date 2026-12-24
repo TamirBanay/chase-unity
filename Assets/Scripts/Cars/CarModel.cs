@@ -57,6 +57,8 @@ namespace Chase
         {
             if (police && kind == CopKind.Bike) return BuildBike(parent);
 
+            if (police && kind == CopKind.Car && RealPolice(parent, out var real)) return real;
+
             // real car models when they are there; the box cars below are the fallback
             var color = !string.IsNullOrEmpty(paint) && paint != Paints.Stock ? Prims.Hex(Paints.Get(paint).Hex) : body;
             var fit = !police ? VehicleMesh.Spawn(ModelFor(carId), parent, color)
@@ -99,6 +101,21 @@ namespace Chase
                                   .GetComponent<Renderer>();
             }
             return parts;
+        }
+
+        /// <summary>The detailed police car (made by Editor/CarBaker): its own light bar, and wheels that turn.</summary>
+        static bool RealPolice(Transform parent, out CarParts parts)
+        {
+            parts = default;
+            var prefab = Resources.Load<GameObject>("Models/Real/police");
+            if (!prefab) return false;
+            var car = Object.Instantiate(prefab, parent, false);
+            car.name = "Model";
+            car.AddComponent<Wheels>().Init();
+            parts.model = car.transform;
+            parts.red = car.transform.Find("Red").GetComponent<Renderer>();
+            parts.blue = car.transform.Find("Blue").GetComponent<Renderer>();
+            return true;
         }
 
         /// <summary>A police motorbike: narrow, with a rider and one flashing light on each side.</summary>
