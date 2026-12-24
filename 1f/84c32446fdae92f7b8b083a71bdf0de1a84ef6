@@ -1,0 +1,73 @@
+Assets/Resources/Models/Real.meta
+  s_f65a1eedb9a4e2::t_a76bb0b80a614e 1-8
+Assets/Resources/Models/Real/police-Blue.asset
+  s_f65a1eedb9a4e2::t_4668c1b6521944 1-167
+Assets/Resources/Models/Real/police-Blue.asset.meta
+  s_f65a1eedb9a4e2::t_3224aa67c1402e 1-8
+Assets/Resources/Models/Real/police-Body.asset
+  s_f65a1eedb9a4e2::t_196009743b5417 1-167
+Assets/Resources/Models/Real/police-Body.asset.meta
+  s_f65a1eedb9a4e2::t_148d36de3f2eeb 1-8
+Assets/Resources/Models/Real/police-Red.asset
+  s_f65a1eedb9a4e2::t_9c1f1a2b3a3797 1-167
+Assets/Resources/Models/Real/police-Red.asset.meta
+  s_f65a1eedb9a4e2::t_c0888b8e7498ff 1-8
+Assets/Resources/Models/Real/police-WheelFL.asset
+  s_f65a1eedb9a4e2::t_2d875abdf58f1a 1-167
+Assets/Resources/Models/Real/police-WheelFL.asset.meta
+  s_f65a1eedb9a4e2::t_c685a33387437c 1-8
+Assets/Resources/Models/Real/police-WheelFR.asset
+  s_f65a1eedb9a4e2::t_b780875258ba7b 1-167
+Assets/Resources/Models/Real/police-WheelFR.asset.meta
+  s_f65a1eedb9a4e2::t_06dd10070eaa4c 1-8
+Assets/Resources/Models/Real/police-WheelRL.asset
+  s_f65a1eedb9a4e2::t_0d0132dc06a463 1-167
+Assets/Resources/Models/Real/police-WheelRL.asset.meta
+  s_f65a1eedb9a4e2::t_ad6dfdfda5ab5c 1-8
+Assets/Resources/Models/Real/police-WheelRR.asset
+  s_f65a1eedb9a4e2::t_a5b8045b2a8ca9 1-167
+Assets/Resources/Models/Real/police-WheelRR.asset.meta
+  s_f65a1eedb9a4e2::t_c020927fafaf6f 1-8
+Assets/Resources/Models/Real/police.mat
+  s_f65a1eedb9a4e2::t_b76ce94aa1ec5b 1-43
+Assets/Resources/Models/Real/police.mat.meta
+  s_f65a1eedb9a4e2::t_c9d93ee6ab99c9 1-8
+Assets/Resources/Models/Real/police.png.meta
+  s_f65a1eedb9a4e2::t_402626cb1b4205 1-143
+Assets/Resources/Models/Real/police.prefab
+  s_f65a1eedb9a4e2::t_3cca02f76e7dbb 1-642
+Assets/Resources/Models/Real/police.prefab.meta
+  s_f65a1eedb9a4e2::t_6241292f2bb0e3 1-7
+Assets/Scripts/Cars/CarModel.cs
+  s_f65a1eedb9a4e2::t_9ba108a0bf8ddf 60-61,106-120
+Assets/Scripts/Cars/Wheels.cs
+  s_f65a1eedb9a4e2::t_505315d6fe5b68 1-34
+Assets/Scripts/Cars/Wheels.cs.meta
+  s_f65a1eedb9a4e2::t_bec2121f0a40c2 1-2
+Assets/Scripts/Editor/CarBaker.cs
+  s_f65a1eedb9a4e2::t_796702f8bed146 1-180
+Assets/Scripts/Editor/CarBaker.cs.meta
+  s_f65a1eedb9a4e2::t_09978d518205db 1-2
+Assets/Scripts/Editor/LookShot.cs
+  s_f65a1eedb9a4e2::t_d2e6eaff4c30c8 81-100
+Assets/Shaders/ChaseWorld.shader
+  s_f65a1eedb9a4e2::t_2f6920e382fb92 21,174
+CREDITS.md
+  s_f65a1eedb9a4e2::t_34c34abd216993 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "1f84c32446fdae92f7b8b083a71bdf0de1a84ef6",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
