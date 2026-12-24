@@ -56,6 +56,13 @@ namespace Chase.EditorTools
                 Time.captureFramerate = 30; // a fixed step per frame, so every run plays out the same
                 yield return Frames(60);
                 yield return Shot("menu");
+                var screens = FindAnyObjectByType<UIManager>();
+                foreach (var name in new[] { "credits", "menu" })
+                {
+                    typeof(UIManager).GetMethod("Show", Any, null, new[] { typeof(GameObject) }, null).Invoke(screens, new[] { typeof(UIManager).GetField(name, Any).GetValue(screens) });
+                    yield return Frames(3);
+                    yield return Shot("screen-" + name);
+                }
 
                 var gm = FindAnyObjectByType<GameManager>();
                 var t = typeof(GameManager);
@@ -95,6 +102,20 @@ namespace Chase.EditorTools
                     ("sport", () => CarModel.Build(show, Cars.All[1].Color, false, CopKind.Car, "sport")), ("van", () => CarModel.Build(show, Cars.All[2].Color, false, CopKind.Car, "van")),
                     ("taxi", () => CarModel.Build(show, Cars.All[3].Color, false, CopKind.Car, "turbo")),
                 };
+                // a tree between the camera and the car: its leaves must dissolve
+                player.gameObject.SetActive(true);
+                player.pos = new Vector2(show.position.x, show.position.z);
+                player.transform.position = show.position;
+                Shader.SetGlobalVector("_ChaseCar", new Vector4(show.position.x, .7f, show.position.z, 1f));
+                var tree = new GameObject("Tree").transform;
+                typeof(CityBuilder).GetMethod("Tree", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { tree, show.position + new Vector3(.4f, 0f, -3.4f), 3.2f, 3 });
+                cam.transform.position = show.position + new Vector3(0f, 3.3f, -7.4f);
+                cam.transform.LookAt(show.position + new Vector3(0f, .1f, 6.5f));
+                yield return Frames(4);
+                yield return Shot("tree");
+                Destroy(tree.gameObject);
+                player.gameObject.SetActive(false);
+
                 foreach (var (name, build) in cars)
                 {
                     var car = build();

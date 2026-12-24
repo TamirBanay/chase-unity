@@ -99,6 +99,9 @@ namespace Chase
         void LateUpdate()
         {
             if (!target) return;
+            // leaves in front of the car dissolve (Shaders/ChaseWorld)
+            var at = CityGrid.ToWorld(target.pos) + Vector3.up * .7f;
+            Shader.SetGlobalVector("_ChaseCar", new Vector4(at.x, at.y, at.z, View == CameraView.Chase ? 1f : 0f));
             if (View != CameraView.Above) { Street(Time.unscaledDeltaTime); return; }
             scale = Mathf.MoveTowards(scale, viewScale, .08f * Time.unscaledDeltaTime); // a slow, unnoticed pull back
             var want = Desired(out float height);

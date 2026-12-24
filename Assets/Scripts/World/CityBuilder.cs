@@ -197,7 +197,7 @@ namespace Chase
         }
 
         static Mesh[] crowns;
-        static Material leaves;
+        static Material leaves, bark;
 
         /// <summary>Three tree crowns: a ball of small cards, each with a picture of a leafy twig, shaded as one round shape.</summary>
         static void MakeCrowns()
@@ -229,6 +229,9 @@ namespace Chase
                 crowns[m].RecalculateBounds();
             }
             leaves = Resources.Load<Material>("ChaseLeaves");
+            // a copy of the leaves' material, so the trunk dissolves in front of the car too
+            bark = new Material(leaves) { name = "Bark", mainTexture = Resources.Load<Texture2D>("World/Bricks"), color = Trunk };
+            bark.SetFloat("_WorldTile", 2f);
         }
 
         /// <summary>A tree: a trunk and a crown of leaves.</summary>
@@ -236,7 +239,7 @@ namespace Chase
         {
             if (crowns == null) MakeCrowns();
             seed = Mathf.Abs(seed);
-            Prims.Solid(root, at + Vector3.up * height * .32f, new Vector3(.26f, height * .32f, .26f), Prims.Surface("Bricks", Trunk, 2f), PrimitiveType.Cylinder);
+            Prims.Solid(root, at + Vector3.up * height * .32f, new Vector3(.26f, height * .32f, .26f), bark, PrimitiveType.Cylinder);
             var crown = new GameObject("Crown", typeof(MeshFilter), typeof(MeshRenderer));
             crown.transform.SetParent(root, false);
             crown.transform.localPosition = at + Vector3.up * height * .82f;

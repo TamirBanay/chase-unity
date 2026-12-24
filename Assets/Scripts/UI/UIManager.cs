@@ -62,7 +62,7 @@ namespace Chase
         Font font;
         Sprite rounded, circle, arrow;
         RectTransform safe, carGrid, missionList, upgradeRow, paintRow, perkChip, arrowLayer;
-        GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew;
+        GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew, credits;
         GameObject removeAdsBtn, restoreBtn;
         Text removeAdsText, offerBuyText, storeNote;
         string shownPrice;
@@ -229,6 +229,17 @@ namespace Chase
                              .GetComponentInChildren<Text>();
 
             // ---- What's new: once after an update, for players who have played before (see WhatsNew) ----
+            // the cars' licence (CC BY 4.0) asks for the author, the source, the licence and that they were changed
+            credits = Screen_("Credits", true);
+            L(Label(credits.transform, "", 90, Gold, c, new Vector2(0, 400), new Vector2(1400, 120)), "credits");
+            var card = Box(credits.transform, rounded, Pill, c, new Vector2(0, 20), new Vector2(1640, 620), 36);
+            Label(card, CreditsText, 30, Ink, c, Vector2.zero, new Vector2(1560, 590));
+            Btn(credits.transform, "licence", c, new Vector2(-290, -400), new Vector2(460, 110), CardHi, Ink,
+                () => Application.OpenURL("https://creativecommons.org/licenses/by/4.0/"), 36);
+            Btn(credits.transform, "creditsAuthor", c, new Vector2(190, -400), new Vector2(460, 110), CardHi, Ink,
+                () => Application.OpenURL("https://sketchfab.com/DanielZhabotinsky"), 36);
+            Btn(credits.transform, "back", c, new Vector2(580, -400), new Vector2(280, 110), Gold, Dark, () => Show(menu), 40);
+
             whatsNew = Screen_("What's new", true);
             var wnTitle = L(Label(whatsNew.transform, "", 110, Gold, c, new Vector2(0, 330), new Vector2(1400, 140)), "whatsNewTitle");
             wnTitle.fontStyle = Heavy;
@@ -314,6 +325,8 @@ namespace Chase
             privacyBtn.SetActive(false);
             // play the tutorial again (a run that starts with it), for anyone who skipped it or wants a refresher
             Btn(menu.transform, "replayTutorial", bl, new Vector2(580, 36), new Vector2(270, 84), CardHi, Ink, () => OnTutorial?.Invoke(), 30);
+
+            Btn(menu.transform, "credits", bl, new Vector2(868, 36), new Vector2(200, 84), CardHi, Muted, () => Show(credits), 30);
 
             // ---- right: cars, upgrades for the selected car, drive ----
             var right = c;
@@ -1189,6 +1202,13 @@ namespace Chase
             rt.anchorMin = rt.anchorMax = at;
         }
 
+        const string CreditsText =
+            "CARS by Daniel Zhabotinsky\nsketchfab.com/DanielZhabotinsky\n" +
+            "Illinois '90  ·  Illinois '90 Police Cruiser  ·  Illinois '90 Taxi  ·  Sigil '07\nShvan '92  ·  MD '84 Armored  ·  Urban '10 Cop Enforcer\n" +
+            "Licensed under CC BY 4.0: creativecommons.org/licenses/by/4.0\n" +
+            "Changed: badges, slogans and cabins removed, colours changed, textures reduced\n\n" +
+            "CITY TEXTURES by ambientCG (CC0)\nCITY MODELS by Kenney (CC0)";
+
         Minimap minimap;
         public void UpdateMap(Vector2 player, float heading, List<(Vector2 pos, Color color, float size)> marks) => minimap.Show(player, heading, marks);
 
@@ -1420,7 +1440,7 @@ namespace Chase
 
         void Show(GameObject which)
         {
-            foreach (var s in new[] { hud, menu, over, ad, pause, offer, whatsNew }) s.SetActive(s == which);
+            foreach (var s in new[] { hud, menu, over, ad, pause, offer, whatsNew, credits }) s.SetActive(s == which);
             CarPreview.Active = which == menu;
         }
 

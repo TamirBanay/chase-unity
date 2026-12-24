@@ -39,6 +39,19 @@ Shader "Chase/World"
             half _Cull;
         CBUFFER_END
         TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
+        #include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Random.hlsl"
+        float4 _ChaseCar; // the player's car, set by CameraFollow; w = 0 when nothing should be cleared
+
+        // Leaves between the camera and the car, or right in front of the lens, dissolve so a tree never hides the car.
+        void ClearTheView(float3 p, float2 pixel)
+        {
+            if (_ChaseCar.w < .5) return;
+            float3 toCar = _ChaseCar.xyz - _WorldSpaceCameraPos, q = p - _WorldSpaceCameraPos;
+            float t = dot(q, toCar) / max(dot(toCar, toCar), .01);
+            float off = length(q - toCar * saturate(t));
+            float keep = max(smoothstep(1.5, 2.6, off), step(1.15, t)) * smoothstep(2.5, 5, length(q));
+            clip(keep - InterleavedGradientNoise(pixel, 0) * .98 - .01);
+        }
         ENDHLSL
 
         Pass
@@ -159,6 +172,9 @@ Shader "Chase/World"
             half4 Frag(Varyings i) : SV_Target
             {
                 float3 p = i.positionWS;
+                #if defined(_ALPHATEST_ON)
+                ClearTheView(i.positionWS, i.positionCS.xy);
+                #endif
                 half3 n = normalize(i.normalWS);
                 half3 view = GetWorldSpaceNormalizeViewDir(p);
                 half3 an = abs(n);
@@ -373,12 +389,13 @@ Shader "Chase/World"
             #pragma multi_compile_instancing
             #pragma shader_feature_local _ALPHATEST_ON
             struct Attributes { float4 positionOS : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
-            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; };
-            Varyings Vert(Attributes v) { Varyings o; UNITY_SETUP_INSTANCE_ID(v); o.positionCS = TransformObjectToHClip(v.positionOS.xyz); o.uv = v.uv; return o; }
+            struct Varyings { float4 positionCS : SV_POSITION; float2 uv : TEXCOORD0; float3 positionWS : TEXCOORD1; };
+            Varyings Vert(Attributes v) { Varyings o; UNITY_SETUP_INSTANCE_ID(v); o.positionWS = TransformObjectToWorld(v.positionOS.xyz); o.positionCS = TransformWorldToHClip(o.positionWS); o.uv = v.uv; return o; }
             half4 Frag(Varyings i) : SV_Target
             {
                 #if defined(_ALPHATEST_ON)
                 clip(SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).a - .4);
+                ClearTheView(i.positionWS, i.positionCS.xy);
                 #endif
                 return i.positionCS.z;
             }
