@@ -1,0 +1,103 @@
+Assets/Resources/ChaseRoad.mat
+  s_f65a1eedb9a4e2::t_6d38017b0cb9b6 33,35,37-38,41
+Assets/Resources/Models/Vehicles.meta
+  s_f65a1eedb9a4e2::t_fb136395a68359 1-8
+Assets/Resources/Models/Vehicles/Rgsdev-License.txt
+  s_f65a1eedb9a4e2::t_e993a22790ca51 1-11
+Assets/Resources/Models/Vehicles/Rgsdev-License.txt.meta
+  s_f65a1eedb9a4e2::t_80e78811f48bd9 1-7
+Assets/Resources/Models/Vehicles/ambulance.fbx.meta
+  s_f65a1eedb9a4e2::t_f5549813f4208e 1-108
+Assets/Resources/Models/Vehicles/hatchback.fbx.meta
+  s_f65a1eedb9a4e2::t_18c106bdd1a220 1-108
+Assets/Resources/Models/Vehicles/limousine.fbx.meta
+  s_f65a1eedb9a4e2::t_24c980b10f5679 1-108
+Assets/Resources/Models/Vehicles/muscle.fbx.meta
+  s_f65a1eedb9a4e2::t_0602a7395e6426 1-108
+Assets/Resources/Models/Vehicles/muscle2.fbx.meta
+  s_f65a1eedb9a4e2::t_0349b38b299d5a 1-108
+Assets/Resources/Models/Vehicles/pickup.fbx.meta
+  s_f65a1eedb9a4e2::t_31c93b01a9b47f 1-108
+Assets/Resources/Models/Vehicles/police-muscle.fbx.meta
+  s_f65a1eedb9a4e2::t_1f34449bdabd26 1-108
+Assets/Resources/Models/Vehicles/police-sedan.fbx.meta
+  s_f65a1eedb9a4e2::t_cd0f87dd670713 1-108
+Assets/Resources/Models/Vehicles/police-sports.fbx.meta
+  s_f65a1eedb9a4e2::t_aea223df703577 1-108
+Assets/Resources/Models/Vehicles/police-suv.fbx.meta
+  s_f65a1eedb9a4e2::t_6eec7757fc3fb3 1-108
+Assets/Resources/Models/Vehicles/roadster.fbx.meta
+  s_f65a1eedb9a4e2::t_1a784762496f0c 1-108
+Assets/Resources/Models/Vehicles/sedan.fbx.meta
+  s_f65a1eedb9a4e2::t_e1d15187963f32 1-108
+Assets/Resources/Models/Vehicles/sports.fbx.meta
+  s_f65a1eedb9a4e2::t_5b2760c6d17b28 1-108
+Assets/Resources/Models/Vehicles/suv.fbx.meta
+  s_f65a1eedb9a4e2::t_91a8088605c7a7 1-108
+Assets/Resources/Models/Vehicles/taxi.fbx.meta
+  s_f65a1eedb9a4e2::t_006292afdbbb4e 1-108
+Assets/Resources/Models/Vehicles/van.fbx.meta
+  s_f65a1eedb9a4e2::t_61742d07725cc3 1-108
+Assets/Resources/World/Bricks.png.meta
+  s_f65a1eedb9a4e2::t_44c996fc78b7e6 1-143
+Assets/Resources/World/Concrete.png.meta
+  s_f65a1eedb9a4e2::t_7ef36f53fe6ea1 1-143
+Assets/Resources/World/Facade1.png.meta
+  s_f65a1eedb9a4e2::t_218256cee00f48 1-143
+Assets/Resources/World/Facade2.png.meta
+  s_f65a1eedb9a4e2::t_f1b918aab75a01 1-143
+Assets/Resources/World/Facade3.png.meta
+  s_f65a1eedb9a4e2::t_c6120019fcfb3c 1-143
+Assets/Resources/World/Facade4.png.meta
+  s_f65a1eedb9a4e2::t_befd310103201c 1-143
+Assets/Resources/World/Facade5.png.meta
+  s_f65a1eedb9a4e2::t_dce9b67b1a8279 1-143
+Assets/Resources/World/Grass.png.meta
+  s_f65a1eedb9a4e2::t_3f7c55131983a2 1-143
+Assets/Resources/World/Stones.png.meta
+  s_f65a1eedb9a4e2::t_bc5f42ce80b71f 1-143
+Assets/Scripts/Cars/CarModel.cs
+  s_f65a1eedb9a4e2::t_91131ab437a177 13,28,32,35,38,44,52,60-65,164
+Assets/Scripts/Cars/PoliceCar.cs
+  s_f65a1eedb9a4e2::t_815323156ac43e 184,192
+Assets/Scripts/Cars/VehicleMesh.cs
+  s_f65a1eedb9a4e2::t_8ddcc45602eb84 1-99
+Assets/Scripts/Cars/VehicleMesh.cs.meta
+  s_f65a1eedb9a4e2::t_45decd14a8920a 1-2
+Assets/Scripts/Editor/RoadBaker.cs
+  s_f65a1eedb9a4e2::t_b034c85a07df07 10,18-20,69-71,75-76
+Assets/Scripts/Editor/SurfaceBaker.cs
+  s_f65a1eedb9a4e2::t_5002ca92c5641a 1-69
+Assets/Scripts/Editor/SurfaceBaker.cs.meta
+  s_f65a1eedb9a4e2::t_8a1a49cd90b8a2 1-2
+Assets/Scripts/World/CityBuilder.cs
+  s_f65a1eedb9a4e2::t_4f7476f1f21714 13-14,16-24,45,146-147,152,154,173-174,182,184,186,193-222,224-232,241,258,267-283,286-290,296-324,327-328,330,332-339,341-342,344-350,352-359
+Assets/Scripts/World/Look.cs
+  s_f65a1eedb9a4e2::t_2dbf1ed64939bc 31,50,53-55,58-60,62-63,67
+Assets/Scripts/World/Prims.cs
+  s_f65a1eedb9a4e2::t_0e9460073fb3a7 43,73,75-79,81-84,86-94
+Assets/Scripts/World/Traffic.cs
+  s_f65a1eedb9a4e2::t_e82d46841d5dff 26-27,29,31,87-88,91-93
+Assets/Scripts/World/Weather.cs
+  s_f65a1eedb9a4e2::t_a7bfeb27e3c344 31,37-38,40-41,43-44,47,51,66
+Assets/Shaders/ChaseSoft.shader
+  s_f65a1eedb9a4e2::t_50e85050efde7c 7,49
+Assets/Shaders/ChaseWorld.shader
+  s_f65a1eedb9a4e2::t_68ae9746b87b4b 2-6,15-19,30,32-35,54,57-60,66,76,88,98-106,108-109,114,116-123,125-132,134,136-151,153-171,173-187,189-193,197-198,200,202-221,227-228,234-235,237-239
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "166f49ef4b08186d8f9bdb90f420fa8863022d0a",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
