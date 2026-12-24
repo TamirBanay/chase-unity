@@ -34,10 +34,7 @@ namespace Chase
         public bool DriftBoostNow { get; private set; }
 
         Transform model, ring, shadow; // shadow: a dark disc on the road while the car is in the air
-        // "this is you": a lime chevron on the road in front of the car, always on, so the player's car stands out
-        // among the police (0.2.9 tester: "it isn't clear who I am"). A disc under the car was tried and dropped.
-        Transform marker;
-        // lime: no police car, siren, power or coin uses it (white was lost among the white police cars)
+        /// <summary>The player's own colour on the minimap: no police car, siren, power or coin uses it.</summary>
         public static readonly Color YouColor = Prims.Hex("#b6ff3b");
         float smokeTimer;
         readonly Steering steering = new Steering();
@@ -67,18 +64,6 @@ namespace Chase
                 ring = Prims.SoftFlat(transform, new Vector3(0f, .1f, 0f), Vector2.one * 6f, RingMat(PowerUps.RamColor)).transform;
             }
             ring.gameObject.SetActive(false);
-            if (!marker)
-            {
-                marker = new GameObject("You marker").transform;
-                marker.SetParent(transform, false);
-                // a "V" pointing the way the car is going, just past its nose
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    var arm = Prims.GlowBox(marker, new Vector3(.42f * side, .09f, 3.05f), new Vector3(.34f, .03f, 1.25f), YouColor, 1.4f).transform;
-                    arm.localRotation = Quaternion.Euler(0f, -38f * side, 0f);
-                }
-            }
-            marker.gameObject.SetActive(true);
             if (!shadow)
             {
                 shadow = Prims.SoftFlat(null, Vector3.zero, new Vector2(3.4f, 5f), Prims.SoftMat(new Color(.02f, .02f, .05f, .85f), Prims.SoftShape.Box, false)).transform;
@@ -177,7 +162,6 @@ namespace Chase
             }
             bool ringOn = Smashing || magnet > 0f || ghost > 0f;
             ring.gameObject.SetActive(ringOn);
-            marker.gameObject.SetActive(!Airborne); // the marker stays on the road: hidden in the air
             if (ringOn)
             {
                 var c = Smashing ? PowerUps.RamColor : ghost > 0f ? UIManager.ShadowColor : PowerUps.MagnetColor;
