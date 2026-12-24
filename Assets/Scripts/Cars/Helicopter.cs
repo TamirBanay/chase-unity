@@ -39,8 +39,8 @@ namespace Chase
             Prims.GlowBox(model, new Vector3(0f, -.8f, 1.6f), new Vector3(.5f, .3f, .5f), Beam, 3f);
             Prims.GlowBox(model, new Vector3(0f, .9f, -5.85f), new Vector3(.2f, .2f, .2f), CarModel.RedOn, 4f);
 
-            spot = Prims.GlowBox(null, Vector3.zero, new Vector3(LightRadius * 2f, .03f, LightRadius * 2f), Beam, .55f,
-                                 PrimitiveType.Cylinder).transform;
+            spot = Prims.SoftFlat(null, Vector3.zero, Vector2.one * LightRadius * 2f,
+                                  Prims.SoftMat(new Color(Beam.r, Beam.g, Beam.b, .5f), Prims.SoftShape.Box, true)).transform;
             spot.SetParent(transform.parent, true);
             Apply(0f);
         }
@@ -73,9 +73,9 @@ namespace Chase
             }
             rotor.Rotate(0f, 1500f * dt, 0f, Space.Self);
             tailRotor.Rotate(1800f * dt, 0f, 0f, Space.Self);
-            spot.position = CityGrid.ToWorld(beamAt, .045f);
+            spot.position = CityGrid.ToWorld(beamAt, .25f);
             float pulse = Spotting ? 1.1f : 1f;
-            spot.localScale = new Vector3(LightRadius * 2f * pulse, .03f, LightRadius * 2f * pulse);
+            spot.localScale = new Vector3(LightRadius * 2f * pulse, LightRadius * 2f * pulse, 1f);
         }
 
         void OnDestroy()

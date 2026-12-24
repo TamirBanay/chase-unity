@@ -57,7 +57,9 @@ namespace Chase
             var root = new GameObject("Power-up " + kind).transform;
             root.SetParent(transform, false);
             root.position = CityGrid.ToWorld(p);
-            Prims.GlowBox(root, new Vector3(0f, .06f, 0f), new Vector3(3.2f, .04f, 3.2f), c, .9f, PrimitiveType.Cylinder); // glow on the road
+            var bright = new Color(c.r * 1.6f, c.g * 1.6f, c.b * 1.6f, .9f);
+            Prims.SoftFlat(root, new Vector3(0f, .07f, 0f), Vector2.one * 9f, Prims.SoftMat(bright, Prims.SoftShape.Disc, true)); // light on the road
+            Prims.SoftFlat(root, new Vector3(0f, .1f, 0f), Vector2.one * 4.6f, Prims.SoftMat(bright, Prims.SoftShape.Ring, false));
             var spin = new GameObject("Spin").transform;
             spin.SetParent(root, false);
             switch (kind)

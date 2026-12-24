@@ -34,7 +34,14 @@ namespace Chase
         RectTransform powerFill;
         Image powerFillImg;
         const float PowerBarWidth = 880f;
+        // the power buttons, bigger than before (they were 170x124: hard to hit with a thumb mid-chase)
+        const float PowerBtnW = 210f, PowerBtnH = 150f, PowerBtnGap = 222f, PowerBtnY = 24f;
         readonly RectTransform[] powerBtns = new RectTransform[PowerBar.Count];
+        // each button's touch area: wider than the button (no gaps between them) and down to the screen's edge
+        readonly RectTransform[] powerHits = new RectTransform[PowerBar.Count];
+        RectTransform powerBarRect;
+        // feedback: a press-in on a buy, a shake when the bar is too low (seconds since each)
+        readonly float[] powerPressAge = { 9f, 9f, 9f, 9f }, powerDenyAge = { 9f, 9f, 9f, 9f };
         readonly GameObject[] powerStars = new GameObject[PowerBar.Count];
         readonly Image[] powerImgs = new Image[PowerBar.Count];
         readonly Text[] powerNames = new Text[PowerBar.Count], powerCosts = new Text[PowerBar.Count];
@@ -55,12 +62,12 @@ namespace Chase
         Font font;
         Sprite rounded, circle, arrow;
         RectTransform safe, carGrid, missionList, upgradeRow, paintRow, perkChip, arrowLayer;
-        GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew;
+        GameObject hud, menu, over, ad, pause, tutorial, offer, whatsNew, credits;
         GameObject removeAdsBtn, restoreBtn;
         Text removeAdsText, offerBuyText, storeNote;
         string shownPrice;
         GameObject privacyBtn;
-        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText, adTitle;
+        Text timeText, coinText, bestText, bankText, msgText, overStats, newBestText, topRunsText, adText, soundText, pauseSoundText, adTitle;
         readonly List<Image> hearts = new List<Image>(), stars = new List<Image>();
         readonly List<(Text text, string key)> labels = new List<(Text, string)>();
         RectTransform heartRow;
@@ -113,10 +120,9 @@ namespace Chase
         public void SpeedLines(float amount) => linesWant = amount;
 
         // arrows at the screen edge pointing at police that are off screen: police from about the same direction share
-        // one arrow with a count, and an arrow blinks while a police car it stands for has just arrived (see Core/ArrowGroups.cs)
+        // one arrow (no count: Tamir found the numbers confusing), and an arrow blinks while a police car it stands for has just arrived (see Core/ArrowGroups.cs)
         static int MaxArrows => ArrowGroups.MaxArrows;
         readonly List<Image> arrows = new List<Image>();
-        readonly List<Text> arrowCounts = new List<Text>();
         readonly List<(float angle, float distance, float age, bool heavy)> arrowScratch = new List<(float, float, float, bool)>();
 
         // money moments (0.2.9): coins fly from the car, the coin counter counts up with ticks (see Core/CoinTicker.cs),
@@ -148,7 +154,7 @@ namespace Chase
         Text policeLabel;
 
         /// <summary>Puts a word next to each goal arrow and the nearest police arrow, saying what it points at.</summary>
-        public bool LabelArrows { get; set; }
+        public bool LabelArrows { get; set; } // the first run: the POLICE word next to the red arrows too
 
         // style multiplier under the coins, rain streaks, rank line, ability line, the extra game-over line
         Text styleText, rankText, abilityText, overExtraText;
@@ -218,8 +224,22 @@ namespace Chase
             AddShadow(paused, 6);
             Btn(pause.transform, "resume", c, new Vector2(0, 30), new Vector2(560, 140), Gold, Dark, () => OnResume?.Invoke());
             Btn(pause.transform, "quit", c, new Vector2(0, -140), new Vector2(560, 120), CardHi, Ink, () => OnQuit?.Invoke());
+            // sound on/off while paused too (Tamir: no need to quit the run to mute it)
+            pauseSoundText = Btn(pause.transform, "", c, new Vector2(0, -280), new Vector2(560, 110), CardHi, Ink, () => OnToggleSound?.Invoke(), 36)
+                             .GetComponentInChildren<Text>();
 
             // ---- What's new: once after an update, for players who have played before (see WhatsNew) ----
+            // the cars' licence (CC BY 4.0) asks for the author, the source, the licence and that they were changed
+            credits = Screen_("Credits", true);
+            L(Label(credits.transform, "", 90, Gold, c, new Vector2(0, 400), new Vector2(1400, 120)), "credits");
+            var card = Box(credits.transform, rounded, Pill, c, new Vector2(0, 20), new Vector2(1640, 620), 36);
+            Label(card, CreditsText, 30, Ink, c, Vector2.zero, new Vector2(1560, 590));
+            Btn(credits.transform, "licence", c, new Vector2(-290, -400), new Vector2(460, 110), CardHi, Ink,
+                () => Application.OpenURL("https://creativecommons.org/licenses/by/4.0/"), 36);
+            Btn(credits.transform, "creditsAuthor", c, new Vector2(190, -400), new Vector2(460, 110), CardHi, Ink,
+                () => Application.OpenURL("https://sketchfab.com/DanielZhabotinsky"), 36);
+            Btn(credits.transform, "back", c, new Vector2(580, -400), new Vector2(280, 110), Gold, Dark, () => Show(menu), 40);
+
             whatsNew = Screen_("What's new", true);
             var wnTitle = L(Label(whatsNew.transform, "", 110, Gold, c, new Vector2(0, 330), new Vector2(1400, 140)), "whatsNewTitle");
             wnTitle.fontStyle = Heavy;
@@ -248,7 +268,7 @@ namespace Chase
         const FontStyle Heavy = FontStyle.Normal;
 
         const float ColW = 840f;
-        const float CardY = 214f; // the tutorial and hint cards' bottom edge: just above the power bar
+        const float CardY = 240f; // the tutorial and hint cards' bottom edge: just above the power bar
         RectTransform leftCol, rightCol;
 
         /// <summary>Scales the two menu columns down when the screen is too narrow for both side by side.</summary>
@@ -305,6 +325,8 @@ namespace Chase
             privacyBtn.SetActive(false);
             // play the tutorial again (a run that starts with it), for anyone who skipped it or wants a refresher
             Btn(menu.transform, "replayTutorial", bl, new Vector2(580, 36), new Vector2(270, 84), CardHi, Ink, () => OnTutorial?.Invoke(), 30);
+
+            Btn(menu.transform, "credits", bl, new Vector2(868, 36), new Vector2(200, 84), CardHi, Muted, () => Show(credits), 30);
 
             // ---- right: cars, upgrades for the selected car, drive ----
             var right = c;
@@ -370,16 +392,15 @@ namespace Chase
                 lines.Add((line, img, dir.normalized, UnityEngine.Random.value, UnityEngine.Random.Range(1.6f, 2.6f)));
             }
 
+            var mapAt = NewRect("Minimap", hud.transform, false);
+            Place(mapAt, tl, new Vector2(34, -150), Vector2.one * Minimap.Size);
+            minimap = Minimap.Create(mapAt, circle, rounded, arrow, PlayerCar.YouColor);
+
             arrowLayer = NewRect("Arrows", hud.transform);
             for (int i = 0; i < MaxArrows; i++)
             {
                 var a = Box(arrowLayer, arrow, Red, new Vector2(.5f, .5f), Vector2.zero, new Vector2(70, 70), 0);
                 arrows.Add(a.GetComponent<Image>());
-                var count = Label(arrowLayer, "", 34, Ink, new Vector2(.5f, .5f), Vector2.zero, new Vector2(120, 48));
-                count.fontStyle = Heavy;
-                AddShadow(count, 3);
-                count.gameObject.SetActive(false);
-                arrowCounts.Add(count);
                 a.gameObject.SetActive(false);
             }
 
@@ -390,7 +411,7 @@ namespace Chase
                 a.gameObject.SetActive(false);
             }
 
-            // words next to the arrows (and above a goal beam that is on screen), while LabelArrows is on
+            // words next to the arrows (and above a goal beam that is on screen): goals always, POLICE on the first run
             for (int i = 0; i < MaxGoalArrows; i++) goalLabels.Add(ArrowLabel(Gold));
             policeLabel = ArrowLabel(Red);
 
@@ -417,7 +438,8 @@ namespace Chase
             tutorialStep = Label(card, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(900, 50), TextAnchor.MiddleLeft);
             tutorialStep.fontStyle = Heavy;
             tutorialText = Label(card, "", 34, Ink, new Vector2(0, .5f), new Vector2(40, -22), new Vector2(900, 96), TextAnchor.MiddleLeft);
-            tutorialText.horizontalOverflow = HorizontalWrapMode.Wrap; // up to two lines
+            tutorialText.horizontalOverflow = HorizontalWrapMode.Wrap; // up to two lines, shrinking a little for a long step
+            tutorialText.resizeTextForBestFit = true; tutorialText.resizeTextMinSize = 26; tutorialText.resizeTextMaxSize = 34;
             Btn(card, "tutSkip", new Vector2(1f, .5f), new Vector2(-24, 0), new Vector2(190, 96), CardHi, Ink, () => OnSkipTutorial?.Invoke(), 38);
             tutorial.transform.SetSiblingIndex(arrowLayer.GetSiblingIndex()); // just below the arrows
             tutorial.SetActive(false);
@@ -429,6 +451,7 @@ namespace Chase
             hintTitle.fontStyle = Heavy;
             hintText = Label(hc, "", 34, Ink, new Vector2(0, .5f), new Vector2(40, -22), new Vector2(1100, 96), TextAnchor.MiddleLeft);
             hintText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            hintText.resizeTextForBestFit = true; hintText.resizeTextMinSize = 26; hintText.resizeTextMaxSize = 34;
             hc.SetSiblingIndex(arrowLayer.GetSiblingIndex());
             hintCard.SetActive(false);
 
@@ -447,7 +470,7 @@ namespace Chase
             for (int i = 0; i < 3; i++)
             {
                 var col = PowerUps.ColorOf((PowerKind)i);
-                powerPills[i] = Box(hud.transform, rounded, Pill, tl, new Vector2(30, -150 - i * 78), new Vector2(250, 66), 33);
+                powerPills[i] = Box(hud.transform, rounded, Pill, tl, new Vector2(30, -430 - i * 78), new Vector2(250, 66), 33);
                 Box(powerPills[i], circle, col, new Vector2(0, .5f), new Vector2(18, 0), new Vector2(30, 30), 0);
                 powerTexts[i] = Label(powerPills[i], "", 30, col, new Vector2(0, .5f), new Vector2(62, 0), new Vector2(180, 60), TextAnchor.MiddleLeft);
                 powerTexts[i].fontStyle = Heavy;
@@ -457,7 +480,8 @@ namespace Chase
 
             // the power bar: bottom centre, between the thumbs, so steering at the screen's edges doesn't hit it
             powerStrip = NewRect("Power bar", hud.transform).gameObject;
-            var bar = Box(powerStrip.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, 162), new Vector2(PowerBarWidth + 20f, 34), 17);
+            var bar = Box(powerStrip.transform, rounded, Pill, new Vector2(.5f, 0f), new Vector2(0, PowerBtnY + PowerBtnH + 14f), new Vector2(PowerBarWidth + 20f, 34), 17);
+            powerBarRect = bar;
             powerFill = Box(bar, rounded, PowerGold, new Vector2(0f, .5f), new Vector2(10, 0), new Vector2(0, 20), 10);
             powerFillImg = powerFill.GetComponent<Image>();
             for (int i = 0; i < PowerBar.Count; i++)
@@ -470,17 +494,27 @@ namespace Chase
             {
                 int index = i;
                 var p = (PowerChoice)i;
-                var b = (RectTransform)Btn(powerStrip.transform, "", new Vector2(.5f, 0f), new Vector2((i - (PowerBar.Count - 1) * .5f) * 182f, 24), new Vector2(170, 124),
-                                           PowerColor(p), Dark, () => OnPower?.Invoke(index), 30, false).transform;
+                var button = Btn(powerStrip.transform, "", new Vector2(.5f, 0f), new Vector2((i - (PowerBar.Count - 1) * .5f) * PowerBtnGap, PowerBtnY),
+                                 new Vector2(PowerBtnW, PowerBtnH), PowerColor(p), Dark, () => { }, 30, false);
+                button.onClick.RemoveAllListeners(); // fires on touch-down instead (PressDown), not on release
+                button.gameObject.AddComponent<PressDown>().OnDown = () => OnPower?.Invoke(index);
+                var b = (RectTransform)button.transform;
                 powerBtns[i] = b;
+                // the touch area: the full slot between neighbours, from the screen's bottom edge to a little above
+                var hit = NewRect("Hit area", b, false);
+                Place(hit, new Vector2(.5f, 0f), new Vector2(0, -PowerBtnY), new Vector2(PowerBtnGap, PowerBtnH + PowerBtnY + 30f));
+                var hitImg = hit.gameObject.AddComponent<Image>();
+                hitImg.color = Color.clear;
+                hitImg.raycastTarget = true;
+                powerHits[i] = hit;
                 powerImgs[i] = b.GetComponent<Image>();
                 var fg = p == PowerChoice.Shadow ? Ink : Dark;
-                powerNames[i] = L(Label(b, "", 30, fg, new Vector2(.5f, .5f), new Vector2(0, 20), new Vector2(170, 50)), PowerNameKeys[i]);
+                powerNames[i] = L(Label(b, "", 34, fg, new Vector2(.5f, .5f), new Vector2(0, 26), new Vector2(PowerBtnW, 50)), PowerNameKeys[i]);
                 powerNames[i].fontStyle = Heavy;
                 // the car's signature power (see Core/CarPerks.cs): a gold dot in the corner
                 powerStars[i] = Box(b, circle, PowerGold, new Vector2(1f, 1f), new Vector2(-14, -14), new Vector2(26, 26), 0).gameObject;
                 powerStars[i].SetActive(false);
-                powerCosts[i] = Label(b, PowerBar.Cost(p).ToString("0"), 34, fg, new Vector2(.5f, .5f), new Vector2(0, -26), new Vector2(170, 50));
+                powerCosts[i] = Label(b, PowerBar.Cost(p).ToString("0"), 40, fg, new Vector2(.5f, .5f), new Vector2(0, -30), new Vector2(PowerBtnW, 56));
                 powerCosts[i].fontStyle = Heavy;
             }
             powerStrip.SetActive(false);
@@ -771,7 +805,7 @@ namespace Chase
             bankText.text = Loc.T("coins", save.coins);
             msgText.text = message;
             storeNote.text = "";
-            soundText.text = Loc.T(save.muted ? "soundOff" : "soundOn");
+            SetSound(save.muted);
             int rank = Ranks.RankOf(save.xp);
             rankText.text = Loc.T("rank", rank, Ranks.NameOf(rank)) + "     " + Loc.T("rankXp", save.xp, Ranks.XpFor(rank + 1));
             abilityText.text = Loc.T("ab_" + save.car);
@@ -990,7 +1024,12 @@ namespace Chase
                 powerCosts[i].text = running ? Mathf.CeilToInt(runningLeft[i]).ToString() + "s" : PowerBar.Cost(p).ToString("0");
                 float scale = 1f + .25f * Mathf.Max(0f, 1f - powerPopAge[i] * 4f);
                 if (pulse[i] && canBuy[i]) scale *= 1f + .08f * Mathf.Sin(Time.unscaledTime * 9f);
+                // bought: pressed in, springing back; too low: a quick side-to-side shake
+                powerPressAge[i] += dt; powerDenyAge[i] += dt;
+                scale *= .86f + .14f * Mathf.Clamp01(powerPressAge[i] / .18f);
                 powerBtns[i].localScale = Vector3.one * scale;
+                float shake = powerDenyAge[i] < .3f ? Mathf.Sin(powerDenyAge[i] * 70f) * 14f * (1f - powerDenyAge[i] / .3f) : 0f;
+                powerBtns[i].anchoredPosition = new Vector2((i - (PowerBar.Count - 1) * .5f) * PowerBtnGap + shake, PowerBtnY);
             }
         }
 
@@ -1016,9 +1055,16 @@ namespace Chase
         public bool OverPowers(Vector2 screen)
         {
             if (!powerStrip || !powerStrip.activeInHierarchy) return false;
-            foreach (var b in powerBtns)
-                if (RectTransformUtility.RectangleContainsScreenPoint(b, screen, null)) return true;
-            return false;
+            // the whole strip: each button's wide touch area and the bar above them, so a near-miss doesn't steer
+            foreach (var h in powerHits)
+                if (RectTransformUtility.RectangleContainsScreenPoint(h, screen, null)) return true;
+            return RectTransformUtility.RectangleContainsScreenPoint(powerBarRect, screen, null);
+        }
+
+        /// <summary>Feedback on a power button: pressed in when bought, a shake when it can't be bought now.</summary>
+        public void PowerFeedback(int i, bool bought)
+        {
+            if (bought) powerPressAge[i] = 0f; else powerDenyAge[i] = 0f;
         }
 
         /// <summary>"BEST 1:23" under the time; it pulses gold when the record is near, and says NEW RECORD once it's beaten.</summary>
@@ -1065,7 +1111,7 @@ namespace Chase
                 bool on = left[i] > 0f;
                 powerPills[i].gameObject.SetActive(on);
                 if (!on) continue;
-                powerPills[i].anchoredPosition = new Vector2(30, -150 - row++ * 78);
+                powerPills[i].anchoredPosition = new Vector2(30, -430 - row++ * 78);
                 powerTexts[i].text = (Loc.L(PowerKeys[i]) + "  " + Mathf.CeilToInt(left[i]));
             }
         }
@@ -1101,13 +1147,18 @@ namespace Chase
                     ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, new Vector2(vp.x, vp.y), new Vector2(0, 90));
                     continue;
                 }
-                if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                vp = OffScreen(cam, goals[i].pos, vp);
                 EdgeArrow(img, vp, .24f); // at the top, kept clear of the top bar and the goal line, which they would hide behind
+                if (CameraFollow.StreetLevel) BesideTheCar(i);
                 float pulse = 1f + .08f * Mathf.Sin(Time.unscaledTime * 6f);
                 img.rectTransform.localScale = Vector3.one * pulse;
                 img.color = goals[i].color;
                 img.gameObject.SetActive(true);
-                ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, img.rectTransform.anchorMin, Inward(img.rectTransform.anchorMin, 100f));
+                // two goal arrows side by side (say DEPOSIT and REPAIR): the second word goes further in, so they don't overlap
+                float inward = 100f;
+                if (i > 0 && goalArrows[0].gameObject.activeSelf
+                    && Vector2.Distance(goalArrows[0].rectTransform.anchorMin, img.rectTransform.anchorMin) < .12f) inward += 55f;
+                ShowLabel(goalLabels[i], GoalWord(goals[i].color), goals[i].color, img.rectTransform.anchorMin, Inward(img.rectTransform.anchorMin, inward));
             }
             for (int i = 0; i < goalLabels.Count; i++)
                 if (goals == null || cam == null || i >= goals.Count) goalLabels[i].gameObject.SetActive(false);
@@ -1121,14 +1172,100 @@ namespace Chase
         }
 
         /// <summary>
+        /// Where an arrow should point for something off screen. From street level a compass is clearest: ahead is up,
+        /// behind is down, whatever the camera's tilt.
+        /// </summary>
+        static Vector3 OffScreen(Camera cam, Vector3 at, Vector3 vp)
+        {
+            if (!CameraFollow.StreetLevel)
+            {
+                if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                return vp;
+            }
+            var to = at - cam.transform.position;
+            float a = Mathf.DeltaAngle(cam.transform.eulerAngles.y, Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+            return new Vector3(.5f + Mathf.Sin(a) * 1000f / Screen.width, .5f + Mathf.Cos(a) * 1000f / Screen.height, 1f);
+        }
+
+        readonly float[] goalSide = new float[MaxGoalArrows];
+
+        /// <summary>From street level the car is in the bottom middle: a goal behind it is shown to one side, not over the car.</summary>
+        void BesideTheCar(int i)
+        {
+            var rt = goalArrows[i].rectTransform;
+            float dx = rt.anchorMin.x - .5f;
+            if (goalSide[i] == 0f || Mathf.Abs(dx) > .06f) goalSide[i] = dx < 0f ? -1f : 1f; // no jumping when it is right behind
+            if (rt.anchorMin.y > .5f || Mathf.Abs(dx) > .3f) return;
+            var at = new Vector2(.5f + goalSide[i] * .3f, .27f);
+            for (int j = 0; j < i; j++)
+                if (goalArrows[j].gameObject.activeSelf && Vector2.Distance(goalArrows[j].rectTransform.anchorMin, at) < .1f) at.y += .15f;
+            rt.anchorMin = rt.anchorMax = at;
+        }
+
+        const string CreditsText =
+            "CARS by Daniel Zhabotinsky\nsketchfab.com/DanielZhabotinsky\n" +
+            "Illinois '90  ·  Illinois '90 Police Cruiser  ·  Illinois '90 Taxi  ·  Sigil '07\nShvan '92  ·  MD '84 Armored  ·  Urban '10 Cop Enforcer\n" +
+            "Licensed under CC BY 4.0: creativecommons.org/licenses/by/4.0\n" +
+            "Changed: badges, slogans and cabins removed, colours changed, textures reduced\n\n" +
+            "CITY TEXTURES by ambientCG (CC0)\nCITY MODELS by Kenney (CC0)";
+
+        Minimap minimap;
+        public void UpdateMap(Vector2 player, float heading, List<(Vector2 pos, Color color, float size)> marks) => minimap.Show(player, heading, marks);
+
+        Image threatGlow;
+
+        /// <summary>
+        /// A red glow at the screen edge on the side of a police car that is about to hit you and that you can't see
+        /// (from street level its red ring is out of view). Null hides it.
+        /// </summary>
+        public void UpdateThreat(Vector3? at, Camera cam)
+        {
+            bool show = false;
+            var vp = Vector3.zero;
+            if (at.HasValue && cam && CameraFollow.StreetLevel)
+            {
+                vp = cam.WorldToViewportPoint(at.Value);
+                show = vp.z < 0f || vp.x < 0f || vp.x > 1f || vp.y < 0f;
+            }
+            if (!show) { if (threatGlow) threatGlow.gameObject.SetActive(false); return; }
+            if (!threatGlow)
+            {
+                const int N = 64;
+                var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+                for (int y = 0; y < N; y++)
+                for (int x = 0; x < N; x++)
+                {
+                    float d = Mathf.Clamp01(1f - new Vector2(x - N / 2f + .5f, y - N / 2f + .5f).magnitude / (N / 2f));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, d * d));
+                }
+                tex.Apply();
+                threatGlow = Box(arrowLayer, Sprite.Create(tex, new Rect(0, 0, N, N), Vector2.one * .5f), Red, new Vector2(.5f, .5f), Vector2.zero, new Vector2(1100, 1100), 0).GetComponent<Image>();
+                threatGlow.raycastTarget = false;
+                threatGlow.transform.SetAsFirstSibling(); // behind the arrows
+            }
+            var edge = OffScreen(cam, at.Value, vp) - new Vector3(.5f, .5f, 0f);
+            edge *= .5f / Mathf.Max(Mathf.Abs(edge.x), Mathf.Abs(edge.y), 1e-4f);
+            threatGlow.rectTransform.anchorMin = threatGlow.rectTransform.anchorMax = new Vector2(.5f + edge.x, .5f + edge.y);
+            var c = Red;
+            c.a = .55f + .3f * Mathf.Sin(Time.time * 12f); // in step with the ring
+            threatGlow.color = c;
+            threatGlow.gameObject.SetActive(true);
+        }
+
+        /// <summary>
         /// Puts an arrow on the screen edge, pointing toward a viewport point outside the screen.
         /// topLimit: how far up from the centre it may go (the bottom edge is always .43).
         /// </summary>
-        void EdgeArrow(Image img, Vector3 vp, float topLimit)
+        const float PowerBandHalfWidth = .24f; // the power bar and buttons span the bottom middle of the screen...
+        const float PowerBandLimit = .23f;     // ...up to about a quarter of its height: arrows stay above that
+                void EdgeArrow(Image img, Vector3 vp, float topLimit)
         {
             float dx = vp.x - .5f, dy = vp.y - .5f;
             float yLimit = dy > 0f ? topLimit : .43f;
             float k = Mathf.Min(.46f / Mathf.Max(Mathf.Abs(dx), 1e-4f), yLimit / Mathf.Max(Mathf.Abs(dy), 1e-4f));
+            // police behind you: keep the arrow above the power bar and buttons in the bottom middle, not hidden under them
+            if (dy < 0f && Mathf.Abs(dx * k) < PowerBandHalfWidth)
+                k = Mathf.Min(.46f / Mathf.Max(Mathf.Abs(dx), 1e-4f), PowerBandLimit / Mathf.Max(Mathf.Abs(dy), 1e-4f));
             var rt = img.rectTransform;
             rt.anchorMin = rt.anchorMax = new Vector2(.5f + dx * k, .5f + dy * k);
             rt.anchoredPosition = Vector2.zero;
@@ -1136,8 +1273,8 @@ namespace Chase
         }
 
         /// <summary>
-        /// Points arrows at the police that are off screen: police from about the same direction share one arrow with a
-        /// count ("x3"), the nearest few directions only, and an arrow blinks white while one of its police cars has just
+        /// Points arrows at the police that are off screen: police from about the same direction share one
+        /// arrow, the nearest few directions only, and an arrow blinks white while one of its police cars has just
         /// arrived, so you can tell what is coming and from where. Each target is (position, seconds since it arrived,
         /// heavy). Pass null to hide them all.
         /// </summary>
@@ -1150,7 +1287,7 @@ namespace Chase
                 {
                     var vp = cam.WorldToViewportPoint(t.pos);
                     if (vp.z > 0f && vp.x > -.02f && vp.x < 1.02f && vp.y > -.02f && vp.y < 1.02f) continue; // on screen
-                    if (vp.z < 0f) { vp.x = 1f - vp.x; vp.y = 1f - vp.y; }
+                    vp = OffScreen(cam, t.pos, vp);
                     float angle = Mathf.Atan2((vp.y - .5f) * Screen.height, (vp.x - .5f) * Screen.width);
                     arrowScratch.Add((angle, Vector3.Distance(t.pos, player), t.age, t.heavy));
                 }
@@ -1161,8 +1298,7 @@ namespace Chase
             for (int i = 0; i < arrows.Count; i++)
             {
                 var img = arrows[i];
-                var count = arrowCounts[i];
-                if (i >= groups.Count) { img.gameObject.SetActive(false); count.gameObject.SetActive(false); continue; }
+                if (i >= groups.Count) { img.gameObject.SetActive(false); continue; }
                 var g = groups[i];
                 // a viewport point far out along the group's direction: EdgeArrow pins it to the screen edge
                 var vp = new Vector3(.5f + Mathf.Cos(g.Angle) * 1000f / Screen.width, .5f + Mathf.Sin(g.Angle) * 1000f / Screen.height, 1f);
@@ -1176,23 +1312,11 @@ namespace Chase
                 col.a = g.Fresh ? 1f : .45f + .55f * close;
                 img.color = col;
                 img.gameObject.SetActive(true);
-
-                bool many = g.Count > 1;
-                count.gameObject.SetActive(many);
-                if (many)
-                {
-                    var at = rt.anchorMin;
-                    var crt = count.rectTransform;
-                    crt.anchorMin = crt.anchorMax = at;
-                    crt.anchoredPosition = Inward(at, 58f * scale + 20f);
-                    count.text = "x" + g.Count;
-                    count.color = col;
-                }
             }
             if (groups.Count > 0)
             {
                 var at = arrows[0].rectTransform.anchorMin;
-                ShowLabel(policeLabel, Loc.T("lblPolice"), Red, at, Inward(at, 80f + (arrowCounts[0].gameObject.activeSelf ? 50f : 0f)));
+                ShowLabel(policeLabel, LabelArrows ? Loc.T("lblPolice") : "", Red, at, Inward(at, 80f)); // first run only: it would jump between red arrows
             }
             else policeLabel.gameObject.SetActive(false);
         }
@@ -1207,10 +1331,14 @@ namespace Chase
             return t;
         }
 
-        /// <summary>Shows a word at a screen point (0 to 1 on each axis), nudged by 'offset' canvas units, while LabelArrows is on.</summary>
+        /// <summary>
+        /// Shows a word at a screen point (0 to 1 on each axis), nudged by 'offset' canvas units; an empty word hides it.
+        /// The goal words (ROB, DEPOSIT, REPAIR) are always on, so the arrow colours never need remembering (testers
+        /// didn't know the blue one); POLICE only while LabelArrows is on (the first run).
+        /// </summary>
         void ShowLabel(Text label, string word, Color color, Vector2 at, Vector2 offset)
         {
-            bool on = LabelArrows && !string.IsNullOrEmpty(word);
+            bool on = !string.IsNullOrEmpty(word);
             label.gameObject.SetActive(on);
             if (!on) return;
             var rt = label.rectTransform;
@@ -1296,6 +1424,12 @@ namespace Chase
 
         public void ShowWhatsNew() => Show(whatsNew);
 
+        /// <summary>The sound switch's text, on the menu and on the pause screen.</summary>
+        public void SetSound(bool muted)
+        {
+            soundText.text = pauseSoundText.text = Loc.T(muted ? "soundOff" : "soundOn");
+        }
+
         public void ShowPause()
         {
             Show(pause);
@@ -1306,7 +1440,7 @@ namespace Chase
 
         void Show(GameObject which)
         {
-            foreach (var s in new[] { hud, menu, over, ad, pause, offer, whatsNew }) s.SetActive(s == which);
+            foreach (var s in new[] { hud, menu, over, ad, pause, offer, whatsNew, credits }) s.SetActive(s == which);
             CarPreview.Active = which == menu;
         }
 

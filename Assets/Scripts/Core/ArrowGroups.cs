@@ -16,13 +16,13 @@ namespace Chase
     /// <summary>
     /// Off-screen police shown as a few clear arrows instead of a fan of overlapping ones.
     /// 0.2.9 tester feedback: "at some point it is too much: it isn't clear who I am, who is coming at me and from where".
-    /// Police in nearly the same direction share one arrow with a count ("x3"), the nearest groups come first, and a
+    /// Police in nearly the same direction share one arrow, the nearest groups come first, and a
     /// group with a car that has just arrived is marked fresh so its arrow can blink.
     /// Plain C# with no Unity types, so it is unit-tested (Tests/Chase.Tests).
     /// </summary>
     public static class ArrowGroups
     {
-        public const float MergeRadians = 16f * (float)Math.PI / 180f; // police within this angle of a group's nearest car join it
+        public const float MergeRadians = 24f * (float)Math.PI / 180f; // police within this angle of a group's nearest car join it (16 left the arrows for police behind you bunched up)
         public const int MaxArrows = 5;                                // at most this many police arrows on screen
         public const float FreshSeconds = 1.6f;                        // a police car counts as just arrived for this long
 

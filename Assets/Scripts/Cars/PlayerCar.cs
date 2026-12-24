@@ -34,11 +34,10 @@ namespace Chase
         public bool DriftBoostNow { get; private set; }
 
         Transform model, ring, shadow; // shadow: a dark disc on the road while the car is in the air
-        // "this is you": a soft white disc under the car and a chevron on the road in front of it, always on, so the
-        // player's car stands out among the police (0.2.9 tester: "it isn't clear who I am")
-        Transform marker, markerDisc;
-        public static readonly Color YouColor = new Color(.96f, .97f, 1f);
+        /// <summary>The player's own colour on the minimap: no police car, siren, power or coin uses it.</summary>
+        public static readonly Color YouColor = Prims.Hex("#b6ff3b");
         float smokeTimer;
+        readonly Steering steering = new Steering();
 
         static readonly float[] Probes = { .6f, -.6f }; // along the car, from its centre
         const float ProbeRadius = 1.05f;
@@ -54,6 +53,7 @@ namespace Chase
             pos = Vector2.zero;
             heading = Mathf.PI / 2f;
             speed = 0f;
+            steering.Reset();
             hearts = stats.Hearts;
             invulnerable = 1.5f;
             if (model) Prims.Recycle(model.gameObject);
@@ -61,33 +61,19 @@ namespace Chase
             if (!ring)
             {
                 // a glowing ring under the car while the ram or the magnet is on
-                ring = Prims.GlowBox(transform, new Vector3(0f, .05f, 0f), new Vector3(4.6f, .03f, 4.6f), PowerUps.RamColor, 1.6f,
-                                     PrimitiveType.Cylinder).transform;
+                ring = Prims.SoftFlat(transform, new Vector3(0f, .1f, 0f), Vector2.one * 6f, RingMat(PowerUps.RamColor)).transform;
             }
             ring.gameObject.SetActive(false);
-            if (!marker)
-            {
-                marker = new GameObject("You marker").transform;
-                marker.SetParent(transform, false);
-                markerDisc = Prims.GlowBox(marker, new Vector3(0f, .03f, 0f), new Vector3(4.2f, .02f, 4.2f), YouColor, .55f,
-                                           PrimitiveType.Cylinder).transform;
-                // a "V" pointing the way the car is going, just past its nose
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    var arm = Prims.GlowBox(marker, new Vector3(.42f * side, .05f, 3.05f), new Vector3(.34f, .03f, 1.25f), YouColor, 1.4f).transform;
-                    arm.localRotation = Quaternion.Euler(0f, -38f * side, 0f);
-                }
-            }
-            marker.gameObject.SetActive(true);
             if (!shadow)
             {
-                shadow = Prims.Box(null, Vector3.zero, new Vector3(2.4f, .02f, 3.6f), Prims.Hex("#14161b"), PrimitiveType.Cylinder).transform;
-                shadow.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                shadow = Prims.SoftFlat(null, Vector3.zero, new Vector2(3.4f, 5f), Prims.SoftMat(new Color(.02f, .02f, .05f, .85f), Prims.SoftShape.Box, false)).transform;
             }
             shadow.gameObject.SetActive(false);
             gameObject.SetActive(true);
             Apply();
         }
+
+        static Material RingMat(Color c) => Prims.SoftMat(new Color(c.r * 1.6f, c.g * 1.6f, c.b * 1.6f, 1f), Prims.SoftShape.Ring, false);
 
         /// <summary>Takes off from a ramp.</summary>
         public void StartJump() => air = Jump.AirSeconds;
@@ -124,7 +110,9 @@ namespace Chase
                 }
                 drift = 0f;
             }
-            heading -= steer * turn * dt * Mathf.Min(1f, speed / 14f + .3f);
+            float wheel = steering.Tick(dt, steer);
+            heading -= wheel * turn * Steering.TurnScale * dt * Mathf.Min(1f, speed / 14f + .3f);
+            heading += steering.Straighten(dt, heading);
             float top = Stats.Speed * Mathf.Lerp(1f, Cfg.DamagedSpeed, wear) * (nitro > 0f ? Cfg.NitroSpeed : 1f);
             bool pave = CityGrid.OnPavement(pos);
             if (pave) top *= Cfg.PavementSpeed;      // the pavement is drivable, but slower than the road
@@ -165,7 +153,7 @@ namespace Chase
             }
 
             nitro -= dt; ram -= dt; magnet -= dt; burst -= dt;
-            Effects.Skid(pos, heading, (Mathf.Abs(steer) > .5f || charging) && speed > 16f);
+            Effects.Skid(pos, heading, (Mathf.Abs(wheel) > .8f || charging) && speed > 16f);
             if (nitro > 0f || burst > 0f) { Effects.Exhaust(pos, heading); Effects.Exhaust(pos, heading); }
             if (hearts == 1 && (smokeTimer -= dt) <= 0f)
             {
@@ -174,18 +162,14 @@ namespace Chase
             }
             bool ringOn = Smashing || magnet > 0f || ghost > 0f;
             ring.gameObject.SetActive(ringOn);
-            // the marker stays on the road: hidden in the air, and its disc gives way to a power's coloured ring
-            marker.gameObject.SetActive(!Airborne);
-            markerDisc.gameObject.SetActive(!ringOn);
-            if (!ringOn) markerDisc.localScale = new Vector3(4.2f, .02f, 4.2f) * (1f + .05f * Mathf.Sin(Time.time * 4f));
             if (ringOn)
             {
                 var c = Smashing ? PowerUps.RamColor : ghost > 0f ? UIManager.ShadowColor : PowerUps.MagnetColor;
                 float left = burst > 0f ? 9f : ram > 0f ? ram : ghost > 0f ? ghost : magnet;
-                ring.GetComponent<Renderer>().sharedMaterial = Prims.Glow(c, 1.6f);
+                ring.GetComponent<Renderer>().sharedMaterial = RingMat(c);
                 bool blink = left < 1.5f && Mathf.FloorToInt(left * 8f) % 2 == 0; // blinks when about to run out
-                float size = (Smashing ? 4.6f : 3.6f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
-                ring.localScale = blink ? Vector3.zero : new Vector3(size, .03f, size);
+                float size = (Smashing ? 7f : 5.8f) * (1f + .06f * Mathf.Sin(Time.time * 10f));
+                ring.localScale = blink ? Vector3.zero : new Vector3(size, size, 1f);
             }
 
             invulnerable -= dt;
@@ -210,9 +194,9 @@ namespace Chase
                 float h = Jump.HeightAt(t);
                 // the camera looks down, so the height alone barely shows: a shadow on the road and a bigger car sell it
                 shadow.position = p + Vector3.up * .06f;
-                shadow.rotation = r;
+                shadow.rotation = r * Quaternion.Euler(90f, 0f, 0f);
                 float s = 1f - .35f * h / Jump.Height;
-                shadow.localScale = new Vector3(2.4f * s, .02f, 3.6f * s);
+                shadow.localScale = new Vector3(3.4f * s, 5f * s, 1f);
                 p.y += h;
                 scale = 1f + .22f * h / Jump.Height;
                 r *= Quaternion.Euler(Mathf.Lerp(-12f, 10f, t), 0f, 0f); // nose up on the way up, down on the way down

@@ -10,7 +10,7 @@ namespace Chase
         public Renderer red, blue; // police light bar (null for the player)
     }
 
-    /// <summary>Builds a car: a Kenney low-poly model when present, otherwise blocks. Its front points along local +Z.</summary>
+    /// <summary>Builds a car: a real car model when present, otherwise blocks. Its front points along local +Z.</summary>
     public static class CarModel
     {
         static readonly Color Glass = Prims.Hex("#1c2836");
@@ -25,49 +25,49 @@ namespace Chase
         static readonly Color TailLight = Prims.Hex("#ff2a3a");
 
         static readonly Color SwatBlue = Prims.Hex("#27324a");
+        static readonly Color BossRed = Prims.Hex("#5a0f18"); // the interceptor: a big dark-red SUV
         static readonly Color Rider = Prims.Hex("#1e2738");
         static readonly Color Helmet = Prims.Hex("#eef0f3");
 
-        /// <summary>The Kenney model for each garage car (Resources/Models/Cars).</summary>
+        /// <summary>The model for each garage car (Resources/Models/Real).</summary>
         public static string ModelFor(string carId) => carId switch
         {
-            "sport" => "sedan-sports",
+            "sport" => "sport",
             "van" => "van",
             "turbo" => "taxi",
             _ => "sedan",
         };
 
-        const string CarsFolder = "Models/Cars/";
+        static readonly Color Shade = new Color(.02f, .02f, .05f, .8f);
 
-        /// <summary>
-        /// Which column of the car kit's colour atlas holds each model's body paint (found from the models' UVs:
-        /// the swatch with the most surface in the row of paint colours). Used to repaint the body (Core/Paints.cs).
-        /// </summary>
-        static int BodySwatch(string model) => model switch
-        {
-            "taxi" => 9,
-            "van" => 15,
-            _ => 13, // sedan and sedan-sports
-        };
-        static readonly Color SwatTint = Prims.Hex("#6f7fa8"); // darkens the SUV into an armoured look
-        static readonly Color BossTint = Prims.Hex("#8a3a44"); // the interceptor: a big dark-red SUV
+        /// <summary>A soft dark patch under a car, so it sits on the road instead of floating over it.</summary>
+        public static void GroundShade(Transform parent, float width = 3f, float length = 5f) =>
+            Prims.SoftFlat(parent, new Vector3(0f, .03f, 0f), new Vector2(width, length), Prims.SoftMat(Shade, Prims.SoftShape.Box, false));
 
         public static CarParts Build(Transform parent, Color body, bool police, CopKind kind = CopKind.Car, string carId = "sedan",
                                      string paint = null)
         {
+            var parts = BuildCar(parent, body, police, kind, carId, paint);
+            bool big = kind == CopKind.Swat || kind == CopKind.Boss;
+            GroundShade(parts.model, kind == CopKind.Bike ? 1.3f : big ? 3.6f : 3f, kind == CopKind.Bike ? 2.8f : big ? 6f : 5f);
+            return parts;
+        }
+
+        static CarParts BuildCar(Transform parent, Color body, bool police, CopKind kind, string carId, string paint)
+        {
             if (police && kind == CopKind.Bike) return BuildBike(parent);
 
-            // real low-poly models when they are there; the box cars below are the fallback
-            // models are drawn a little larger than the collision circle so they read well from the camera
-            var fit = police
-                ? kind == CopKind.Boss ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.7f, BossTint)
-                : kind == CopKind.Swat ? ModelLibrary.Spawn(CarsFolder + "suv", parent, 4.1f, SwatTint)
-                                       : ModelLibrary.Spawn(CarsFolder + "police", parent, 3.4f)
-                : ModelLibrary.Spawn(CarsFolder + ModelFor(carId), parent, 3.4f);
-            // a paint redraws the body colour only (windows, tyres and lights stay)
-            if (fit.root && !police && !string.IsNullOrEmpty(paint) && paint != Paints.Stock)
-                ModelLibrary.Paint(fit.root, BodySwatch(ModelFor(carId)), paint);
-            if (fit.root) return WithLights(fit, police, kind == CopKind.Swat || kind == CopKind.Boss);
+            // the detailed cars when they are there; the box cars below are the fallback
+            var color = !string.IsNullOrEmpty(paint) && paint != Paints.Stock ? Prims.Hex(Paints.Get(paint).Hex) : body;
+            var parts0 = !police ? RealCar.Spawn(ModelFor(carId), parent, color)
+                : kind == CopKind.Boss ? RealCar.Spawn("suv", parent, BossRed)
+                : kind == CopKind.Swat ? RealCar.Spawn("swat", parent, Color.white)
+                                       : RealCar.Spawn("police", parent, Color.white);
+            if (parts0.model)
+            {
+                if (police && !parts0.red) AddLights(ref parts0, 1.86f, .75f, .55f); // the SWAT truck has no light bar of its own
+                return parts0;
+            }
 
             if (police && (kind == CopKind.Swat || kind == CopKind.Boss)) return BuildSwat(parent);
 
@@ -155,21 +155,13 @@ namespace Chase
             return parts;
         }
 
-        /// <summary>Adds the flashing light bar on the roof of a police model.</summary>
-        static CarParts WithLights(ModelLibrary.Fitted fit, bool police, bool swat)
+        /// <summary>Adds a flashing light bar on the roof.</summary>
+        static void AddLights(ref CarParts parts, float y, float z, float w)
         {
-            // a holder for the extra parts so the fitted model's scale does not apply to them
-            var model = new GameObject("Model").transform;
-            model.SetParent(fit.root.parent, false);
-            fit.root.SetParent(model, true);
-            var parts = new CarParts { model = model };
-            if (!police) return parts;
-
-            float y = fit.height - (swat ? -.04f : .1f), z = swat ? .7f : -.1f, w = swat ? .55f : .42f;
+            var model = parts.model;
             Prims.Box(model, new Vector3(0f, y - .05f, z), new Vector3(w * 2.3f, .06f, .34f), CopBlack);
             parts.red = Prims.GlowBox(model, new Vector3(-w / 1.6f, y, z), new Vector3(w, .14f, .28f), RedOn, 4f).GetComponent<Renderer>();
             parts.blue = Prims.Box(model, new Vector3(w / 1.6f, y, z), new Vector3(w, .14f, .28f), BlueOff).GetComponent<Renderer>();
-            return parts;
         }
 
         /// <summary>
@@ -179,8 +171,9 @@ namespace Chase
         public static Material LightMat(Color on, Color off, bool lit)
         {
             bool night = Weather.Current == WeatherKind.Night;
-            if (lit) return Prims.Glow(on, night ? 14f : 4f);
-            return night ? Prims.Glow(on, 1.6f) : Prims.Mat(off);
+            on = on * on; on.a = 1f; // deeper, so the glow stays red and blue instead of burning out to white
+            if (lit) return Prims.Glow(on, night ? 2.4f : 2f);
+            return night ? Prims.Glow(on, .7f) : Prims.Mat(off);
         }
     }
 }

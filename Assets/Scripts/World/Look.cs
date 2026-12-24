@@ -14,35 +14,29 @@ namespace Chase
             {
                 urp.renderScale = 1f;
                 urp.msaaSampleCount = 4;
-                urp.shadowDistance = 110f; // the camera is closer now: a shorter range gives sharper shadows
+                // the wet road mirrors the picture itself; phones with little memory get the sky mirrored instead
+                bool strong = SystemInfo.systemMemorySize > 3500;
+                urp.supportsCameraDepthTexture = urp.supportsCameraOpaqueTexture = strong;
+                Shader.SetGlobalFloat("_ChaseMirror", strong ? 1f : 0f);
+                urp.shadowDistance = CameraFollow.StreetLevel ? 55f : 110f; // a shorter range gives sharper shadows
             }
 
             var data = camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             data.renderShadows = true;
 
-            // Warm late-afternoon sun with long, soft-edged shadows.
+            // The sun; its colour and strength, the ambient light and the haze come from the weather (Weather.Apply).
             var sun = Object.FindAnyObjectByType<Light>();
             if (sun == null || sun.type != LightType.Directional)
                 sun = new GameObject("Sun").AddComponent<Light>();
             sun.type = LightType.Directional;
-            sun.color = Prims.Hex("#ffe2bd");
-            sun.intensity = 1.6f;
             sun.shadows = LightShadows.Soft;
-            sun.shadowStrength = .65f;
-            sun.transform.rotation = Quaternion.Euler(52f, -38f, 0f);
-
-            // Cool sky light from above, warm bounce from below: soft, colourful shading.
+            sun.shadowStrength = .82f;
+            sun.transform.rotation = Quaternion.Euler(38f, -48f, 0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = Prims.Hex("#b4d4f5");
-            RenderSettings.ambientEquatorColor = Prims.Hex("#a3abbd");
-            RenderSettings.ambientGroundColor = Prims.Hex("#5a4f4a");
-            // a light haze far up the screen gives depth to the tilted view
-            RenderSettings.fog = true;
+            RenderSettings.fog = true; // a haze far up the screen gives depth to the tilted view
             RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogColor = Prims.Hex("#a9b8cc");
-            RenderSettings.fogStartDistance = 70f;
-            RenderSettings.fogEndDistance = 170f;
+            Weather.Apply(WeatherKind.Clear);
 
             AddPostProcessing();
         }
@@ -57,24 +51,28 @@ namespace Chase
             volume.sharedProfile = profile;
 
             var tone = profile.Add<Tonemapping>(true);
-            tone.mode.Override(TonemappingMode.Neutral);
+            tone.mode.Override(TonemappingMode.ACES);
 
             var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(1.05f);
-            bloom.intensity.Override(1.1f);
-            bloom.scatter.Override(.6f);
+            bloom.threshold.Override(.95f);
+            bloom.intensity.Override(.75f);
+            bloom.scatter.Override(.72f);
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.saturation.Override(20f);
-            color.contrast.Override(10f);
-            color.postExposure.Override(.3f);
+            color.saturation.Override(-4f);
+            color.contrast.Override(8f);
+            color.postExposure.Override(.75f);
 
-            var lift = profile.Add<LiftGammaGain>(true); // warm highlights, cool shadows
-            lift.lift.Override(new Vector4(.96f, .98f, 1.04f, 0f));
+            var lift = profile.Add<LiftGammaGain>(true); // film grading: teal shadows, warm highlights
+            lift.lift.Override(new Vector4(.94f, 1f, 1.05f, 0f));
             lift.gain.Override(new Vector4(1.04f, 1.01f, .96f, 0f));
 
+            var grain = profile.Add<FilmGrain>(true);
+            grain.type.Override(FilmGrainLookup.Thin1);
+            grain.intensity.Override(.18f);
+
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(.22f);
+            vignette.intensity.Override(.34f);
             vignette.smoothness.Override(.45f);
         }
     }

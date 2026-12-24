@@ -103,6 +103,11 @@ namespace Chase
         void Awake()
         {
             Application.targetFrameRate = 60;
+            if (System.Environment.GetEnvironmentVariable("CHASE_FPS") == "1")
+            {
+                SaveData.Frozen = true;
+                StartCoroutine(MeasureFrames());
+            }
             Debug.developerConsoleEnabled = false; // players never see Unity's error console
 
             // Landscape only: the phone is held sideways, either way round.
@@ -122,7 +127,8 @@ namespace Chase
                 camera = new GameObject("Main Camera", typeof(Camera)).GetComponent<Camera>();
                 camera.tag = "MainCamera";
             }
-            camera.clearFlags = CameraClearFlags.SolidColor;
+            RenderSettings.skybox = Resources.Load<Material>("ChaseSky");
+            camera.clearFlags = RenderSettings.skybox ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor;
             camera.backgroundColor = Prims.Hex("#2b3a4a");
             camera.fieldOfView = 45f;
             camera.farClipPlane = 600f;
@@ -166,7 +172,11 @@ namespace Chase
             ui.OnPrivacy += () => ads.ShowPrivacyOptions();
             ui.OnSkipTutorial += SkipTutorial;
             ui.OnPower += i => powerPressed = i;
-            ui.OnToggleSound += () => { save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted); ui.ShowMenu(save); };
+            ui.OnToggleSound += () =>
+            {
+                save.muted = !save.muted; save.Save(); Sfx.SetMuted(save.muted);
+                if (state == State.Menu) ui.ShowMenu(save); else ui.SetSound(save.muted); // from the pause screen: stay paused
+            };
 
 #if CHASE_ADMOB && !UNITY_EDITOR
             ads = gameObject.AddComponent<AdMobAds>();
@@ -265,6 +275,7 @@ namespace Chase
                 if (spotted) boost *= Cfg.SpottedCopBoost;
             }
 
+            TickPursuit(dt, stars);
             foreach (var cop in cops)
             {
                 if (hidden && !cop.parked) cop.confused = Mathf.Max(cop.confused, .25f); // lost you: straight on, slower
@@ -376,6 +387,13 @@ namespace Chase
             ui.SpeedLines(player.nitro > 0f ? 1f : 0f);
             ui.SetStyle(style.Multiplier, style.Left / Style.Window);
 
+            mapMarks.Clear();
+            mapMarks.Add((objectives.Shop, Objectives.ShopColor, 20f));
+            if (objectives.Goal.HasValue) mapMarks.Add((objectives.Goal.Value, objectives.GoalColor, 28f));
+            foreach (var cop in cops)
+                if (!cop.dead) mapMarks.Add((cop.pos, PoliceCar.ThreatColor, cop.Heavy ? 24f : 17f));
+            ui.UpdateMap(player.pos, player.heading, mapMarks);
+
             arrowTargets.Clear();
             foreach (var cop in cops)
                 if (!cop.parked && !cop.dead) arrowTargets.Add((CityGrid.ToWorld(cop.pos), elapsed - cop.bornAt, cop.Heavy));
@@ -466,6 +484,41 @@ namespace Chase
             ui.Popup(Loc.T("lostThem"), PopBlue);
             Sfx.Play(Sound.Mission, .7f);
             Haptics.Play(Haptic.Success);
+        }
+
+        readonly List<(Vector2 pos, Color color, float size)> mapMarks = new List<(Vector2, Color, float)>();
+        readonly List<PoliceCar> chasing = new List<PoliceCar>();
+        readonly List<PursuitCop> pursuit = new List<PursuitCop>();
+
+        /// <summary>
+        /// 0.2.9 tester: late in a run the police were chaos. Only a few police press at once (the rest hold back
+        /// outside the screen), the one or two about to reach you get a red ring, and the camera pulls back with the
+        /// wanted level. See Core/Pursuit.cs.
+        /// </summary>
+        void TickPursuit(float dt, int stars)
+        {
+            chasing.Clear(); pursuit.Clear();
+            foreach (var cop in cops)
+            {
+                if (cop.dead || cop.parked) { cop.SetThreat(false); continue; }
+                float d = Vector2.Distance(cop.pos, player.pos);
+                float closing = cop.lastDist < 0f || dt <= 0f ? 0f : (cop.lastDist - d) / dt;
+                cop.lastDist = d;
+                chasing.Add(cop);
+                pursuit.Add(new PursuitCop { Distance = d, Closing = closing, Pressing = cop.pressing, Always = cop.kind == CopKind.Boss });
+            }
+            var press = Pursuit.Assign(pursuit, Pursuit.Slots(stars));
+            var threat = Pursuit.Threats(pursuit, press);
+            PoliceCar nearest = null; // the closest one about to hit you
+            for (int i = 0; i < chasing.Count; i++)
+            {
+                chasing[i].pressing = press[i];
+                chasing[i].SetThreat(threat[i]);
+                if (threat[i] && (nearest == null || chasing[i].lastDist < nearest.lastDist)) nearest = chasing[i];
+            }
+            var view = cam.GetComponent<Camera>();
+            ui.UpdateThreat(nearest ? CityGrid.ToWorld(nearest.pos, 1f) : (Vector3?)null, view);
+            cam.viewScale = Pursuit.ViewScale(stars);
         }
 
         /// <summary>Where the player's car is on the screen, in pixels (the flying coins start there).</summary>
@@ -675,6 +728,7 @@ namespace Chase
             {
                 goals.Add((CityGrid.ToWorld(objectives.Shop), Objectives.ShopColor));
                 if (labelArrows && !shopHinted) { shopHinted = true; ui.Popup(Loc.T("tutShop"), Objectives.ShopColor); }
+                Hint("repair"); // once per player, after the tutorial: testers didn't know what the blue arrow was
             }
             ui.UpdateGoals(goals, cam.GetComponent<Camera>(), CityGrid.ToWorld(player.pos), text, objectives.GoalColor, heat.Escape);
         }
@@ -922,12 +976,18 @@ namespace Chase
 
         void TryPower(PowerChoice p)
         {
-            if (!Usable(p)) return;
+            // every tap answers: a shake and a buzz when it can't be bought now, a press-in and a tap when it is
+            if (!Usable(p)) { ui.PowerFeedback((int)p, false); Haptics.Play(Haptic.Fail); return; }
             if (!powerBar.Buy(p))
             {
+                ui.PowerFeedback((int)p, false);
+                Haptics.Play(Haptic.Fail);
+                Sfx.Play(Sound.Click, .5f);
                 ui.Popup(Loc.T("pwNeed", Mathf.CeilToInt(PowerBar.Cost(p) - powerBar.Level)), PopRed);
                 return;
             }
+            ui.PowerFeedback((int)p, true);
+            Haptics.Play(Haptic.Medium);
             var color = UIManager.PowerColor(p);
             bool powerStep = tutorial.Stage == TutorialStage.Power; // 
             switch (p)
@@ -1115,6 +1175,7 @@ namespace Chase
             {
                 var c = coins[i];
                 var cp = new Vector2(c.position.x, c.position.z);
+                c.GetChild(0).localRotation = Quaternion.Euler(0f, Time.time * 150f + i * 40f, 0f) * Quaternion.Euler(90f, 0f, 0f);
                 float d = Vector2.Distance(cp, player.pos);
                 if (player.magnet > 0f && d < Cfg.MagnetRange)
                 {
@@ -1134,8 +1195,11 @@ namespace Chase
             while (coins.Count < Cfg.CoinsOnMap)
             {
                 var p = CityGrid.RandomRoadPoint(player.pos, 18f, 85f);
-                var coin = Prims.GlowBox(null, CityGrid.ToWorld(p, 1.2f), new Vector3(1.4f, .12f, 1.4f), CoinColor, 1.8f, PrimitiveType.Cylinder);
-                coin.name = "Coin"; // a flat disc, so the top-down camera sees a full circle
+                var coin = new GameObject("Coin"); // its first child is the coin, standing up and spinning
+                coin.transform.position = CityGrid.ToWorld(p, 1.2f);
+                Prims.GlowBox(coin.transform, Vector3.zero, new Vector3(1.4f, .09f, 1.4f), CoinColor, 1.8f, PrimitiveType.Cylinder);
+                Prims.SoftFlat(coin.transform, new Vector3(0f, -1.12f, 0f), Vector2.one * 4f,
+                               Prims.SoftMat(new Color(1.3f, .9f, .25f, .6f), Prims.SoftShape.Disc, true)); // its light on the road
                 coins.Add(coin.transform);
             }
             if (picked > 0)
@@ -1174,6 +1238,7 @@ namespace Chase
             spotted = false;
             Effects.Clear();
             ui.UpdateArrows(null, null, Vector3.zero);
+            ui.UpdateThreat(null, null);
             ui.UpdateGoals(null, null, Vector3.zero, "", Color.white, 0f);
         }
 
@@ -1204,6 +1269,37 @@ namespace Chase
         }
 
         void StartRun() => Begin(false);
+
+        /// <summary>
+        /// Started with the environment variable CHASE_FPS=1: drives by itself for 40 seconds at five stars, prints the frame rate, and
+        /// quits. Nothing is saved.
+        /// </summary>
+        IEnumerator MeasureFrames()
+        {
+            yield return new WaitForSecondsRealtime(4f);
+            save.tutorialSeen = 99;
+            StartRun();
+            while (heat.Stars < Cfg.MaxStars) heat.AddStar();
+            var times = new List<float>();
+            float started = Time.realtimeSinceStartup, next = started + 10f;
+            while (Time.realtimeSinceStartup < started + 40f)
+            {
+                player.hearts = 3;
+                if (Time.frameCount % 90 < 30) player.heading -= 1.2f * Time.deltaTime; // wanders through corners
+                times.Add(Time.unscaledDeltaTime);
+                if (Time.realtimeSinceStartup >= next)
+                {
+                    times.Sort();
+                    float sum = 0f;
+                    foreach (float t in times) sum += t;
+                    Debug.Log($"CHASEFPS average {times.Count / sum:0.0} slowest1% {1f / times[times.Count * 99 / 100]:0.0} police {cops.Count} weather {Weather.Current}");
+                    times.Clear();
+                    next += 10f;
+                }
+                yield return null;
+            }
+            Application.Quit();
+        }
 
         void StartDaily() => Begin(true);
 
@@ -1258,6 +1354,7 @@ namespace Chase
             state = State.Playing;
             ui.ShowHud();
             ui.SnapCoins(0);
+            cam.ResetView();
             ShowTutorialStep();
             ui.UpdateHud(player.hearts, Stars, elapsed, runCoins);
             if (dailyRun) ui.Popup(DailyText(daily), PopGold);
@@ -1309,6 +1406,7 @@ namespace Chase
             Haptics.Play(Haptic.Fail);
             player.gameObject.SetActive(false);
             ui.UpdateArrows(null, null, Vector3.zero);
+            ui.UpdateThreat(null, null);
             ui.UpdateGoals(null, null, Vector3.zero, "", Color.white, 0f);
             int seconds = Mathf.FloorToInt(elapsed);
             Mission(MissionKind.Survive, seconds);

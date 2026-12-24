@@ -18,11 +18,7 @@ namespace Chase
         /// <summary>The player's steering in this weather, relative to dry roads.</summary>
         public static float Grip => Current == WeatherKind.Rain ? .88f : 1f;
 
-        static bool saved;
         static Light sun;
-        static float sunIntensity;
-        static Color sunColor, sky, equator, ground, fog;
-        static float fogStart, fogEnd;
         static Light headlight;
         static GameObject beams; // the night headlights, parented to the player's car
 
@@ -32,56 +28,48 @@ namespace Chase
             return r < .55f ? WeatherKind.Clear : r < .8f ? WeatherKind.Rain : WeatherKind.Night;
         }
 
-        /// <summary>Sets the light for a weather. Clear puts back the look from Look.Apply.</summary>
+        /// <summary>Sets the light, the haze, the mirrored sky and the wetness for a weather. It is always evening here.</summary>
         public static void Apply(WeatherKind kind, Transform player = null)
         {
-            Save();
             Current = kind;
             switch (kind)
             {
-                case WeatherKind.Rain:
-                    Set(.85f, "#cfd8e6", "#8c9bb0", "#7d8595", "#3f4048", "#8a95a6", 40f, 135f);
+                case WeatherKind.Rain: // a storm at night: black mirrors for roads
+                    Set(.9f, "#a9bfe0", "#5a6d8c", "#46566f", "#262b35", "#27344a", 45f, 130f, "#2a3a52", "#7f6a58", wet: 1f, night: 1f, lamp: "#ffb469", 7f);
                     break;
-                case WeatherKind.Night:
-                    Set(.6f, "#8aa0dc", "#4a5b85", "#3a4766", "#22252f", "#1a2233", 55f, 150f);
+                case WeatherKind.Night: // clear and deep blue
+                    Set(1.1f, "#8fabf0", "#4a5f96", "#3a4a78", "#20263c", "#182242", 55f, 150f, "#16224a", "#6a4a50", wet: .55f, night: 1f, lamp: "#ffa85a", 7f);
                     break;
-                default:
-                    if (sun) { sun.intensity = sunIntensity; sun.color = sunColor; }
-                    RenderSettings.ambientSkyColor = sky;
-                    RenderSettings.ambientEquatorColor = equator;
-                    RenderSettings.ambientGroundColor = ground;
-                    RenderSettings.fogColor = fog;
-                    RenderSettings.fogStartDistance = fogStart;
-                    RenderSettings.fogEndDistance = fogEnd;
+                default: // the last light after sunset: orange low in the sky, blue above
+                    Set(1.7f, "#ffb98c", "#6f86b8", "#6d6c8a", "#3b3638", "#5d5a6e", 60f, 165f, "#4a6698", "#b89a90", wet: .35f, night: .75f, lamp: "#ffb870", 4.5f);
                     break;
             }
-            Headlights(player, kind == WeatherKind.Night);
+            Headlights(player, true);
+            CityReflection.Refresh();
         }
 
-        static void Save()
+        static void Set(float intensity, string sunHex, string skyHex, string equatorHex, string groundHex, string fogHex, float start, float end,
+                        string mirrorTop, string mirrorLow, float wet, float night, string lamp, float lampPower)
         {
-            if (saved) return;
-            saved = true;
-            foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
-                if (l.type == LightType.Directional) { sun = l; break; }
-            if (sun) { sunIntensity = sun.intensity; sunColor = sun.color; }
-            sky = RenderSettings.ambientSkyColor;
-            equator = RenderSettings.ambientEquatorColor;
-            ground = RenderSettings.ambientGroundColor;
-            fog = RenderSettings.fogColor;
-            fogStart = RenderSettings.fogStartDistance;
-            fogEnd = RenderSettings.fogEndDistance;
-        }
-
-        static void Set(float intensity, string sunHex, string skyHex, string equatorHex, string groundHex, string fogHex, float start, float end)
-        {
+            if (!sun)
+                foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
+                    if (l.type == LightType.Directional) { sun = l; break; }
             if (sun) { sun.intensity = intensity; sun.color = Prims.Hex(sunHex); }
             RenderSettings.ambientSkyColor = Prims.Hex(skyHex);
             RenderSettings.ambientEquatorColor = Prims.Hex(equatorHex);
             RenderSettings.ambientGroundColor = Prims.Hex(groundHex);
             RenderSettings.fogColor = Prims.Hex(fogHex);
-            RenderSettings.fogStartDistance = start;
-            RenderSettings.fogEndDistance = end;
+            bool street = CameraFollow.StreetLevel;
+            RenderSettings.fogStartDistance = street ? 25f : start;
+            RenderSettings.fogEndDistance = street ? 118f : end; // hides where the city ends
+            if (Camera.main) Camera.main.backgroundColor = Prims.Hex(fogHex);
+            // read by Shaders/ChaseWorld and ChaseSky
+            Shader.SetGlobalColor("_ChaseHaze", Prims.Hex(fogHex).linear);
+            Shader.SetGlobalColor("_ChaseSkyTop", Prims.Hex(mirrorTop).linear);
+            Shader.SetGlobalColor("_ChaseSkyLow", Prims.Hex(mirrorLow).linear);
+            Shader.SetGlobalColor("_ChaseLamp", Prims.Hex(lamp).linear * lampPower);
+            Shader.SetGlobalFloat("_ChaseWet", wet);
+            Shader.SetGlobalFloat("_ChaseNight", night);
         }
 
         /// <summary>
@@ -108,8 +96,8 @@ namespace Chase
                 headlight.color = Prims.Hex("#ffe9b8");
                 headlight.shadows = LightShadows.None;
 
-                foreach (float x in new[] { -.42f, .42f })
-                    Prims.GlowBox(beams.transform, new Vector3(x, .55f, 1.95f), new Vector3(.28f, .14f, .08f), Prims.Hex("#fff4d6"), 3f);
+                // the beam on the road, seen from above
+                Prims.SoftFlat(beams.transform, new Vector3(0f, .08f, 7.6f), new Vector2(8f, 14f), Prims.SoftMat(new Color(1.3f, 1.12f, .8f, .6f), Prims.SoftShape.Disc, true));
             }
             if (beams) beams.SetActive(on);
         }
