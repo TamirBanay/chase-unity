@@ -1,0 +1,47 @@
+Assets/Resources/World/Asphalt.png.meta
+  s_f65a1eedb9a4e2::t_f9c834baa3122f 1-143
+Assets/Resources/World/Signs.png.meta
+  s_f65a1eedb9a4e2::t_69f9b1c33e4562 1-143
+Assets/Scripts/Core/SaveData.cs
+  s_f65a1eedb9a4e2::t_3a5e79ce3d8b19 95-97,100
+Assets/Scripts/Editor/LookShot.cs
+  s_f65a1eedb9a4e2::t_10272c0d764944 36,55
+Assets/Scripts/Editor/RoadBaker.cs
+  s_f65a1eedb9a4e2::t_4f82300ebb3018 75
+Assets/Scripts/Editor/SurfaceBaker.cs
+  s_f65a1eedb9a4e2::t_2db0c76789e91c 26
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_33c71f239fc959 106-110,503,508,510-511,1169,1189-1193,1232,1264-1294,1400
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_b44f947c00f8c2 1133,1156-1211,1247
+Assets/Scripts/World/CameraFollow.cs
+  s_f65a1eedb9a4e2::t_25e296d338e046 5-8,18-25,38-43,46-87,102
+Assets/Scripts/World/CityBuilder.cs
+  s_f65a1eedb9a4e2::t_ad06fe2a6418f5 43-44,59,227,230,232,234,308
+Assets/Scripts/World/CityGrid.cs
+  s_f65a1eedb9a4e2::t_d9f74d6aef1365 28-41
+Assets/Scripts/World/Look.cs
+  s_f65a1eedb9a4e2::t_cad27aa4f601b5 17
+Assets/Scripts/World/Objectives.cs
+  s_f65a1eedb9a4e2::t_7ec97d853df551 127-129,131
+Assets/Scripts/World/Weather.cs
+  s_f65a1eedb9a4e2::t_2b861550069ca3 61-64
+Assets/Shaders/ChaseWorld.shader
+  s_f65a1eedb9a4e2::t_6a83eb141c604f 54,162-170,172-178,180-181,193,232-237,257-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "c69bff909814f4396b05c7647e95f4beb3a7e5d2",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
