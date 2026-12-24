@@ -1,0 +1,31 @@
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_b4694a3b74b5a2 43,59,128-130,171
+Assets/Scripts/Core/Steering.cs
+  s_f65a1eedb9a4e2::t_0e9fa235261410 1-50
+Assets/Scripts/Core/Steering.cs.meta
+  s_f65a1eedb9a4e2::t_87c7c224274518 1-2
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_a414021a015b05 106,1265
+Assets/Scripts/World/CameraFollow.cs
+  s_f65a1eedb9a4e2::t_7fc6b1cccc0fc0 57
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_ef31e7f3974a2b 29
+Tests/Chase.Tests/SteeringTests.cs
+  s_f65a1eedb9a4e2::t_dc336c70192815 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "14fa14de78caf21320fdb4407690cc5918c12518",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
