@@ -1,0 +1,67 @@
+Assets/Resources/ChaseLeaves.mat
+  s_f65a1eedb9a4e2::t_bdfbc50bd65894 1-44
+Assets/Resources/ChaseLeaves.mat.meta
+  s_f65a1eedb9a4e2::t_02c1e9e63c6ab6 1-8
+Assets/Resources/ChaseSky.mat
+  s_f65a1eedb9a4e2::t_5e5f6fb00d74b8 1-30
+Assets/Resources/ChaseSky.mat.meta
+  s_f65a1eedb9a4e2::t_db8aafbdbce0b5 1-8
+Assets/Resources/World/AsphaltNormal.png.meta
+  s_f65a1eedb9a4e2::t_75c02ad5542f8d 1-143
+Assets/Resources/World/Leaves.png.meta
+  s_f65a1eedb9a4e2::t_f023dc821bf116 1-143
+Assets/Scripts/Cars/VehicleMesh.cs
+  s_f65a1eedb9a4e2::t_84be5ce70565b9 69,82-101
+Assets/Scripts/Core/Steering.cs
+  s_f65a1eedb9a4e2::t_80e92d051644b9 7,13-18
+Assets/Scripts/Editor/SurfaceBaker.cs
+  s_f65a1eedb9a4e2::t_d12a7b9e7c4875 31-32,54,64
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_deea3cf56f30e1 130-131,390-396,489
+Assets/Scripts/UI/Minimap.cs
+  s_f65a1eedb9a4e2::t_9ab8c4255babe3 1-80
+Assets/Scripts/UI/Minimap.cs.meta
+  s_f65a1eedb9a4e2::t_7f8bf265e52e12 1-2
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_625d6a91567cde 382-385,460,1101,1139,1177-1194
+Assets/Scripts/World/CameraFollow.cs
+  s_f65a1eedb9a4e2::t_38b86f20f176c6 57
+Assets/Scripts/World/CityBuilder.cs
+  s_f65a1eedb9a4e2::t_a69c2630cdced4 46-47,200,202-203,205-208,210-211,213-218,220-223,225,227-229,231-237,244,246
+Assets/Scripts/World/CityReflection.cs
+  s_f65a1eedb9a4e2::t_eb06787282fd84 1-56
+Assets/Scripts/World/CityReflection.cs.meta
+  s_f65a1eedb9a4e2::t_a48f7a8a25e317 1-2
+Assets/Scripts/World/Look.cs
+  s_f65a1eedb9a4e2::t_74b33141446ad0 17-20,70-73
+Assets/Scripts/World/Ramps.cs
+  s_f65a1eedb9a4e2::t_8b1dbf25655e22 14,41
+Assets/Scripts/World/Weather.cs
+  s_f65a1eedb9a4e2::t_3172b5a1d6174f 48,66-67
+Assets/Settings/Chase_RPAsset.asset
+  s_f65a1eedb9a4e2::t_994ad2c3cedcff 22-23
+Assets/Shaders/ChaseSky.shader
+  s_f65a1eedb9a4e2::t_7571484a94b89f 1-59
+Assets/Shaders/ChaseSky.shader.meta
+  s_f65a1eedb9a4e2::t_91f096d83b76cb 1-9
+Assets/Shaders/ChaseWorld.shader
+  s_f65a1eedb9a4e2::t_ab5ab94c3ad29c 19-20,38-39,41,48,56,59-60,62-63,123-158,174,235-238,250-252,306-315,335,340,343-345,347,350-359,368,373-383
+Tests/Chase.Tests/SteeringTests.cs
+  s_f65a1eedb9a4e2::t_69415151d7ce01 22,30,55-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "69afd23b62efd3bf4178225446acbb60d4019c2e",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
