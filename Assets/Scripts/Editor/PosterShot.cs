@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Chase.EditorTools
 {
     /// <summary>
-    /// Stages the opening picture (Assets/Branding/Splash.png) in the game's own city: your car coming at the camera in the rain
+    /// Stages the opening picture and the app icon (Assets/Branding) in the game's own city: your car coming at the camera in the rain
     /// with the police behind it. Needs a window.
     ///   Unity -projectPath . -buildTarget iOS -executeMethod Chase.EditorTools.PosterShot.Run -shotDir Builds/poster
     /// </summary>
@@ -104,6 +104,10 @@ namespace Chase.EditorTools
                 {
                     (new Vector3(-.5f, .8f, -5.6f), new Vector3(.05f, 1.25f, 3f), 46f),
                     (new Vector3(.7f, .5f, -5f), new Vector3(0f, 1.3f, 3f), 50f),
+                    // the app icon is cut from the middle square of these
+                    (new Vector3(-.9f, .75f, -5.2f), new Vector3(.02f, .85f, 0f), 34f),
+                    (new Vector3(-.25f, .6f, -5.4f), new Vector3(0f, .9f, 0f), 34f),
+                    (new Vector3(-1.3f, 1.25f, -5.4f), new Vector3(.05f, .8f, 0f), 34f),
                 };
                 for (int k = 0; k < shots.Length; k++)
                 {
