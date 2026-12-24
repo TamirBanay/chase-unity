@@ -1,0 +1,221 @@
+Assets/Resources/Models/Real/police.prefab
+  s_f65a1eedb9a4e2::t_da9f2634815610 3,11-13,15,21,27,30,34,36,42-44,50,89,97-99,107,113,120,122,128,130,136,175,183-185,193,199,206,208,214,216,222,261,269-271,273,279,285,288,292,294,300-302,308,347,355-357,359,365,371,374,378,380,386-388,394,433,441-443,445,451,457,464,466,472-474,480,519,527,529,535,541,544-584,588,590,596-598,604
+Assets/Resources/Models/Real/sedan-Body.asset
+  s_f65a1eedb9a4e2::t_83f2475249a533 1-167
+Assets/Resources/Models/Real/sedan-Body.asset.meta
+  s_f65a1eedb9a4e2::t_776e5204eb6155 1-8
+Assets/Resources/Models/Real/sedan-WheelFL.asset
+  s_f65a1eedb9a4e2::t_3fc963bab58a9b 1-167
+Assets/Resources/Models/Real/sedan-WheelFL.asset.meta
+  s_f65a1eedb9a4e2::t_abc68a30cca7e4 1-8
+Assets/Resources/Models/Real/sedan-WheelFR.asset
+  s_f65a1eedb9a4e2::t_a3c1e4409e7206 1-167
+Assets/Resources/Models/Real/sedan-WheelFR.asset.meta
+  s_f65a1eedb9a4e2::t_81e0d50b6af176 1-8
+Assets/Resources/Models/Real/sedan-WheelRL.asset
+  s_f65a1eedb9a4e2::t_72ca77d890b8b7 1-167
+Assets/Resources/Models/Real/sedan-WheelRL.asset.meta
+  s_f65a1eedb9a4e2::t_c56f03a680b256 1-8
+Assets/Resources/Models/Real/sedan-WheelRR.asset
+  s_f65a1eedb9a4e2::t_09d07f913e15d7 1-167
+Assets/Resources/Models/Real/sedan-WheelRR.asset.meta
+  s_f65a1eedb9a4e2::t_a80fb89987f202 1-8
+Assets/Resources/Models/Real/sedan.mat
+  s_f65a1eedb9a4e2::t_4d77eaefa5efc0 1-43
+Assets/Resources/Models/Real/sedan.mat.meta
+  s_f65a1eedb9a4e2::t_58fa350e1b8a40 1-8
+Assets/Resources/Models/Real/sedan.png.meta
+  s_f65a1eedb9a4e2::t_e2d5a3707e834e 2-3,6-140
+Assets/Resources/Models/Real/sedan.prefab
+  s_f65a1eedb9a4e2::t_555b472f574f3e 1-468
+Assets/Resources/Models/Real/sedan.prefab.meta
+  s_f65a1eedb9a4e2::t_a98b3503615e38 2-3
+Assets/Resources/Models/Real/sport-Body.asset
+  s_f65a1eedb9a4e2::t_50ff43dc6a5144 1-167
+Assets/Resources/Models/Real/sport-Body.asset.meta
+  s_f65a1eedb9a4e2::t_17da4d6f1d88e2 1-8
+Assets/Resources/Models/Real/sport-WheelFL.asset
+  s_f65a1eedb9a4e2::t_dddf6ec1180621 1-167
+Assets/Resources/Models/Real/sport-WheelFL.asset.meta
+  s_f65a1eedb9a4e2::t_2b494774ee90c8 1-8
+Assets/Resources/Models/Real/sport-WheelFR.asset.meta
+  s_f65a1eedb9a4e2::t_d1b0d6eca8f3da 1-8
+Assets/Resources/Models/Real/sport-WheelRL.asset
+  s_f65a1eedb9a4e2::t_253cc101ecdaef 1-167
+Assets/Resources/Models/Real/sport-WheelRL.asset.meta
+  s_f65a1eedb9a4e2::t_5095baf9aea0a7 1-8
+Assets/Resources/Models/Real/sport-WheelRR.asset
+  s_f65a1eedb9a4e2::t_3af9f3a4bad0eb 1-167
+Assets/Resources/Models/Real/sport-WheelRR.asset.meta
+  s_f65a1eedb9a4e2::t_18f240099ce1be 1-8
+Assets/Resources/Models/Real/sport.mat
+  s_f65a1eedb9a4e2::t_28b3293b561523 1-43
+Assets/Resources/Models/Real/sport.mat.meta
+  s_f65a1eedb9a4e2::t_f9a6004172648b 1-8
+Assets/Resources/Models/Real/sport.png.meta
+  s_f65a1eedb9a4e2::t_7fdd8010064b6f 2-3,6-140
+Assets/Resources/Models/Real/sport.prefab
+  s_f65a1eedb9a4e2::t_61e386ff8d652f 1-468
+Assets/Resources/Models/Real/sport.prefab.meta
+  s_f65a1eedb9a4e2::t_a585cb2c236560 2-3
+Assets/Resources/Models/Real/suv-Blue.asset
+  s_f65a1eedb9a4e2::t_32bbbf6eae3db9 1-167
+Assets/Resources/Models/Real/suv-Blue.asset.meta
+  s_f65a1eedb9a4e2::t_36c096a694509b 1-8
+Assets/Resources/Models/Real/suv-Body.asset
+  s_f65a1eedb9a4e2::t_d019b41f80f5c3 1-167
+Assets/Resources/Models/Real/suv-Body.asset.meta
+  s_f65a1eedb9a4e2::t_2d6b4808e30fb0 1-8
+Assets/Resources/Models/Real/suv-Red.asset
+  s_f65a1eedb9a4e2::t_f9f9691bb4f79e 1-167
+Assets/Resources/Models/Real/suv-Red.asset.meta
+  s_f65a1eedb9a4e2::t_636ce920a8f8e1 1-8
+Assets/Resources/Models/Real/suv-WheelFL.asset
+  s_f65a1eedb9a4e2::t_66258e260c4bcd 1-167
+Assets/Resources/Models/Real/suv-WheelFL.asset.meta
+  s_f65a1eedb9a4e2::t_ce5e1f152659f9 1-8
+Assets/Resources/Models/Real/suv-WheelFR.asset
+  s_f65a1eedb9a4e2::t_d6c470f6ed0a76 1-167
+Assets/Resources/Models/Real/suv-WheelFR.asset.meta
+  s_f65a1eedb9a4e2::t_16ddf20938cc6c 1-8
+Assets/Resources/Models/Real/suv-WheelRL.asset
+  s_f65a1eedb9a4e2::t_23a1f7fed88501 1-167
+Assets/Resources/Models/Real/suv-WheelRL.asset.meta
+  s_f65a1eedb9a4e2::t_b4b43232d8dc0f 1-8
+Assets/Resources/Models/Real/suv-WheelRR.asset.meta
+  s_f65a1eedb9a4e2::t_3a227b2ca7f79f 1-8
+Assets/Resources/Models/Real/suv.mat
+  s_f65a1eedb9a4e2::t_e2a51ee591be71 1-43
+Assets/Resources/Models/Real/suv.mat.meta
+  s_f65a1eedb9a4e2::t_aac1397d342210 1-8
+Assets/Resources/Models/Real/suv.png.meta
+  s_f65a1eedb9a4e2::t_d7fb4603296489 2-3,6-140
+Assets/Resources/Models/Real/suv.prefab
+  s_f65a1eedb9a4e2::t_6f49e91f4192d8 1-642
+Assets/Resources/Models/Real/suv.prefab.meta
+  s_f65a1eedb9a4e2::t_d80b5f666e5932 1-7
+Assets/Resources/Models/Real/swat-Body.asset
+  s_f65a1eedb9a4e2::t_bf36531c594a0b 1-167
+Assets/Resources/Models/Real/swat-Body.asset.meta
+  s_f65a1eedb9a4e2::t_7408e5c45f2942 1-8
+Assets/Resources/Models/Real/swat-WheelFL.asset
+  s_f65a1eedb9a4e2::t_80760c868bc596 1-167
+Assets/Resources/Models/Real/swat-WheelFL.asset.meta
+  s_f65a1eedb9a4e2::t_a9e03b0aff5e65 1-8
+Assets/Resources/Models/Real/swat-WheelFR.asset
+  s_f65a1eedb9a4e2::t_ed716d52f72d13 1-167
+Assets/Resources/Models/Real/swat-WheelFR.asset.meta
+  s_f65a1eedb9a4e2::t_288e6dc8f99058 1-8
+Assets/Resources/Models/Real/swat-WheelRL.asset
+  s_f65a1eedb9a4e2::t_475b5276e499aa 1-167
+Assets/Resources/Models/Real/swat-WheelRL.asset.meta
+  s_f65a1eedb9a4e2::t_c01cdddd97df84 1-8
+Assets/Resources/Models/Real/swat-WheelRR.asset
+  s_f65a1eedb9a4e2::t_e1a5205e2efb01 1-167
+Assets/Resources/Models/Real/swat-WheelRR.asset.meta
+  s_f65a1eedb9a4e2::t_2ead72a50c7f9f 1-8
+Assets/Resources/Models/Real/swat.mat
+  s_f65a1eedb9a4e2::t_0716a02f113ba6 1-43
+Assets/Resources/Models/Real/swat.mat.meta
+  s_f65a1eedb9a4e2::t_0b992a7f9fd388 1-8
+Assets/Resources/Models/Real/swat.png.meta
+  s_f65a1eedb9a4e2::t_992162f9d137a4 2-3,6-140
+Assets/Resources/Models/Real/swat.prefab
+  s_f65a1eedb9a4e2::t_ed05c65089095b 1-468
+Assets/Resources/Models/Real/swat.prefab.meta
+  s_f65a1eedb9a4e2::t_0dc1bae669dd22 1-7
+Assets/Resources/Models/Real/taxi-Body.asset
+  s_f65a1eedb9a4e2::t_b1cad772bfc07d 1-167
+Assets/Resources/Models/Real/taxi-Body.asset.meta
+  s_f65a1eedb9a4e2::t_bf2688a5a9045e 1-8
+Assets/Resources/Models/Real/taxi-WheelFL.asset
+  s_f65a1eedb9a4e2::t_bc58ce1656595c 1-167
+Assets/Resources/Models/Real/taxi-WheelFL.asset.meta
+  s_f65a1eedb9a4e2::t_ba4820d77f6811 1-8
+Assets/Resources/Models/Real/taxi-WheelFR.asset
+  s_f65a1eedb9a4e2::t_1cd26fc7b27cfc 1-167
+Assets/Resources/Models/Real/taxi-WheelFR.asset.meta
+  s_f65a1eedb9a4e2::t_275f24f5e29165 1-8
+Assets/Resources/Models/Real/taxi-WheelRL.asset
+  s_f65a1eedb9a4e2::t_23f00227ad8ec5 1-167
+Assets/Resources/Models/Real/taxi-WheelRL.asset.meta
+  s_f65a1eedb9a4e2::t_b93f5aa16a3047 1-8
+Assets/Resources/Models/Real/taxi-WheelRR.asset
+  s_f65a1eedb9a4e2::t_e5c56ab660f7b2 1-167
+Assets/Resources/Models/Real/taxi-WheelRR.asset.meta
+  s_f65a1eedb9a4e2::t_4ca48e6676d1ea 1-8
+Assets/Resources/Models/Real/taxi.mat
+  s_f65a1eedb9a4e2::t_482592e4b5aa58 1-43
+Assets/Resources/Models/Real/taxi.mat.meta
+  s_f65a1eedb9a4e2::t_0ee2e39a86010c 1-8
+Assets/Resources/Models/Real/taxi.png.meta
+  s_f65a1eedb9a4e2::t_d138ddec3068bc 1-143
+Assets/Resources/Models/Real/taxi.prefab
+  s_f65a1eedb9a4e2::t_ddfb3f218bec4e 1-468
+Assets/Resources/Models/Real/taxi.prefab.meta
+  s_f65a1eedb9a4e2::t_eb186dd876fbec 1-7
+Assets/Resources/Models/Real/van-Body.asset
+  s_f65a1eedb9a4e2::t_852d5c9068294d 1-167
+Assets/Resources/Models/Real/van-Body.asset.meta
+  s_f65a1eedb9a4e2::t_c2857c8f54cb04 1-8
+Assets/Resources/Models/Real/van-WheelFL.asset
+  s_f65a1eedb9a4e2::t_989acd88a5d0e5 1-167
+Assets/Resources/Models/Real/van-WheelFL.asset.meta
+  s_f65a1eedb9a4e2::t_0195d3dae8e042 1-8
+Assets/Resources/Models/Real/van-WheelFR.asset
+  s_f65a1eedb9a4e2::t_affe1c60da230a 1-167
+Assets/Resources/Models/Real/van-WheelFR.asset.meta
+  s_f65a1eedb9a4e2::t_4202ecc139ed65 1-8
+Assets/Resources/Models/Real/van-WheelRL.asset
+  s_f65a1eedb9a4e2::t_04cde7114fae63 1-167
+Assets/Resources/Models/Real/van-WheelRL.asset.meta
+  s_f65a1eedb9a4e2::t_3b07c468a5c222 1-8
+Assets/Resources/Models/Real/van-WheelRR.asset
+  s_f65a1eedb9a4e2::t_f3a7212d3b9144 1-167
+Assets/Resources/Models/Real/van-WheelRR.asset.meta
+  s_f65a1eedb9a4e2::t_9a4730bfeb80bd 1-8
+Assets/Resources/Models/Real/van.mat
+  s_f65a1eedb9a4e2::t_3ee2df40c9e2a4 1-43
+Assets/Resources/Models/Real/van.mat.meta
+  s_f65a1eedb9a4e2::t_6e3a8c56a447ee 1-8
+Assets/Resources/Models/Real/van.png.meta
+  s_f65a1eedb9a4e2::t_ca91e789b7f385 1-143
+Assets/Resources/Models/Real/van.prefab
+  s_f65a1eedb9a4e2::t_987018609f62a4 1-468
+Assets/Resources/Models/Real/van.prefab.meta
+  s_f65a1eedb9a4e2::t_e25ea4d385e32d 1-7
+Assets/Scripts/Cars/CarModel.cs
+  s_f65a1eedb9a4e2::t_4fe95d66569df4 32,35,38,60,62-70,158-159,161,174-176
+Assets/Scripts/Cars/RealCar.cs
+  s_f65a1eedb9a4e2::t_d554576cd67f2d 7-8,10,12,14-15,17-27
+Assets/Scripts/Cars/RealCar.cs.meta
+  s_f65a1eedb9a4e2::t_4c981c4e1ab990 2
+Assets/Scripts/Editor/CarBaker.cs
+  s_f65a1eedb9a4e2::t_ce8246c3cdb03f 9,11-13,19,42-43,45-64,66-74,76,78,82,87,90-91,101-105,112-120,126,128-129,132-142,144,148,152-154,165,167-168,170,179,181-182,190,195,200-201,203,205,222-239
+Assets/Scripts/Editor/LookShot.cs
+  s_f65a1eedb9a4e2::t_261e3c4367b48f 81,91,93-109
+Assets/Scripts/Editor/SurfaceBaker.cs
+  s_f65a1eedb9a4e2::t_3fd7adf363b5a5 7
+Assets/Scripts/World/Traffic.cs
+  s_f65a1eedb9a4e2::t_41d9df6d123b21 26,88-89
+Assets/Shaders/ChaseWorld.shader
+  s_f65a1eedb9a4e2::t_cec9fa1b01d249 174
+CREDITS.md
+  s_f65a1eedb9a4e2::t_f67b213a47e25e 3-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "276639f6e97f338a860771bfe73f9ba2bd3568b3",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
