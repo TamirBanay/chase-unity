@@ -1,0 +1,29 @@
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_6151c4a371ad80 123-126
+Assets/Scripts/Editor/LookShot.cs
+  s_f65a1eedb9a4e2::t_d7a2ccf57f5f87 59-65,105-118
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_3520aa3b38a8f5 65,232-242,329-330,1205-1211,1443
+Assets/Scripts/World/CameraFollow.cs
+  s_f65a1eedb9a4e2::t_f9125826317bf4 102-104
+Assets/Scripts/World/CityBuilder.cs
+  s_f65a1eedb9a4e2::t_3ad03c8fc6eaf9 200,232-234,242
+Assets/Shaders/ChaseWorld.shader
+  s_f65a1eedb9a4e2::t_21746f4d1e0e98 42-54,175-177,392-393,398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "fbfba23123cafdab33b134472a10e1ac6be497aa",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
