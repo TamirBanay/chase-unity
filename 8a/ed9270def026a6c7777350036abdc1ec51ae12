@@ -1,0 +1,87 @@
+Assets/Resources/ChaseBase.mat
+  s_f65a1eedb9a4e2::t_d81908cbe451d9 24,33,38-42,45-46,48-49
+Assets/Resources/ChaseRoad.mat
+  s_f65a1eedb9a4e2::t_272b04e73109cd 1-39
+Assets/Resources/ChaseRoad.mat.meta
+  s_f65a1eedb9a4e2::t_5f837c15aa1419 1-8
+Assets/Resources/ChaseSoft.mat
+  s_f65a1eedb9a4e2::t_ad98e54ff73800 1-34
+Assets/Resources/ChaseSoft.mat.meta
+  s_f65a1eedb9a4e2::t_6f73d84f736389 1-8
+Assets/Resources/World.meta
+  s_f65a1eedb9a4e2::t_0f9bfa7142e146 1-8
+Assets/Resources/World/Road.png.meta
+  s_f65a1eedb9a4e2::t_a8585f392647be 1-143
+Assets/Scripts/Cars/CarModel.cs
+  s_f65a1eedb9a4e2::t_e8607f5340bd26 55-60,63-70
+Assets/Scripts/Cars/Helicopter.cs
+  s_f65a1eedb9a4e2::t_c0963ffa0eca24 42-43,76,78
+Assets/Scripts/Cars/PlayerCar.cs
+  s_f65a1eedb9a4e2::t_5bde7ff8ea0604 65,82,89-90,181,183-184,209,211
+Assets/Scripts/Cars/PoliceCar.cs
+  s_f65a1eedb9a4e2::t_28d6fe4c26bcbb 166-167,170,182-195
+Assets/Scripts/Editor/LookShot.cs
+  s_f65a1eedb9a4e2::t_065856f71a6697 1-95
+Assets/Scripts/Editor/LookShot.cs.meta
+  s_f65a1eedb9a4e2::t_0573167ccdae08 1-2
+Assets/Scripts/Editor/RoadBaker.cs
+  s_f65a1eedb9a4e2::t_8e28a7842adf0f 1-127
+Assets/Scripts/Editor/RoadBaker.cs.meta
+  s_f65a1eedb9a4e2::t_017bd7d871260e 1-2
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_852b7b4446ad4f 1180-1181
+Assets/Scripts/World/CityBuilder.cs
+  s_f65a1eedb9a4e2::t_9a6cb3e5fc2b51 13-17,45,49-54,61-62,154-155,169-173,180-184,191-195,215-246,279,282-283,325,327,337-340
+Assets/Scripts/World/Debris.cs
+  s_f65a1eedb9a4e2::t_07ba09f68bd8e2 18,21
+Assets/Scripts/World/Effects.cs
+  s_f65a1eedb9a4e2::t_561e2474877a36 6,11-14,23,28-62,79,83,100,111,114-115,117-140,159
+Assets/Scripts/World/Look.cs
+  s_f65a1eedb9a4e2::t_402172b3e01f70 24,30-31,33,35,53-55,58-60,67
+Assets/Scripts/World/ModelLibrary.cs
+  s_f65a1eedb9a4e2::t_bf1e46befcbf4a 156-158
+Assets/Scripts/World/Objectives.cs
+  s_f65a1eedb9a4e2::t_24635a2e9cb798 124-130
+Assets/Scripts/World/PowerUps.cs
+  s_f65a1eedb9a4e2::t_e1629db8471dd8 60-62
+Assets/Scripts/World/Prims.cs
+  s_f65a1eedb9a4e2::t_2ec3a6d48a6e7f 43-84
+Assets/Scripts/World/SmokeTrail.cs
+  s_f65a1eedb9a4e2::t_e0e9c94311787c 12,18-19,28,39
+Assets/Scripts/World/Traffic.cs
+  s_f65a1eedb9a4e2::t_f9d31cf83f787d 88-94
+Assets/Scripts/World/Weather.cs
+  s_f65a1eedb9a4e2::t_dbcfd4079c1606 22,32-42,48-49,51-52,54-55,61-62,64-66,74-81,108-109
+Assets/Settings/Chase_RPAsset.asset
+  s_f65a1eedb9a4e2::t_ec6a49e87d0feb 1-138
+Assets/Settings/Chase_RPAsset.asset.meta
+  s_f65a1eedb9a4e2::t_ef736730d12cc3 1-8
+Assets/Shaders.meta
+  s_f65a1eedb9a4e2::t_177bc48083a5bd 1-8
+Assets/Shaders/ChaseSoft.shader
+  s_f65a1eedb9a4e2::t_06bdf106445cfc 1-61
+Assets/Shaders/ChaseSoft.shader.meta
+  s_f65a1eedb9a4e2::t_d22c2102294ea5 1-9
+Assets/Shaders/ChaseWorld.shader
+  s_f65a1eedb9a4e2::t_051e72cde25fdb 1-227
+Assets/Shaders/ChaseWorld.shader.meta
+  s_f65a1eedb9a4e2::t_1cf3f58809fb5e 1-9
+ProjectSettings/QualitySettings.asset
+  s_f65a1eedb9a4e2::t_6503d36a967451 50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "8aed9270def026a6c7777350036abdc1ec51ae12",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
