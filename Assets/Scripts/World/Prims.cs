@@ -40,7 +40,7 @@ namespace Chase
             return g;
         }
 
-        public enum SoftShape { Disc, Ring, Beam, Puff, Box }
+        public enum SoftShape { Disc, Ring, Beam, Puff, Box, Wash }
         static Material softMat;
         static readonly Dictionary<(Color, SoftShape, bool), Material> softCache = new Dictionary<(Color, SoftShape, bool), Material>();
 
@@ -70,16 +70,28 @@ namespace Chase
             return g;
         }
 
-        static readonly Dictionary<(Color, float, float), Material> patterns = new Dictionary<(Color, float, float), Material>();
+        static readonly Dictionary<(string, Color, float, float), Material> surfaces = new Dictionary<(string, Color, float, float), Material>();
 
-        /// <summary>The base material with a ground pattern (1 paving stones, 2 grass) or another shine.</summary>
-        public static Material PatternMat(Color c, float pattern, float smoothness = .15f)
+        /// <summary>
+        /// A photo texture (Resources/World) laid out in world units, 'tile' units per copy, so boxes of any size show it
+        /// unstretched. 'joints' draws paving joints that far apart.
+        /// </summary>
+        public static Material Surface(string texture, Color tint, float tile, float smoothness = .15f, float joints = 0f)
         {
-            if (patterns.TryGetValue((c, pattern, smoothness), out var m)) return m;
-            m = new Material(Mat(c)) { enableInstancing = true };
-            m.SetFloat("_Pattern", pattern);
+            if (surfaces.TryGetValue((texture, tint, tile, joints), out var m)) return m;
+            m = new Material(Mat(tint)) { enableInstancing = true, mainTexture = Resources.Load<Texture2D>("World/" + texture) };
+            m.SetFloat("_WorldTile", tile);
+            m.SetFloat("_Joints", joints);
             m.SetFloat("_Smoothness", smoothness);
-            return patterns[(c, pattern, smoothness)] = m;
+            return surfaces[(texture, tint, tile, joints)] = m;
+        }
+
+        /// <summary>A box with a given material.</summary>
+        public static GameObject Solid(Transform parent, Vector3 pos, Vector3 size, Material m, PrimitiveType type = PrimitiveType.Cube)
+        {
+            var g = Box(parent, pos, size, Color.white, type);
+            g.GetComponent<Renderer>().sharedMaterial = m;
+            return g;
         }
 
         public static Material Mat(Color c)

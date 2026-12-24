@@ -29,11 +29,15 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AlphaSmooth: 1
     - _Building: 0
+    - _Joints: 0
     - _Pattern: 0
+    - _Road: 1
     - _Smoothness: 0.15
+    - _Vehicle: 0
+    - _WorldTile: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _Facade: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

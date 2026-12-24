@@ -19,7 +19,6 @@ namespace Chase
         public static float Grip => Current == WeatherKind.Rain ? .88f : 1f;
 
         static Light sun;
-        static Material lampPool; // the light under every street lamp: one material, so the weather can turn them all on
         static Light headlight;
         static GameObject beams; // the night headlights, parented to the player's car
 
@@ -29,37 +28,27 @@ namespace Chase
             return r < .55f ? WeatherKind.Clear : r < .8f ? WeatherKind.Rain : WeatherKind.Night;
         }
 
-        /// <summary>The pool of light on the road under a street lamp. Off by day, faint in rain, bright at night.</summary>
-        public static Material LampPool
-        {
-            get
-            {
-                if (!lampPool) lampPool = new Material(Prims.SoftMat(Color.clear, Prims.SoftShape.Disc, true)) { name = "Lamp pool" };
-                return lampPool;
-            }
-        }
-
-        /// <summary>Sets the light, the haze, the mirrored sky and the wetness for a weather.</summary>
+        /// <summary>Sets the light, the haze, the mirrored sky and the wetness for a weather. It is always evening here.</summary>
         public static void Apply(WeatherKind kind, Transform player = null)
         {
             Current = kind;
             switch (kind)
             {
-                case WeatherKind.Rain: // a cold storm; the roads are mirrors
-                    Set(.8f, "#bcd2ee", "#6d88ab", "#56667f", "#2c303c", "#5a6b82", 58f, 150f, "#4f6886", "#9fb6cf", wet: 1f, night: .6f, lamp: 1f);
+                case WeatherKind.Rain: // a storm at night: black mirrors for roads
+                    Set(.9f, "#a9bfe0", "#5a6d8c", "#46566f", "#262b35", "#27344a", 45f, 130f, "#2a3a52", "#7f6a58", wet: 1f, night: 1f, lamp: "#ffb469", 7f);
                     break;
-                case WeatherKind.Night: // deep blue, lit by windows, lamps and sirens
-                    Set(.5f, "#7f9cff", "#33467e", "#2b3560", "#1b1c33", "#141b3a", 50f, 140f, "#1c2756", "#4a4a8c", wet: .35f, night: 1f, lamp: 1.5f);
+                case WeatherKind.Night: // clear and deep blue
+                    Set(1.1f, "#8fabf0", "#4a5f96", "#3a4a78", "#20263c", "#182242", 55f, 150f, "#16224a", "#6a4a50", wet: .55f, night: 1f, lamp: "#ffa85a", 7f);
                     break;
-                default: // a golden late afternoon with cool shadows
-                    Set(2f, "#ffdcae", "#86b0ee", "#8d98b8", "#66564c", "#c4cad6", 70f, 175f, "#5f9be0", "#f3dcc0", wet: 0f, night: 0f, lamp: 0f);
+                default: // the last light after sunset: orange low in the sky, blue above
+                    Set(1.7f, "#ffb98c", "#6f86b8", "#6d6c8a", "#3b3638", "#5d5a6e", 60f, 165f, "#4a6698", "#b89a90", wet: .35f, night: .75f, lamp: "#ffb870", 4.5f);
                     break;
             }
-            Headlights(player, kind == WeatherKind.Night);
+            Headlights(player, true);
         }
 
         static void Set(float intensity, string sunHex, string skyHex, string equatorHex, string groundHex, string fogHex, float start, float end,
-                        string mirrorTop, string mirrorLow, float wet, float night, float lamp)
+                        string mirrorTop, string mirrorLow, float wet, float night, string lamp, float lampPower)
         {
             if (!sun)
                 foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -74,11 +63,9 @@ namespace Chase
             // read by Shaders/ChaseWorld
             Shader.SetGlobalColor("_ChaseSkyTop", Prims.Hex(mirrorTop).linear);
             Shader.SetGlobalColor("_ChaseSkyLow", Prims.Hex(mirrorLow).linear);
+            Shader.SetGlobalColor("_ChaseLamp", Prims.Hex(lamp).linear * lampPower);
             Shader.SetGlobalFloat("_ChaseWet", wet);
             Shader.SetGlobalFloat("_ChaseNight", night);
-            var warm = Prims.Hex("#ffb45e") * lamp;
-            warm.a = lamp > 0f ? .6f : 0f;
-            LampPool.SetColor("_Color", warm);
         }
 
         /// <summary>

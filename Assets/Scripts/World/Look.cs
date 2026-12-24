@@ -28,7 +28,7 @@ namespace Chase
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = .82f;
-            sun.transform.rotation = Quaternion.Euler(46f, -42f, 0f);
+            sun.transform.rotation = Quaternion.Euler(38f, -48f, 0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.fog = true; // a haze far up the screen gives depth to the tilted view
             RenderSettings.fogMode = FogMode.Linear;
@@ -47,24 +47,24 @@ namespace Chase
             volume.sharedProfile = profile;
 
             var tone = profile.Add<Tonemapping>(true);
-            tone.mode.Override(TonemappingMode.Neutral);
+            tone.mode.Override(TonemappingMode.ACES);
 
             var bloom = profile.Add<Bloom>(true);
-            bloom.threshold.Override(1f);
-            bloom.intensity.Override(.9f);
-            bloom.scatter.Override(.68f);
+            bloom.threshold.Override(.95f);
+            bloom.intensity.Override(.75f);
+            bloom.scatter.Override(.72f);
 
             var color = profile.Add<ColorAdjustments>(true);
-            color.saturation.Override(12f);
-            color.contrast.Override(16f);
-            color.postExposure.Override(.2f);
+            color.saturation.Override(-4f);
+            color.contrast.Override(8f);
+            color.postExposure.Override(.75f);
 
-            var lift = profile.Add<LiftGammaGain>(true); // warm highlights, cool shadows
-            lift.lift.Override(new Vector4(.96f, .98f, 1.04f, 0f));
+            var lift = profile.Add<LiftGammaGain>(true); // film grading: teal shadows, warm highlights
+            lift.lift.Override(new Vector4(.94f, 1f, 1.05f, 0f));
             lift.gain.Override(new Vector4(1.04f, 1.01f, .96f, 0f));
 
             var vignette = profile.Add<Vignette>(true);
-            vignette.intensity.Override(.28f);
+            vignette.intensity.Override(.34f);
             vignette.smoothness.Override(.45f);
         }
     }

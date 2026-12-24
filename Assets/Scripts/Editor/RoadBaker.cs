@@ -7,7 +7,7 @@ namespace Chase.EditorTools
     /// Draws the road texture (Resources/World/Road.png): 2 x 2 city cells of asphalt with lane lines, crossings, stop lines,
     /// cracks, repairs and manholes. It tiles, with a junction at each cell corner, so one ground quad shows the whole city.
     /// Alpha is smoothness: puddles are smooth, so they shine in the rain.
-    ///   Unity -batchmode -quit -projectPath . -executeMethod Chase.EditorTools.RoadBaker.Bake
+    ///   Unity -batchmode -quit -projectPath . -executeMethod Chase.EditorTools.SurfaceBaker.Bake (it calls this)
     /// </summary>
     public static class RoadBaker
     {
@@ -15,7 +15,9 @@ namespace Chase.EditorTools
         const float World = Cells * Cfg.Cell, PerPixel = World / Size;
         const string Path = "Assets/Resources/World/Road.png";
 
-        [MenuItem("Chase/Bake road texture")]
+        /// <summary>A photo of asphalt, laid over the drawn road (set by SurfaceBaker).</summary>
+        public static Texture2D Asphalt;
+
         public static void Bake()
         {
             var px = new Color[Size * Size];
@@ -64,12 +66,14 @@ namespace Chase.EditorTools
             float crack = Mathf.Abs(Noise(x + 5f, z + 17f, 14) - .5f);
             if (crack < .006f && broad > .5f) v -= .07f;
 
-            var c = new Color(v * .98f, v, v * 1.07f);
+            if (Asphalt) v *= Mathf.Clamp(1f + (Asphalt.GetPixelBilinear(x / 8f, z / 8f).grayscale / .33f - 1f) * 1.6f, .5f, 1.7f);
+            v *= .62f; // wet asphalt is nearly black
+            var c = new Color(v * .97f, v, v * 1.05f);
             float smooth = .22f + .6f * Mathf.SmoothStep(0f, 1f, (Noise(x + 23f, z + 7f, 7) - .56f) / .12f); // puddles
 
             // paint, worn away in places
-            float wear = Mathf.Lerp(.78f, 1f, Mathf.SmoothStep(0f, 1f, (Noise(x, z, 130) - .25f) / .35f));
-            var white = new Color(.88f, .88f, .85f); var yellow = new Color(.95f, .70f, .16f);
+            float wear = Mathf.Lerp(.45f, 1f, Mathf.SmoothStep(0f, 1f, (Noise(x, z, 130) - .25f) / .35f));
+            var white = new Color(.66f, .67f, .66f); var yellow = new Color(.72f, .5f, .13f);
             float w = 0f, ye = 0f;
             if (onX && !onZ) Lines(ax, az, dx * dz < 0f, ref w, ref ye);
             if (onZ && !onX) Lines(az, ax, dx * dz > 0f, ref w, ref ye);

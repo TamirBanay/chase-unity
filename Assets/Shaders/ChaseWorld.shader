@@ -1,6 +1,9 @@
 // The whole city: roads, buildings, cars, pavement. One light shader made for phones.
-// Sun with soft shadows, sky ambient, darker walls near the street, a sky reflection drawn from two colours
-// (no reflection probe), windows that light up at night, and wet roads in the rain.
+// - Moon or sun with soft shadows, and sky ambient.
+// - Every street lamp lights what is near it. There are no real lights: lamps stand on a grid, so each pixel can work out
+//   where its nearest lamp is (keep LAMP_ in step with CityBuilder.LampHead).
+// - Wet asphalt mirrors the lamps in long streaks, and the sky.
+// - Facades are photos laid out in world units, so a building that is lowered loses floors instead of being squashed.
 // Weather.cs sets the _Chase... globals.
 Shader "Chase/World"
 {
@@ -9,10 +12,11 @@ Shader "Chase/World"
         [MainTexture] _BaseMap("Texture", 2D) = "white" {}
         [MainColor] _BaseColor("Colour", Color) = (1,1,1,1)
         _Smoothness("Smoothness", Range(0,1)) = .15
-        _AlphaSmooth("Smoothness from texture alpha", Float) = 0
-        _Building("Building: street shading, neutral roof, windows", Float) = 0
-        _Car("Car: always a little brighter than the street", Float) = 0
-        _Pattern("0 none, 1 paving stones, 2 grass", Float) = 0
+        _Road("The road: smoothness and puddles from alpha", Float) = 0
+        _WorldTile("World units per texture tile; 0 uses the mesh UV", Float) = 0
+        _Joints("Paving joints, units apart; 0 none", Float) = 0
+        _Facade("Facade: columns, rows, tile width, tile height", Vector) = (0,0,0,0)
+        _Vehicle("Car: colours and surface kinds in the vertices", Float) = 0
     }
     SubShader
     {
@@ -23,11 +27,12 @@ Shader "Chase/World"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST;
             half4 _BaseColor;
+            float4 _Facade;
             half _Smoothness;
-            half _AlphaSmooth;
-            half _Building;
-            half _Pattern;
-            half _Car;
+            half _Road;
+            float _WorldTile;
+            float _Joints;
+            half _Vehicle;
         CBUFFER_END
         ENDHLSL
 
@@ -46,14 +51,19 @@ Shader "Chase/World"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
             TEXTURE2D(_BaseMap); SAMPLER(sampler_BaseMap);
-            half4 _ChaseSkyTop, _ChaseSkyLow;
+            half4 _ChaseSkyTop, _ChaseSkyLow, _ChaseLamp;
             half _ChaseWet, _ChaseNight;
+
+            #define LAMP_CELL 20.0
+            #define LAMP_AT 2.6
+            #define LAMP_Y 4.6
 
             struct Attributes
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
                 float2 uv : TEXCOORD0;
+                half4 color : COLOR;
                 UNITY_VERTEX_INPUT_INSTANCE_ID
             };
             struct Varyings
@@ -63,6 +73,7 @@ Shader "Chase/World"
                 float3 positionWS : TEXCOORD1;
                 half3 normalWS : TEXCOORD2;
                 half fog : TEXCOORD3;
+                half4 color : TEXCOORD4;
             };
 
             Varyings Vert(Attributes v)
@@ -74,6 +85,7 @@ Shader "Chase/World"
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 o.uv = TRANSFORM_TEX(v.uv, _BaseMap);
                 o.fog = ComputeFogFactor(o.positionCS.z);
+                o.color = v.color;
                 return o;
             }
 
@@ -83,104 +95,148 @@ Shader "Chase/World"
                 p += dot(p, p.yx + 33.33);
                 return frac((p.x + p.y) * p.x);
             }
-            float Noise(float2 p)
+
+            half3 RoomLight(float k) // warm bulbs, office white, now and then a blue screen
             {
-                float2 i = floor(p), f = frac(p);
-                f = f * f * (3 - 2 * f);
-                return lerp(lerp(Hash(i), Hash(i + float2(1,0)), f.x), lerp(Hash(i + float2(0,1)), Hash(i + float2(1,1)), f.x), f.y);
+                half3 c = lerp(half3(1, .58, .22), half3(1, .82, .56), frac(k * 17));
+                c = lerp(c, half3(.72, .86, 1), step(.72, frac(k * 31)));
+                return lerp(c, half3(.25, .5, 1), step(.93, frac(k * 47)));
+            }
+
+            half3 Neon(float k)
+            {
+                k = frac(k * 7.7) * 5;
+                return k < 1 ? half3(1, .12, .34) : k < 2 ? half3(.08, .75, 1) : k < 3 ? half3(1, .5, .08) : k < 4 ? half3(.55, .2, 1) : half3(.95, .95, 1);
             }
 
             half4 Frag(Varyings i) : SV_Target
             {
-                half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv);
-                half3 albedo = tex.rgb * _BaseColor.rgb;
+                float3 p = i.positionWS;
                 half3 n = normalize(i.normalWS);
-                half3 view = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                half up = saturate(n.y * 4 - 3);          // 1 on flat tops
-                half smooth = _Smoothness;
-                half ao = 1;
-                half3 glow = 0;
-                half pane = 0;
+                half3 view = GetWorldSpaceNormalizeViewDir(p);
+                half3 an = abs(n);
+                bool top = an.y > .6;
+                float2 flat2 = top ? p.xz : an.x > an.z ? p.zy : p.xy;
+                half smooth = _Smoothness, ao = 1, mirrorBoost = 0;
+                half3 glow = 0, albedo;
 
-                if (_AlphaSmooth > .5)
+                if (_Vehicle > .5)
                 {
-                    // the road: dry it is matt; wet it is dark and shiny, most of all in the puddles
-                    half puddle = smoothstep(.45, .8, tex.a);
-                    smooth = lerp(tex.a * .35, lerp(.72, .96, puddle), _ChaseWet);
-                    albedo *= lerp(1, lerp(.62, .42, puddle), _ChaseWet);
-                    float2 r = i.positionWS.xz * 2.2;
-                    half2 ripple = half2(sin(r.x * 3.1 + _Time.y * 9 + sin(r.y * 2.3) * 2), cos(r.y * 2.9 - _Time.y * 8 + sin(r.x * 2.7) * 2));
-                    n = normalize(n + half3(ripple.x, 0, ripple.y) * .035 * _ChaseWet);
+                    half kind = i.color.a;
+                    albedo = i.color.rgb;
+                    if (kind > .9)      { smooth = .88; mirrorBoost = .10; }           // paint
+                    else if (kind > .7) { smooth = .12; }                              // rubber
+                    else if (kind > .5) { smooth = .95; mirrorBoost = .30; }           // glass
+                    else if (kind > .3) { smooth = .8;  mirrorBoost = .30; }           // chrome
+                    else                { smooth = .5; glow = albedo * (kind > .1 ? 3.2 : 2.2); } // lamps
+                    ao = lerp(.55, 1, saturate((p.y - .1) * 1.6));
                 }
-                else if (_Pattern > 1.5 && up > .5)
+                else if (_Facade.x > 0 && !top)
                 {
-                    float2 p = i.positionWS.xz;           // grass: mowing stripes and soft patches
-                    albedo *= .9 + .1 * step(.5, frac((p.x + p.y) * .22)) + .22 * (Noise(p * .7) - .5) + .16 * (Noise(p * 5) - .5);
-                }
-                else if (_Pattern > .5 && up > .5)
-                {
-                    float2 p = i.positionWS.xz / 1.25;    // paving stones: joints, and each stone a little different
-                    float2 w = max(fwidth(p), 1e-4), d = abs(frac(p) - .5);
-                    float2 joint = saturate((d - .47) / w + .5) * saturate(.25 / max(w.x, w.y));
-                    albedo *= (.94 + .12 * Hash(floor(p) + 71)) * (1 - .22 * max(joint.x, joint.y));
-                    smooth = lerp(smooth, .6, _ChaseWet);
-                    albedo *= lerp(1, .72, _ChaseWet);
-                }
+                    float2 block = floor(p.xz / LAMP_CELL);
+                    float seed = Hash(block * 3.7 + 11);
+                    float2 uv = float2(flat2.x + floor(seed * 9) * _Facade.z / _Facade.x, flat2.y) / _Facade.zw;
+                    half4 wall = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+                    albedo = wall.rgb * lerp(_BaseColor.rgb, 1, wall.a);
+                    half glass = wall.a;
+                    float2 room = floor(uv * _Facade.xy);
+                    // whole floors tend to be on or off together
+                    float r = Hash(room + block * 5 + an.x * 50), storey = Hash(float2(room.y, block.x + block.y * 7) + 90);
+                    half on = step(1 - _ChaseNight * lerp(.12, .62, storey), r);
+                    half3 lamp = RoomLight(Hash(room * 3.1 + 7)) * lerp(.35, 1, _ChaseNight);
+                    half below = frac(uv.y * _Facade.y);              // brighter near the ceiling
+                    glow = glass * on * lamp * (albedo * 5.5 + .10) * (.45 + .9 * below) * (.6 + .8 * frac(r * 61));
+                    smooth = lerp(.2, .95, glass);
+                    mirrorBoost = glass * .22 * (1 - on);
+                    ao = lerp(.45, 1, saturate(p.y / 9));
 
-                if (_Building > .5)
-                {
-                    // darker toward the street, like light that can't reach down between houses
-                    ao = lerp(.5, 1, saturate(i.positionWS.y / 7));
-                    // roofs: greyer, so a street of coloured houses isn't a sheet of colour from above
-                    half grey = dot(albedo, half3(.3, .59, .11));
-                    albedo = lerp(albedo, lerp(grey.xxx, half3(.42, .43, .46), .55), up * .72);
-
-                    // window glass: the light-blue colours of the building kit's atlas
-                    half glass = step(.625, i.uv.x) * step(i.uv.x, .75) * step(.5, i.uv.y) * step(i.uv.y, .75) * (1 - up);
-                    if (glass > .5)
+                    if (p.y < 3.05) // the street level: lit shop windows under a sign
                     {
-                        float3 q = floor(i.positionWS * float3(.62, .5, .62) + n * .5);
-                        float room = Hash(q.xz * 7.3 + q.y * 19.1 + 40);
-                        half3 lamp = lerp(half3(1, .62, .25), half3(1, .86, .58), frac(room * 17));
-                        lamp = lerp(lamp, half3(.45, .8, 1), step(.9, frac(room * 31)));
-                        half on = step(.42, room) * _ChaseNight;
-                        albedo = lerp(half3(.10, .19, .30), half3(.05, .06, .09), on);
-                        smooth = .85;
-                        pane = .38 * (1 - on);
-                        glow = lamp * on * (1.1 + 1.1 * frac(room * 53));
+                        float shop = floor(flat2.x / 3.9);
+                        float s = Hash(float2(shop, seed * 60) + an.x * 20), x = frac(flat2.x / 3.9);
+                        half open = step(.34, s) * (.25 + .75 * _ChaseNight);
+                        half3 tint = lerp(RoomLight(s), Neon(s), step(.72, frac(s * 23)) * .7);
+                        half edge = step(.05, x) * step(x, .95);
+                        half pane = edge * step(.35, p.y) * step(p.y, 2.2) * step(.035, abs(frac(x * 3) - .5) * -1 + .5);
+                        half goods = .55 + .45 * Hash(floor(float2(flat2.x * 3.2, p.y * 2.6)));
+                        half band = edge * step(2.42, p.y) * step(p.y, 2.96);
+                        half letters = step(.42, Hash(float2(floor(flat2.x * 5.5), shop))) * step(2.54, p.y) * step(p.y, 2.84) * step(.16, x) * step(x, .84);
+                        albedo = half3(.045, .045, .05);
+                        smooth = lerp(.25, .9, pane);
+                        mirrorBoost = pane * .15;
+                        glow = pane * open * tint * goods * lerp(.35, 1.5, saturate(p.y / 2.2)) + band * open * Neon(s) * (.10 + 2.6 * letters);
+                        ao = .7;
+                    }
+                }
+                else
+                {
+                    float2 uv = _WorldTile > 0 ? flat2 / _WorldTile : i.uv;
+                    half4 tex = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, uv);
+                    albedo = tex.rgb * _BaseColor.rgb;
+                    if (_Facade.x > 0) { albedo = dot(albedo, .33).xxx * .5; }
+                    if (_Road > .5)
+                    {
+                        half puddle = smoothstep(.45, .8, tex.a) * _ChaseWet;
+                        smooth = lerp(tex.a * .6 + .15, lerp(.62, .97, puddle), _ChaseWet);
+                        albedo *= lerp(1, lerp(.75, .4, puddle), _ChaseWet);
+                        float2 r = p.xz * 2.2;
+                        half2 ripple = half2(sin(r.x * 3.1 + _Time.y * 9 + sin(r.y * 2.3) * 2), cos(r.y * 2.9 - _Time.y * 8 + sin(r.x * 2.7) * 2));
+                        n = normalize(n + half3(ripple.x, 0, ripple.y) * .007 * _ChaseWet);
+                        mirrorBoost = puddle * .12;
+                    }
+                    else if (_Joints > 0 && top)
+                    {
+                        float2 q = p.xz / _Joints, w = max(fwidth(q), 1e-4), d = abs(frac(q) - .5);
+                        float2 joint = saturate((d - .475) / w + .5) * saturate(.25 / max(w.x, w.y));
+                        albedo *= (.88 + .24 * Hash(floor(q) + 71)) * (1 - .55 * max(joint.x, joint.y));
+                        smooth = lerp(smooth, .7, _ChaseWet);
+                        albedo *= lerp(1, .7, _ChaseWet);
                     }
                 }
 
-                // sun and shadow
-                Light sun = GetMainLight(TransformWorldToShadowCoord(i.positionWS));
+                // moon or sun
+                Light sun = GetMainLight(TransformWorldToShadowCoord(p));
                 half shade = sun.shadowAttenuation * sun.distanceAttenuation;
-                half3 light = sun.color * (saturate(dot(n, sun.direction)) * shade * lerp(1, ao, .5)) + SampleSH(n) * ao;
-
-                light *= 1 + _Car * .22;
-                light += _Car * _ChaseNight * half3(.42, .42, .48); // cars must stand out in the dark
-
+                half3 light = sun.color * (saturate(dot(n, sun.direction)) * shade) + SampleSH(n) * ao;
                 half power = exp2(3 + smooth * 7);
-                half3 h = normalize(sun.direction + view);
-                half3 spec = sun.color * (pow(saturate(dot(n, h)), power) * smooth * smooth * 1.6 * shade);
+                half3 spec = sun.color * (pow(saturate(dot(n, normalize(sun.direction + view))), power) * smooth * smooth * 1.6 * shade);
+                half3 r = reflect(-view, n);
+
+                // the nearest street lamp
+                float2 post = round((p.xz - LAMP_AT) / LAMP_CELL) * LAMP_CELL + LAMP_AT;
+                float3 toLamp = float3(post.x, LAMP_Y, post.y) - p;
+                float dist2 = dot(toLamp, toLamp);
+                half fall = saturate(1 - dist2 / 150); fall *= fall;
+                half3 dir = toLamp * rsqrt(max(dist2, .01));
+                half cone = smoothstep(-.1, .55, dir.y);
+                half3 lampLight = _ChaseLamp.rgb * (fall * cone * (_Vehicle > .5 ? .35 : 1));
+                light += lampLight * (saturate(dot(n, dir)) * 1.15 + .10);
+                spec += lampLight * (pow(saturate(dot(n, normalize(dir + view))), power) * smooth * smooth * 3);
+                if (_Road > .5 && r.y > .05)
+                {
+                    // its mirror image in the wet road, drawn out toward the viewer
+                    float2 q = (p.xz + r.xz * (LAMP_Y / r.y)) - post;
+                    half streak = exp(-q.x * q.x * .9 - q.y * q.y * .045) + .8 * exp(-dot(q, q) * 2.5);
+                    spec += _ChaseLamp.rgb * streak * smooth * smooth * lerp(.05, .3, _ChaseWet);
+                }
 
                 #if defined(_ADDITIONAL_LIGHTS)
                 uint count = GetAdditionalLightsCount();
                 for (uint k = 0u; k < count; k++)
                 {
-                    Light l = GetAdditionalLight(k, i.positionWS);
-                    half3 c = l.color * (l.distanceAttenuation);
+                    Light l = GetAdditionalLight(k, p);
+                    half3 c = l.color * l.distanceAttenuation;
                     light += c * saturate(dot(n, l.direction));
                     spec += c * (pow(saturate(dot(n, normalize(l.direction + view))), power) * smooth * smooth);
                 }
                 #endif
 
-                // the sky mirrored in glass, car paint and wet asphalt
-                half3 r = reflect(-view, n);
-                half3 sky = lerp(_ChaseSkyLow.rgb, _ChaseSkyTop.rgb, saturate(r.y * 1.3));
+                // the sky mirrored in glass, car paint and wet asphalt; the city glows along its horizon
+                half3 sky = lerp(_ChaseSkyLow.rgb, _ChaseSkyTop.rgb, saturate(r.y * 1.25));
                 half fresnel = .04 + .96 * pow(1 - saturate(dot(n, view)), 5);
-                half mirror = saturate(fresnel + .12 * smooth + pane) * smooth;
-
-                half3 color = albedo * light * (1 - mirror) + sky * mirror * lerp(1, ao, .6) + spec + glow;
+                half mirror = saturate(fresnel + mirrorBoost) * smooth;
+                half3 color = albedo * light * (1 - mirror) + sky * mirror * lerp(1, ao, .5) + spec + glow;
+                if (_Vehicle > .5) color += albedo * _ChaseNight * .16 + sky * .05 * pow(1 - saturate(dot(n, view)), 2); // cars stand out from the street
                 return half4(MixFog(color, i.fog), 1);
             }
             ENDHLSL

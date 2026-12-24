@@ -181,7 +181,7 @@ namespace Chase
             parts.blue.sharedMaterial = CarModel.LightMat(CarModel.BlueOn, CarModel.BlueOff, !flash);
             // the siren lights up the road around the car: faint by day, strong at night
             if (!halo)
-                halo = Prims.SoftFlat(parts.model, new Vector3(0f, .06f, 0f), Vector2.one * 13f, HaloMat(true)).GetComponent<Renderer>();
+                halo = Prims.SoftFlat(parts.model, new Vector3(0f, .06f, 0f), new Vector2(13f, 15f), HaloMat(true)).GetComponent<Renderer>();
             halo.sharedMaterial = HaloMat(flash);
             halo.transform.localPosition = new Vector3(flash ? -1.2f : 1.2f, .06f, 0f);
         }
@@ -189,7 +189,7 @@ namespace Chase
         static Material HaloMat(bool red)
         {
             var kind = Weather.Current;
-            float k = kind == WeatherKind.Night ? 2.2f : kind == WeatherKind.Rain ? 1.1f : .5f;
+            float k = kind == WeatherKind.Clear ? 1.5f : 2.4f;
             var c = (red ? HaloRed : HaloBlue) * k;
             c.a = .6f;
             return Prims.SoftMat(c, Prims.SoftShape.Disc, true);

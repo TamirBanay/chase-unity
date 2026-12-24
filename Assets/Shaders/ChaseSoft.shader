@@ -4,7 +4,7 @@ Shader "Chase/Soft"
     Properties
     {
         [HDR] _Color("Colour", Color) = (1,1,1,1)
-        _Shape("0 disc, 1 ring, 2 beam, 3 puff, 4 box", Float) = 0
+        _Shape("0 disc, 1 ring, 2 beam, 3 puff, 4 box, 5 wash", Float) = 0
         _Particle("Use the particle's colour", Float) = 0
         [Enum(UnityEngine.Rendering.BlendMode)] _Dst("Blend with: One adds light, OneMinusSrcAlpha covers", Float) = 1
     }
@@ -46,6 +46,7 @@ Shader "Chase/Soft"
                 else if (_Shape < 1.5) a = smoothstep(1, .93, d) * (smoothstep(.72, .86, d) + .16 * d);
                 else if (_Shape < 2.5) { a = saturate(1 - i.uv.y) * smoothstep(1, 0, abs(p.x)); }
                 else if (_Shape < 3.5) a = smoothstep(1, .35, d + .13 * sin(atan2(p.y, p.x) * 5));
+                else if (_Shape > 4.5) { a = saturate(1 - i.uv.y); a *= a * a * smoothstep(1, .75, abs(p.x)); } // light falling out of a window
                 else { half2 e = smoothstep(1, .55, abs(p)); a = e.x * e.y; }
                 half4 c = i.color;
                 c.a *= a;
