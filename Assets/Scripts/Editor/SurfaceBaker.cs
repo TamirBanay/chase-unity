@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Chase.EditorTools
 {
     /// <summary>
-    /// Makes the city's photo textures (Resources/World) from ambientCG materials (CC0) and sets up the car models.
+    /// Makes the city's photo textures (Resources/World) from ambientCG materials (CC0).
     /// The source files are not in the repository. To run it again, unzip the 1K-JPG downloads named below into one folder:
     ///   CHASE_TEXTURES=/that/folder Unity -batchmode -quit -projectPath . -executeMethod Chase.EditorTools.SurfaceBaker.Bake
     /// </summary>
@@ -33,13 +33,6 @@ namespace Chase.EditorTools
             RoadBaker.Asphalt = Source("Asphalt033", "Color");
             RoadBaker.Bake();
 
-            foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { "Assets/Resources/Models/Vehicles" }))
-            {
-                var imp = (ModelImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(guid));
-                imp.isReadable = true; // Cars/VehicleMesh merges the parts into one mesh
-                imp.importAnimation = false;
-                imp.SaveAndReimport();
-            }
             Debug.Log("SurfaceBaker done");
         }
 

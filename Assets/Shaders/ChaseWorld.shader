@@ -171,7 +171,7 @@ Shader "Chase/World"
                 {
                     half kind = i.color.a;
                     albedo = i.color.rgb;
-                    if (_Vehicle > 1.5) albedo *= SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb; // a detailed car
+                    if (_Vehicle > 1.5) albedo *= SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, i.uv).rgb * (kind > .9 ? _BaseColor.rgb : 1); // a detailed car
                     if (kind > .9)      { smooth = .92; mirrorBoost = .13; }           // paint
                     else if (kind > .7) { smooth = .12; }                              // rubber
                     else if (kind > .5) { smooth = .95; mirrorBoost = .30; }           // glass

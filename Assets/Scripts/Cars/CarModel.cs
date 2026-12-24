@@ -29,13 +29,13 @@ namespace Chase
         static readonly Color Rider = Prims.Hex("#1e2738");
         static readonly Color Helmet = Prims.Hex("#eef0f3");
 
-        /// <summary>The model for each garage car (Resources/Models/Vehicles).</summary>
+        /// <summary>The model for each garage car (Resources/Models/Real).</summary>
         public static string ModelFor(string carId) => carId switch
         {
-            "sport" => "sports",
+            "sport" => "sport",
             "van" => "van",
             "turbo" => "taxi",
-            _ => "muscle",
+            _ => "sedan",
         };
 
         static readonly Color Shade = new Color(.02f, .02f, .05f, .8f);
@@ -57,15 +57,17 @@ namespace Chase
         {
             if (police && kind == CopKind.Bike) return BuildBike(parent);
 
-            if (police && kind == CopKind.Car && RealPolice(parent, out var real)) return real;
-
-            // real car models when they are there; the box cars below are the fallback
+            // the detailed cars when they are there; the box cars below are the fallback
             var color = !string.IsNullOrEmpty(paint) && paint != Paints.Stock ? Prims.Hex(Paints.Get(paint).Hex) : body;
-            var fit = !police ? VehicleMesh.Spawn(ModelFor(carId), parent, color)
-                : kind == CopKind.Boss ? VehicleMesh.Spawn("suv", parent, BossRed, 1.32f)
-                : kind == CopKind.Swat ? VehicleMesh.Spawn("van", parent, SwatBlue, 1.05f)
-                                       : VehicleMesh.Spawn("police-sedan", parent, CopWhite);
-            if (fit.root) return WithLights(fit, police, kind == CopKind.Swat || kind == CopKind.Boss);
+            var parts0 = !police ? RealCar.Spawn(ModelFor(carId), parent, color)
+                : kind == CopKind.Boss ? RealCar.Spawn("suv", parent, BossRed)
+                : kind == CopKind.Swat ? RealCar.Spawn("swat", parent, Color.white)
+                                       : RealCar.Spawn("police", parent, Color.white);
+            if (parts0.model)
+            {
+                if (police && !parts0.red) AddLights(ref parts0, 1.86f, .75f, .55f); // the SWAT truck has no light bar of its own
+                return parts0;
+            }
 
             if (police && (kind == CopKind.Swat || kind == CopKind.Boss)) return BuildSwat(parent);
 
@@ -101,21 +103,6 @@ namespace Chase
                                   .GetComponent<Renderer>();
             }
             return parts;
-        }
-
-        /// <summary>The detailed police car (made by Editor/CarBaker): its own light bar, and wheels that turn.</summary>
-        static bool RealPolice(Transform parent, out CarParts parts)
-        {
-            parts = default;
-            var prefab = Resources.Load<GameObject>("Models/Real/police");
-            if (!prefab) return false;
-            var car = Object.Instantiate(prefab, parent, false);
-            car.name = "Model";
-            car.AddComponent<Wheels>().Init();
-            parts.model = car.transform;
-            parts.red = car.transform.Find("Red").GetComponent<Renderer>();
-            parts.blue = car.transform.Find("Blue").GetComponent<Renderer>();
-            return true;
         }
 
         /// <summary>A police motorbike: narrow, with a rider and one flashing light on each side.</summary>
@@ -168,21 +155,13 @@ namespace Chase
             return parts;
         }
 
-        /// <summary>Adds the flashing light bar on the roof of a police model.</summary>
-        static CarParts WithLights(ModelLibrary.Fitted fit, bool police, bool swat)
+        /// <summary>Adds a flashing light bar on the roof.</summary>
+        static void AddLights(ref CarParts parts, float y, float z, float w)
         {
-            // a holder for the extra parts so the fitted model's scale does not apply to them
-            var model = new GameObject("Model").transform;
-            model.SetParent(fit.root.parent, false);
-            fit.root.SetParent(model, true);
-            var parts = new CarParts { model = model };
-            if (!police) return parts;
-
-            float y = fit.height + (swat ? .05f : -.04f), z = swat ? .5f : -.12f, w = swat ? .55f : .42f;
+            var model = parts.model;
             Prims.Box(model, new Vector3(0f, y - .05f, z), new Vector3(w * 2.3f, .06f, .34f), CopBlack);
             parts.red = Prims.GlowBox(model, new Vector3(-w / 1.6f, y, z), new Vector3(w, .14f, .28f), RedOn, 4f).GetComponent<Renderer>();
             parts.blue = Prims.Box(model, new Vector3(w / 1.6f, y, z), new Vector3(w, .14f, .28f), BlueOff).GetComponent<Renderer>();
-            return parts;
         }
 
         /// <summary>
@@ -192,8 +171,9 @@ namespace Chase
         public static Material LightMat(Color on, Color off, bool lit)
         {
             bool night = Weather.Current == WeatherKind.Night;
-            if (lit) return Prims.Glow(on, night ? 14f : 4f);
-            return night ? Prims.Glow(on, 1.6f) : Prims.Mat(off);
+            on = on * on; on.a = 1f; // deeper, so the glow stays red and blue instead of burning out to white
+            if (lit) return Prims.Glow(on, night ? 2.4f : 2f);
+            return night ? Prims.Glow(on, .7f) : Prims.Mat(off);
         }
     }
 }

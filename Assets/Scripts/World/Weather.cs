@@ -98,8 +98,6 @@ namespace Chase
 
                 // the beam on the road, seen from above
                 Prims.SoftFlat(beams.transform, new Vector3(0f, .08f, 7.6f), new Vector2(8f, 14f), Prims.SoftMat(new Color(1.3f, 1.12f, .8f, .6f), Prims.SoftShape.Disc, true));
-                foreach (float x in new[] { -.42f, .42f })
-                    Prims.GlowBox(beams.transform, new Vector3(x, .55f, 1.95f), new Vector3(.28f, .14f, .08f), Prims.Hex("#fff4d6"), 3f);
             }
             if (beams) beams.SetActive(on);
         }

@@ -23,7 +23,7 @@ namespace Chase
         const float Lane = 1.7f;
         const float WreckSeconds = 9f;
 
-        static readonly string[] Models = { "sedan", "suv", "van", "hatchback", "pickup", "sedan", "taxi" };
+        static readonly string[] Models = { "sedan", "sedan", "van", "sport", "taxi" };
         static readonly Color[] Tints = // the colours of real traffic
         {
             Prims.Hex("#8d939b"), Prims.Hex("#1b1d21"), Prims.Hex("#d9dbdd"), Prims.Hex("#5d1a1c"), Prims.Hex("#1d2f4f"), Prims.Hex("#4b5057"), Prims.Hex("#3d4a3c"),
@@ -85,8 +85,8 @@ namespace Chase
             var root = new GameObject("Traffic car").transform;
             root.SetParent(transform, false);
             string model = Models[Random.Range(0, Models.Length)];
-            var fit = VehicleMesh.Spawn(model, root, model == "taxi" ? TaxiYellow : Tints[Random.Range(0, Tints.Length)]);
-            if (!fit.root) Prims.Box(root, new Vector3(0f, .6f, 0f), new Vector3(1.6f, .8f, 2.8f), Tints[Random.Range(0, Tints.Length)]);
+            var fit = RealCar.Spawn(model, root, model == "taxi" ? TaxiYellow : Tints[Random.Range(0, Tints.Length)]);
+            if (!fit.model) Prims.Box(root, new Vector3(0f, .6f, 0f), new Vector3(1.6f, .8f, 2.8f), Tints[Random.Range(0, Tints.Length)]);
             CarModel.GroundShade(root);
             // headlights on the road ahead, and red behind
             Prims.SoftFlat(root, new Vector3(0f, .07f, 6f), new Vector2(5f, 10f), Prims.SoftMat(new Color(1f, .88f, .66f, .5f), Prims.SoftShape.Disc, true));
