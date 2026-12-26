@@ -153,6 +153,7 @@ namespace Chase
             string folder = path.Substring(0, path.LastIndexOf('/'));
             if (materials.TryGetValue((folder, tint), out var m)) return m;
             m = new Material(Prims.Mat(Color.white)) { color = tint, enableInstancing = true };
+            m.SetFloat("_Smoothness", folder == CarsKit ? .72f : .12f);          // shiny car paint, matt walls
             var tex = folder == CarsKit && CarsAtlas() ? CarsAtlas() : Resources.Load<Texture2D>(folder + "/Textures/colormap");
             if (tex)
             {

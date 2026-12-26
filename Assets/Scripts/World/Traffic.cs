@@ -23,11 +23,12 @@ namespace Chase
         const float Lane = 1.7f;
         const float WreckSeconds = 9f;
 
-        static readonly string[] Models = { "sedan", "suv", "van" };
-        static readonly Color[] Tints =
+        static readonly string[] Models = { "sedan", "sedan", "van", "sport", "taxi" };
+        static readonly Color[] Tints = // the colours of real traffic
         {
-            Prims.Hex("#c9d6e8"), Prims.Hex("#d8e8c9"), Prims.Hex("#e8d4c9"), Prims.Hex("#d0c9e8"), Prims.Hex("#e8e4c9"), Prims.Hex("#bfc4cc"),
+            Prims.Hex("#8d939b"), Prims.Hex("#1b1d21"), Prims.Hex("#d9dbdd"), Prims.Hex("#5d1a1c"), Prims.Hex("#1d2f4f"), Prims.Hex("#4b5057"), Prims.Hex("#3d4a3c"),
         };
+        static readonly Color TaxiYellow = Prims.Hex("#e0a214");
 
         public readonly List<Car> Cars = new List<Car>();
         public float density = 1f; // the daily challenge or weather can change it
@@ -83,8 +84,13 @@ namespace Chase
 
             var root = new GameObject("Traffic car").transform;
             root.SetParent(transform, false);
-            var fit = ModelLibrary.Spawn("Models/Cars/" + Models[Random.Range(0, Models.Length)], root, 3.4f, Tints[Random.Range(0, Tints.Length)]);
-            if (!fit.root) Prims.Box(root, new Vector3(0f, .6f, 0f), new Vector3(1.6f, .8f, 2.8f), Tints[Random.Range(0, Tints.Length)]);
+            string model = Models[Random.Range(0, Models.Length)];
+            var fit = RealCar.Spawn(model, root, model == "taxi" ? TaxiYellow : Tints[Random.Range(0, Tints.Length)]);
+            if (!fit.model) Prims.Box(root, new Vector3(0f, .6f, 0f), new Vector3(1.6f, .8f, 2.8f), Tints[Random.Range(0, Tints.Length)]);
+            CarModel.GroundShade(root);
+            // headlights on the road ahead, and red behind
+            Prims.SoftFlat(root, new Vector3(0f, .07f, 6f), new Vector2(5f, 10f), Prims.SoftMat(new Color(1f, .88f, .66f, .5f), Prims.SoftShape.Disc, true));
+            Prims.SoftFlat(root, new Vector3(0f, .07f, -3f), new Vector2(4f, 4.4f), Prims.SoftMat(new Color(1.3f, .06f, .04f, .6f), Prims.SoftShape.Disc, true));
             var car = new Car { t = root, center = p, dir = dir, speed = Random.Range(Cfg.TrafficSpeedMin, Cfg.TrafficSpeedMax) };
             root.position = CityGrid.ToWorld(car.Pos);
             root.rotation = CityGrid.Rotation(Mathf.Atan2(dir.y, dir.x));

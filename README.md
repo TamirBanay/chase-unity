@@ -2,7 +2,7 @@
 
 A landscape car-chase game for phones: you drive through an endless city, dodge police, make them crash into each other and collect coins.
 
-The game is assembled from code: the city, the police, the coins, the menus, the sounds. The low-poly cars, buildings, trees and street lights are free [Kenney](https://kenney.nl) models (CC0). There is nothing to drag into the scene or wire up in the Inspector. Open the project, press Play, and drive.
+The game is assembled from code: the city, the police, the coins, the menus, the sounds. The cars are by [Daniel Zhabotinsky](https://sketchfab.com/DanielZhabotinsky) (CC BY 4.0, changed), the surface textures come from [ambientCG](https://ambientcg.com) (CC0) and other city models from [Kenney](https://kenney.nl) (CC0); see [CREDITS.md](CREDITS.md). There is nothing to drag into the scene or wire up in the Inspector. Open the project, press Play, and drive.
 
 ![Gameplay](docs/media/gameplay.gif)
 

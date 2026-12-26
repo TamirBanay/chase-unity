@@ -11,7 +11,7 @@ namespace Chase
     {
         class Ramp { public Transform t; public Vector2 pos, axis; }
 
-        static readonly Color Deck = Prims.Hex("#ffb627"), Stripe = Prims.Hex("#1d1f24"), Glow = Prims.Hex("#ffd166");
+        static readonly Color Deck = Prims.Hex("#8a6424"), Stripe = Prims.Hex("#1d1f24"), Glow = Prims.Hex("#ffd166");
         const float HalfLength = 2.4f, HalfWidth = 2.2f;
 
         readonly List<Ramp> ramps = new List<Ramp>();
@@ -38,7 +38,7 @@ namespace Chase
                 float y = rise + .18f + z * Mathf.Tan(tilt * Mathf.Deg2Rad);
                 foreach (int s in new[] { -1, 1 })
                 {
-                    var c = Prims.GlowBox(root, new Vector3(s * .45f, y, z), new Vector3(1.1f, .04f, .22f), Glow, 2f);
+                    var c = Prims.GlowBox(root, new Vector3(s * .45f, y, z), new Vector3(1.1f, .04f, .22f), Glow, 1.1f);
                     c.transform.localRotation = Quaternion.Euler(-tilt, s * -35f, 0f);
                 }
             }

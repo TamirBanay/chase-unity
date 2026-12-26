@@ -92,8 +92,12 @@ namespace Chase
             }
         }
 
+        /// <summary>Set while the frame rate is measured, so a test drive never touches the player's progress.</summary>
+        public static bool Frozen;
+
         public void Save()
         {
+            if (Frozen) return;
             PlayerPrefs.SetString(Key, JsonUtility.ToJson(this));
             PlayerPrefs.Save();
         }

@@ -25,6 +25,20 @@ namespace Chase
         static readonly System.Collections.Generic.Dictionary<Vector2Int, Rect> footprints =
             new System.Collections.Generic.Dictionary<Vector2Int, Rect>();
 
+        /// <summary>How far one can go from 'from' along 'dir' (up to 'max') before coming within 'margin' of a building.</summary>
+        public static float FreeDistance(Vector2 from, Vector2 dir, float max, float margin)
+        {
+            const float Step = .4f;
+            for (float d = Step; d < max; d += Step)
+            {
+                var p = from + dir * d;
+                var cell = new Vector2Int(Mathf.FloorToInt(p.x / Cfg.Cell), Mathf.FloorToInt(p.y / Cfg.Cell));
+                if (footprints.TryGetValue(cell, out var r) && p.x > r.xMin - margin && p.x < r.xMax + margin
+                    && p.y > r.yMin - margin && p.y < r.yMax + margin) return Mathf.Max(1.6f, d - Step);
+            }
+            return max;
+        }
+
         public static void SetFootprint(Vector2Int cell, Rect r) => footprints[cell] = r;
         public static void ClearFootprint(Vector2Int cell) => footprints.Remove(cell);
 
