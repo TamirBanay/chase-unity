@@ -1,0 +1,47 @@
+Assets/Branding/AppIconAndroid.png.meta
+  s_f65a1eedb9a4e2::t_f5b676bc2b8d58 1-143
+Assets/Scripts/Core/FrameBudget.cs
+  s_f65a1eedb9a4e2::t_5c8d246535a9c2 1-31
+Assets/Scripts/Core/FrameBudget.cs.meta
+  s_f65a1eedb9a4e2::t_14f06877d06fbe 1-2
+Assets/Scripts/Core/Loc.cs
+  s_f65a1eedb9a4e2::t_7ed478a7be3cfc 40-41,141-144,152-153
+Assets/Scripts/Core/WhatsNew.cs
+  s_f65a1eedb9a4e2::t_904fee59cdab1b 16,18
+Assets/Scripts/Editor/BrandingSetup.cs
+  s_f65a1eedb9a4e2::t_97ca3de01f3138 18,57-69
+Assets/Scripts/Editor/LookShot.cs
+  s_f65a1eedb9a4e2::t_4333892264c12a 60
+Assets/Scripts/GameManager.cs
+  s_f65a1eedb9a4e2::t_b6add36086b71f 106,111,1276,1278-1289,1308
+Assets/Scripts/UI/UIManager.cs
+  s_f65a1eedb9a4e2::t_1ba1099875b384 150,249-250,271,429,431,435-436,448,642
+Assets/Scripts/World/SteadyFrames.cs
+  s_f65a1eedb9a4e2::t_a899283fcb45a5 1-19
+Assets/Scripts/World/SteadyFrames.cs.meta
+  s_f65a1eedb9a4e2::t_16877192625703 1-2
+ProjectSettings/ProjectSettings.asset
+  s_f65a1eedb9a4e2::t_85ffec3f230895 147,467-508
+Tests/Chase.Tests/Chase.Tests.csproj
+  s_f65a1eedb9a4e2::t_f9d4a02369a894 12
+Tests/Chase.Tests/FrameBudgetTests.cs
+  s_f65a1eedb9a4e2::t_dd59f0f680a31c 1-22
+docs/feedback-log.md
+  s_f65a1eedb9a4e2::t_17776ff8e12218 14-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.6.15",
+  "base_commit_sha": "ca5821dbd1c1560c654a93555e5edbc967d21187",
+  "prompts": {},
+  "sessions": {
+    "s_f65a1eedb9a4e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bddcd8f6-a6b2-4463-a8ae-7a756ff4fc08",
+        "model": "unknown"
+      },
+      "human_author": "TamirBanay <banay9329@gmail.com>"
+    }
+  }
+}
