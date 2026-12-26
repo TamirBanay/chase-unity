@@ -13,7 +13,7 @@ namespace Chase
         /// <summary>
         /// The card's version. 1: the power bar, NEW RECORD, smarter police and paints (0.2.8).
         /// 2: money moments, fewer police at once, red ring, labelled arrows, easier power buttons (0.2.9).
-        /// 3: the realistic city seen from behind the car, the minimap; and version 2's news, which testers never got (0.3.0).
+        /// 3: the realistic city seen from behind the car, the minimap; repeats two lines of version 2 (0.3.0).
         /// </summary>
         public const int Version = 3;
 
