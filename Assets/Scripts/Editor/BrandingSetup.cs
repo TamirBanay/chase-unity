@@ -15,6 +15,7 @@ namespace Chase.EditorTools
         public void OnPreprocessBuild(UnityEditor.Build.Reporting.BuildReport report) => Apply(); // also right before every build
 
         const string IconPath = "Assets/Branding/AppIcon.png";
+        const string AdaptivePath = "Assets/Branding/AppIconAndroid.png"; // the icon at two thirds, its surroundings blurred
         const string SplashPath = "Assets/Branding/Splash.png"; // the icon art turned sideways, for the landscape screen
         // A see-through logo: Unity shows the splash only as long as its logos, so this keeps the art on screen.
         const string TimerPath = "Assets/Branding/SplashTimer.png";
@@ -52,6 +53,19 @@ namespace Chase.EditorTools
             var current = PlayerSettings.GetIcons(NamedBuildTarget.Unknown, IconKind.Any);
             if (current.Length == 0 || current[0] != tex)
                 PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { tex }, IconKind.Any);
+
+            // Android cuts its own shape out of a picture with a wide margin, and slides an (empty) layer over it.
+            ImportAsSprite(AdaptivePath);
+            var back = AssetDatabase.LoadAssetAtPath<Texture2D>(AdaptivePath);
+            var front = AssetDatabase.LoadAssetAtPath<Texture2D>(TimerPath);
+            var kind = UnityEditor.Android.AndroidPlatformIconKind.Adaptive;
+            var icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            if (back != null && front != null && icons.Length > 0 && icons[0].GetTexture(0) != back)
+            {
+                foreach (var icon in icons) icon.SetTextures(back, front);
+                PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+                AssetDatabase.SaveAssets();
+            }
 
             // Splash: the art fills the whole screen (cropped to the road band), no logo on top.
             var splash = AssetDatabase.LoadAssetAtPath<Sprite>(SplashPath);

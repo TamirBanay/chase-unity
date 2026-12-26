@@ -147,7 +147,7 @@ namespace Chase
 
         // first-run tutorial: the step card, and words next to the arrows and beams ("ROB", "DEPOSIT", "POLICE", "REPAIR")
         GameObject tutorialCard, tapHalves;
-        GameObject hintCard;                 // first-time hint card at the bottom
+        GameObject hintCard;                 // first-time hint card under the goal
         Text hintTitle, hintText;
         Text tutorialStep, tutorialText;
         readonly List<Text> goalLabels = new List<Text>();
@@ -246,8 +246,8 @@ namespace Chase
             AddShadow(wnTitle, 6);
             for (int i = 0; i < WhatsNew.Lines; i++)
             {
-                var row = Box(whatsNew.transform, rounded, Pill, c, new Vector2(0, 185 - i * 115), new Vector2(1500, 96), 36);
-                L(Label(row, "", 38, Ink, c, Vector2.zero, new Vector2(1440, 90)), "whatsNew" + (i + 1));
+                var row = Box(whatsNew.transform, rounded, Pill, c, new Vector2(0, 185 - i * 115), new Vector2(1660, 96), 36);
+                L(Label(row, "", 33, Ink, c, Vector2.zero, new Vector2(1620, 90)), "whatsNew" + (i + 1));
             }
             Btn(whatsNew.transform, "whatsNewOk", c, new Vector2(0, -330), new Vector2(520, 130), Gold, Dark, () => OnWhatsNewOk?.Invoke(), 48);
 
@@ -268,7 +268,7 @@ namespace Chase
         const FontStyle Heavy = FontStyle.Normal;
 
         const float ColW = 840f;
-        const float CardY = 240f; // the tutorial and hint cards' bottom edge: just above the power bar
+        const float CardY = -240f; // the tutorial and hint cards' top edge: under the goal, so they never cover the car
         RectTransform leftCol, rightCol;
 
         /// <summary>Scales the two menu columns down when the screen is too narrow for both side by side.</summary>
@@ -426,14 +426,14 @@ namespace Chase
                 half.offsetMin = new Vector2(24, 24); half.offsetMax = new Vector2(-24, -160);
                 var img = half.gameObject.AddComponent<Image>();
                 img.sprite = rounded; img.type = Image.Type.Sliced; img.color = new Color(1f, 1f, 1f, .07f); img.raycastTarget = false;
-                var a = Box(half, arrow, Ink, new Vector2(.5f, .5f), new Vector2(0, 90), new Vector2(150, 150), 0);
+                var a = Box(half, arrow, Ink, new Vector2(.5f, .5f), new Vector2(0, 10), new Vector2(150, 150), 0);
                 a.localRotation = Quaternion.Euler(0, 0, side == 0 ? 180 : 0);
-                var t = L(Label(half, "", 54, Ink, new Vector2(.5f, .5f), new Vector2(0, -80), new Vector2(800, 160)), side == 0 ? "tapLeft" : "tapRight");
+                var t = L(Label(half, "", 54, Ink, new Vector2(.5f, .5f), new Vector2(0, -150), new Vector2(800, 160)), side == 0 ? "tapLeft" : "tapRight");
                 t.fontStyle = Heavy;
                 AddShadow(t, 4);
             }
-            // the card sits near the bottom, just above the power bar, under the arrows (they are drawn on top of it)
-            var card = Box(tutorial.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, CardY), new Vector2(1180, 170), 36);
+            // the card sits at the top, under the goal, so the car and the road stay in view (arrows are drawn on top of it)
+            var card = Box(tutorial.transform, rounded, Shade, new Vector2(.5f, 1f), new Vector2(0, CardY), new Vector2(1180, 170), 36);
             tutorialCard = card.gameObject;
             tutorialStep = Label(card, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(900, 50), TextAnchor.MiddleLeft);
             tutorialStep.fontStyle = Heavy;
@@ -445,7 +445,7 @@ namespace Chase
             tutorial.SetActive(false);
 
             // first-time hints (a roadblock, SWAT, a hit from the side...): the same card, without the Skip button
-            var hc = Box(hud.transform, rounded, Shade, new Vector2(.5f, 0f), new Vector2(0, CardY), new Vector2(1180, 170), 36);
+            var hc = Box(hud.transform, rounded, Shade, new Vector2(.5f, 1f), new Vector2(0, CardY), new Vector2(1180, 170), 36);
             hintCard = hc.gameObject;
             hintTitle = Label(hc, "", 32, Gold, new Vector2(0, .5f), new Vector2(40, 50), new Vector2(1100, 50), TextAnchor.MiddleLeft);
             hintTitle.fontStyle = Heavy;
@@ -639,7 +639,7 @@ namespace Chase
                 if (bigAge >= BigLife) bigText.gameObject.SetActive(false);
                 else
                 {
-                    bigText.rectTransform.anchoredPosition = new Vector2(0, 190 + bigAge * 40f);
+                    bigText.rectTransform.anchoredPosition = new Vector2(0, (hintCard.activeSelf || tutorial.activeSelf && tutorialCard.activeSelf ? 40f : 190f) + bigAge * 40f); // clear of a card
                     bigText.rectTransform.localScale = Vector3.one * (1f + .35f * Mathf.Max(0f, 1f - bigAge * 8f)); // pops in big
                     var bc = bigColor;
                     bc.a = 1f - Mathf.Clamp01((bigAge - .7f) / (BigLife - .7f));

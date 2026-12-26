@@ -103,11 +103,12 @@ namespace Chase
         void Awake()
         {
             Application.targetFrameRate = 60;
-            if (System.Environment.GetEnvironmentVariable("CHASE_FPS") == "1")
+            if (MeasureAsked())
             {
                 SaveData.Frozen = true;
                 StartCoroutine(MeasureFrames());
             }
+            gameObject.AddComponent<SteadyFrames>();
             Debug.developerConsoleEnabled = false; // players never see Unity's error console
 
             // Landscape only: the phone is held sideways, either way round.
@@ -1272,8 +1273,20 @@ namespace Chase
 
         /// <summary>
         /// Started with the environment variable CHASE_FPS=1: drives by itself for 40 seconds at five stars, prints the frame rate, and
-        /// quits. Nothing is saved.
+        /// quits. Nothing is saved. On Android: adb shell am start -n com.tamirbanay.chase/com.unity3d.player.UnityPlayerGameActivity --es CHASE_FPS 1
         /// </summary>
+        static bool MeasureAsked()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using var player = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            using var activity = player.GetStatic<AndroidJavaObject>("currentActivity");
+            using var intent = activity.Call<AndroidJavaObject>("getIntent");
+            return intent.Call<string>("getStringExtra", "CHASE_FPS") == "1";
+#else
+            return System.Environment.GetEnvironmentVariable("CHASE_FPS") == "1";
+#endif
+        }
+
         IEnumerator MeasureFrames()
         {
             yield return new WaitForSecondsRealtime(4f);
@@ -1292,7 +1305,7 @@ namespace Chase
                     times.Sort();
                     float sum = 0f;
                     foreach (float t in times) sum += t;
-                    Debug.Log($"CHASEFPS average {times.Count / sum:0.0} slowest1% {1f / times[times.Count * 99 / 100]:0.0} police {cops.Count} weather {Weather.Current}");
+                    Debug.Log($"CHASEFPS average {times.Count / sum:0.0} slowest1% {1f / times[times.Count * 99 / 100]:0.0} police {cops.Count} weather {Weather.Current} scale {SteadyFrames.Scale:0.00} {SystemInfo.graphicsDeviceName}");
                     times.Clear();
                     next += 10f;
                 }

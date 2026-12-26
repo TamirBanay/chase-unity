@@ -57,7 +57,7 @@ namespace Chase.EditorTools
                 yield return Frames(60);
                 yield return Shot("menu");
                 var screens = FindAnyObjectByType<UIManager>();
-                foreach (var name in new[] { "credits", "menu" })
+                foreach (var name in new[] { "whatsNew", "credits", "menu" })
                 {
                     typeof(UIManager).GetMethod("Show", Any, null, new[] { typeof(GameObject) }, null).Invoke(screens, new[] { typeof(UIManager).GetField(name, Any).GetValue(screens) });
                     yield return Frames(3);
