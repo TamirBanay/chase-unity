@@ -58,9 +58,10 @@ Ready to upload, in [`google-play-art/`](google-play-art):
 |---|---|---|
 | App icon | `icon-512.png` | 512 × 512 |
 | Feature graphic | `feature-graphic.jpg` | 1024 × 500 |
-| Phone screenshots | `screenshot-1.jpg` … `screenshot-5.jpg` (menu, three gameplay shots, game over) | 2160 × 1080 (2:1, Play's widest allowed) |
+| Phone screenshots | `screenshot-1.jpg` … `screenshot-6.jpg` (five chase moments, then the menu) | 2160 × 1080 (2:1, Play's widest allowed) |
+| Tablet screenshots, 7" and 10" (required) | `tablet-1.jpg` … `tablet-6.jpg` | 1920 × 1080 (must be 16:9) |
 
-The screenshots come from the Android emulator; the feature graphic is a gameplay shot with the title in Russo One.
+The screenshots are real frames of the game, taken by `Chase.EditorTools.LookShot.Run` with `CHASE_STORE=1` (add `CHASE_TABLET=1` for tablets). The feature graphic is the opening picture.
 
 ## Upload (signed app bundle)
 

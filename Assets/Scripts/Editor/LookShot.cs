@@ -41,7 +41,9 @@ namespace Chase.EditorTools
             QualitySettings.SetQualityLevel(0); // the phones' quality level
             bool store = System.Environment.GetEnvironmentVariable("CHASE_STORE") == "1";
             SessionState.SetBool(Key + ".Store", store);
-            if (store) PlayModeWindow.SetCustomRenderingResolution(2160, 1080, "Store page"); // Google allows 2:1 at most
+            bool tablet = System.Environment.GetEnvironmentVariable("CHASE_TABLET") == "1";
+            if (store && tablet) PlayModeWindow.SetCustomRenderingResolution(1920, 1080, "Store page, tablet"); // tablets: exactly 16:9
+            else if (store) PlayModeWindow.SetCustomRenderingResolution(2160, 1080, "Store page"); // Google allows 2:1 at most
             else PlayModeWindow.SetCustomRenderingResolution(1920, 886, "Phone held sideways");
             UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
             EditorApplication.EnterPlaymode(); // the domain reloads; the static constructor picks up from here
