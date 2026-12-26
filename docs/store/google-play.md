@@ -57,8 +57,8 @@ Ready to upload, in [`google-play-art/`](google-play-art):
 | Play Console field | File | Size |
 |---|---|---|
 | App icon | `icon-512.png` | 512 × 512 |
-| Feature graphic | `feature-graphic.png` | 1024 × 500 |
-| Phone screenshots | `screenshot-1.png` … `screenshot-5.png` (menu, three gameplay shots, game over) | 2160 × 1080 (2:1, Play's widest allowed) |
+| Feature graphic | `feature-graphic.jpg` | 1024 × 500 |
+| Phone screenshots | `screenshot-1.jpg` … `screenshot-5.jpg` (menu, three gameplay shots, game over) | 2160 × 1080 (2:1, Play's widest allowed) |
 
 The screenshots come from the Android emulator; the feature graphic is a gameplay shot with the title in Russo One.
 

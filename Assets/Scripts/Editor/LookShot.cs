@@ -39,7 +39,10 @@ namespace Chase.EditorTools
             SessionState.SetString(Key, dir);
             Application.runInBackground = true;
             QualitySettings.SetQualityLevel(0); // the phones' quality level
-            PlayModeWindow.SetCustomRenderingResolution(1920, 886, "Phone held sideways");
+            bool store = System.Environment.GetEnvironmentVariable("CHASE_STORE") == "1";
+            SessionState.SetBool(Key + ".Store", store);
+            if (store) PlayModeWindow.SetCustomRenderingResolution(2160, 1080, "Store page"); // Google allows 2:1 at most
+            else PlayModeWindow.SetCustomRenderingResolution(1920, 886, "Phone held sideways");
             UnityEditor.SceneManagement.EditorSceneManager.OpenScene("Assets/Scenes/SampleScene.unity");
             EditorApplication.EnterPlaymode(); // the domain reloads; the static constructor picks up from here
         }
@@ -71,6 +74,13 @@ namespace Chase.EditorTools
                 var player = (PlayerCar)t.GetField("player", Any).GetValue(gm);
                 var ui = (UIManager)t.GetField("ui", Any).GetValue(gm);
                 var heat = (Heat)t.GetField("heat", Any).GetValue(gm);
+                if (SessionState.GetBool(Key + ".Store", false))
+                {
+                    yield return StoreRuns(gm, player, ui, heat);
+                    SessionState.EraseString(Key);
+                    EditorApplication.Exit(0);
+                    yield break;
+                }
                 foreach (WeatherKind kind in System.Enum.GetValues(typeof(WeatherKind)))
                 {
                     Random.InitState(7);
@@ -131,6 +141,50 @@ namespace Chase.EditorTools
                 }
                 SessionState.EraseString(Key);
                 EditorApplication.Exit(0);
+            }
+
+            /// <summary>
+            /// The store page's screenshots (CHASE_STORE=1): real chases driven down the middle of the road, photographed whenever police
+            /// or a jump ramp are in view. Pick the best by eye.
+            /// </summary>
+            IEnumerator StoreRuns(GameManager gm, PlayerCar player, UIManager ui, Heat heat)
+            {
+                SaveData.Frozen = true;
+                var power = (PowerBar)typeof(GameManager).GetField("powerBar", Any).GetValue(gm);
+                var cops = (System.Collections.Generic.List<PoliceCar>)typeof(GameManager).GetField("cops", Any).GetValue(gm);
+                typeof(GameManager).GetMethod("SelectCar", Any).Invoke(gm, new object[] { "sedan" });
+                var cam = Camera.main;
+                int seed = 40;
+                foreach (WeatherKind kind in System.Enum.GetValues(typeof(WeatherKind)))
+                {
+                    Random.InitState(++seed);
+                    typeof(GameManager).GetMethod("StartRun", Any).Invoke(gm, null);
+                    Weather.Apply(kind, player.transform);
+                    ui.SetRain(kind == WeatherKind.Rain);
+                    for (int i = 0; i < Cfg.MaxStars - 1; i++) heat.AddStar();
+                    var way = Vector2.up;
+                    int turned = 0, shot = -40;
+                    for (int f = 1; f <= 1500; f++)
+                    {
+                        player.hearts = 3;
+                        if (f == 30) power.FillTo(45f);
+                        var line = new Vector2(Mathf.Round(player.pos.x / Cfg.Cell), Mathf.Round(player.pos.y / Cfg.Cell)) * Cfg.Cell;
+                        if (f > turned + 110 && Vector2.Distance(line, player.pos) < 4f) { turned = f; way = Random.value < .5f ? new Vector2(way.y, -way.x) : new Vector2(-way.y, way.x); }
+                        var aim = way.x == 0f ? new Vector2(line.x, player.pos.y + way.y * 11f) : new Vector2(player.pos.x + way.x * 11f, line.y);
+                        aim -= player.pos;
+                        player.heading = Mathf.MoveTowardsAngle(player.heading * Mathf.Rad2Deg, Mathf.Atan2(aim.y, aim.x) * Mathf.Rad2Deg, 130f * Time.deltaTime) * Mathf.Deg2Rad;
+                        yield return null;
+                        int seen = 0;
+                        foreach (var cop in cops)
+                        {
+                            var v = cam.WorldToViewportPoint(CityGrid.ToWorld(cop.pos, .7f));
+                            if (v.z > 4f && v.z < 30f && v.x > .08f && v.x < .92f && v.y > .3f && v.y < .8f) seen++;
+                        }
+                        if (f < 60 || seen == 0 || f - shot < (seen > 1 ? 12 : 30)) continue;
+                        shot = f;
+                        yield return Shot($"store-{seen}-{kind}-{f:0000}".ToLower());
+                    }
+                }
             }
 
             static IEnumerator Frames(int n) { for (int i = 0; i < n; i++) yield return null; }

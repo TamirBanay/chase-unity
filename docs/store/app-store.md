@@ -21,25 +21,26 @@ Drive through an endless city, dodge every cop, and make them crash into each ot
 ```
 The cops are on your tail. You can't stop and you can't hide. All you can do is drive.
 
-Chase is a top-down car chase through an endless, colorful city. Your car speeds forward on its own: tap left or right to turn, weave through the streets, and trick the police into smashing into each other.
+Chase is a car chase through an endless city at night, seen from right behind your car. Neon shop signs, wet streets, and sirens closing in. Your car speeds forward on its own: hold left or right to turn, weave through the streets, and trick the police into smashing into each other.
 
 THE LONGER YOU LAST, THE HOTTER IT GETS
-• More police cars join the chase every minute
-• Fast police bikes, heavy SWAT trucks and roadblocks
-• After a minute, a helicopter follows you from above
+• More police join the chase as your wanted level climbs
+• SWAT trucks, spike strips and roadblocks, with ramps to jump over them
+• A helicopter follows you from above
 
-PLAY SMART
-• Make cops crash into each other for coins, and chain crashes for combo bonuses
-• Pull off close calls for extra rewards
-• Grab nitro, shields and magnets on the road
+ROB AND RUN
+• Pull off heists, then get the loot to the drop-off
+• Make cops crash for coins, and chain crashes for combo bonuses
+• Fill the power bar and spend it: boost, smoke and more
 
 BUILD YOUR RIDE
-• Four cars to unlock in the garage
-• Upgrade speed, handling and armor
+• Four cars to unlock, each with its own power
+• Upgrade speed, handling and lives, and pick a paint
 • Three new daily missions every day, with coin rewards
 
 MADE FOR PHONES
-• One-thumb controls: tap left, tap right
+• Simple controls: hold left, hold right
+• A minimap shows the police, the heist and the repair shop
 • Short runs, perfect for a quick break
 • Plays offline
 
